@@ -1,0 +1,257 @@
+#!/usr/bin/env node
+/**
+ * Assembles a deployable site directory (or updates website/ locally):
+ *   1. Finds build outputs inside the dist directory and gives them fixed download names.
+ *   2. Copies them into downloads/ and regenerates SHA256SUMS.txt and downloads.json.
+ *   3. Updates the checksum table between CHECKSUMS:START / CHECKSUMS:END
+ *      in index.html and download.html.
+ *
+ * Usage:
+ *   node scripts/assemble-site.mjs                        # update website/ in place
+ *   node scripts/assemble-site.mjs --out _site            # create a standalone deploy directory
+ *   node scripts/assemble-site.mjs --artifacts artifacts --out _site --strict
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { writeChecksumFiles } from "./checksums.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+const VERSION_RE = "\\d+\\.\\d+\\.\\d+";
+
+const RULES = [
+    // Windows 10/11 (x64)
+    { dest: "2 Password Setup.exe", required: true, test: (n) => new RegExp(`^2-Password-Setup-${VERSION_RE}\\.exe$`).test(n) },
+    { dest: "2 Password.exe", required: true, from: "2 Password Setup.exe" },
+    { dest: "2-Password-Portable.exe", required: true, test: (n) => new RegExp(`^2-Password-Portable-${VERSION_RE}\\.exe$`).test(n) },
+    { dest: "2-Password-Portable.zip", required: true, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-win-x64\\.zip$`).test(n) },
+    // Windows 7/8/8.1 (Legacy)
+    { dest: "2-Password-Legacy-Setup.exe", required: true, test: (n) => new RegExp(`^2-Password-Legacy-Setup-${VERSION_RE}\\.exe$`).test(n) },
+    { dest: "2-Password-Legacy-Portable.exe", required: true, test: (n) => new RegExp(`^2-Password-Legacy-Portable-${VERSION_RE}\\.exe$`).test(n) },
+    { dest: "2-Password-Legacy-Portable.zip", required: true, test: (n) => new RegExp(`^2-Password-Legacy-${VERSION_RE}-win-x64\\.zip$`).test(n) },
+    // Linux x64
+    { dest: "2-Password-Linux-x86_64.AppImage", required: true, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-x86_64\\.AppImage$`).test(n) },
+    { dest: "2-Password-Linux-amd64.deb", required: true, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-amd64\\.deb$`).test(n) },
+    { dest: "2-Password-Linux-x86_64.rpm", required: true, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-x86_64\\.rpm$`).test(n) },
+    { dest: "2-Password-Linux-x64.pkg.tar.xz", required: true, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-x64\\.pkg\\.tar\\.xz$`).test(n) },
+    { dest: "2-Password-Linux-x64.tar.gz", required: true, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-x64\\.tar\\.gz$`).test(n) },
+    { dest: "2-Password-Linux-x86_64.flatpak", required: false, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-(x86_64|x64)\\.flatpak$`).test(n) },
+    // Windows ARM64
+    { dest: "2-Password-Setup-arm64.exe", required: false, test: (n) => new RegExp(`^2-Password-Setup-arm64-${VERSION_RE}\\.exe$`).test(n) },
+    { dest: "2-Password-Portable-arm64.exe", required: false, test: (n) => new RegExp(`^2-Password-Portable-arm64-${VERSION_RE}\\.exe$`).test(n) },
+    // Linux ARM64
+    { dest: "2-Password-Linux-arm64.AppImage", required: false, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-(arm64|aarch64)\\.AppImage$`).test(n) },
+    { dest: "2-Password-Linux-arm64.deb", required: false, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-arm64\\.deb$`).test(n) },
+    { dest: "2-Password-Linux-aarch64.rpm", required: false, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-aarch64\\.rpm$`).test(n) },
+    { dest: "2-Password-Linux-arm64.tar.gz", required: false, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-arm64\\.tar\\.gz$`).test(n) },
+    // macOS (x64 + arm64)
+    { dest: "2-Password-mac-x64.dmg", required: false, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-mac-x64\\.dmg$`).test(n) },
+    { dest: "2-Password-mac-arm64.dmg", required: false, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-mac-arm64\\.dmg$`).test(n) },
+    { dest: "2-Password-mac-x64.zip", required: false, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-mac-x64\\.zip$`).test(n) },
+    { dest: "2-Password-mac-arm64.zip", required: false, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-mac-arm64\\.zip$`).test(n) }
+];
+
+const CHECKSUM_START = "<!-- CHECKSUMS:START -->";
+const CHECKSUM_END = "<!-- CHECKSUMS:END -->";
+
+function parseArgs(argv) {
+    const args = {
+        artifacts: [],
+        site: path.join(root, "website"),
+        out: null,
+        strict: false
+    };
+    for (let i = 2; i < argv.length; i++) {
+        const arg = argv[i];
+        if (arg === "--artifacts") args.artifacts.push(path.resolve(argv[++i]));
+        else if (arg === "--site") args.site = path.resolve(argv[++i]);
+        else if (arg === "--out") args.out = path.resolve(argv[++i]);
+        else if (arg === "--strict") args.strict = true;
+        else if (arg === "--help" || arg === "-h") {
+            console.log("Usage: node scripts/assemble-site.mjs [--artifacts dir]... [--site website] [--out _site] [--strict]");
+            process.exit(0);
+        } else {
+            throw new Error(`Unknown argument: ${arg}`);
+        }
+    }
+    if (args.artifacts.length === 0) {
+        args.artifacts = [path.join(root, "dist"), path.join(root, "dist-linux")].filter((dir) => fs.existsSync(dir));
+    }
+    return args;
+}
+
+function walkFiles(dir) {
+    const result = [];
+    if (!fs.existsSync(dir)) return result;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+            result.push(...walkFiles(full));
+        } else if (entry.isFile()) {
+            result.push({ name: entry.name, path: full, mtimeMs: fs.statSync(full).mtimeMs });
+        }
+    }
+    return result;
+}
+
+function versionOf(name) {
+    const match = name.match(/(\d+)\.(\d+)\.(\d+)/);
+    return match ? match.slice(1).map(Number) : [0, 0, 0];
+}
+
+function compareCandidates(a, b) {
+    const va = versionOf(a.name);
+    const vb = versionOf(b.name);
+    for (let i = 0; i < 3; i++) {
+        if (va[i] !== vb[i]) return vb[i] - va[i];
+    }
+    return b.mtimeMs - a.mtimeMs;
+}
+
+function copySite(siteDir, outDir) {
+    fs.rmSync(outDir, { recursive: true, force: true });
+    fs.mkdirSync(outDir, { recursive: true });
+    for (const entry of fs.readdirSync(siteDir, { withFileTypes: true })) {
+        if (entry.name === "downloads") continue;
+        const from = path.join(siteDir, entry.name);
+        const to = path.join(outDir, entry.name);
+        fs.cpSync(from, to, { recursive: true });
+    }
+}
+
+function escapeHtml(text) {
+    return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+function renderChecksumRows(files) {
+    const rows = files.map((file) => `                <div class="checksum-row" role="row">
+                    <span class="checksum-name" role="cell"><bdi dir="ltr">${escapeHtml(file.name)}</bdi></span>
+                    <span class="checksum-size" role="cell"><bdi dir="ltr">${escapeHtml(file.size)}</bdi></span>
+                    <code class="checksum-hash" role="cell" dir="ltr">${escapeHtml(file.sha256)}</code>
+                </div>`);
+
+    return `\n            <div class="checksum-list" role="table" aria-label="File SHA-256 checksums">
+                <div class="checksum-row checksum-head" role="row" aria-hidden="true">
+                    <span role="columnheader">File</span>
+                    <span role="columnheader">Size</span>
+                    <span role="columnheader">SHA-256</span>
+                </div>
+${rows.join("\n")}
+            </div>\n            `;
+}
+
+function updateChecksumBlock(htmlPath, files) {
+    if (!fs.existsSync(htmlPath)) return false;
+    let html = fs.readFileSync(htmlPath, "utf8");
+    const start = html.indexOf(CHECKSUM_START);
+    const end = html.indexOf(CHECKSUM_END);
+    if (start === -1 || end === -1 || end < start) {
+        throw new Error(`Checksum markers not found in ${htmlPath}`);
+    }
+    const block = renderChecksumRows(files);
+    html = html.slice(0, start + CHECKSUM_START.length) + block + html.slice(end);
+    fs.writeFileSync(htmlPath, html, "utf8");
+    return true;
+}
+
+async function main() {
+    const args = parseArgs(process.argv);
+
+    if (!fs.existsSync(args.site)) {
+        throw new Error(`Site directory not found: ${args.site}`);
+    }
+    if (args.artifacts.length === 0) {
+        throw new Error("Artifacts directory not found (looked for dist and dist-linux)");
+    }
+    for (const [index, dir] of args.artifacts.entries()) {
+        // In build mode, never let a missing Linux folder abort an explicit --out run.
+        if (!fs.existsSync(dir) && (args.strict || index === 0)) {
+            throw new Error(`Artifacts directory not found: ${dir}`);
+        }
+    }
+    args.artifacts = args.artifacts.filter((dir) => fs.existsSync(dir));
+
+    const siteRoot = args.out || args.site;
+    if (args.out) {
+        copySite(args.site, args.out);
+    }
+
+    const downloadsDir = path.join(siteRoot, "downloads");
+    fs.mkdirSync(downloadsDir, { recursive: true });
+
+    // Remove unknown legacy files so previous-version copies do not linger.
+    const managedNames = new Set(RULES.map((rule) => rule.dest));
+    const keepFiles = new Set(["SHA256SUMS.txt", "SHA256SUMS.txt.asc", "downloads.json", ".gitkeep"]);
+    for (const entry of fs.readdirSync(downloadsDir, { withFileTypes: true })) {
+        if (entry.isFile() && !managedNames.has(entry.name) && !keepFiles.has(entry.name)) {
+            fs.rmSync(path.join(downloadsDir, entry.name), { force: true });
+        }
+    }
+
+    const candidates = args.artifacts.flatMap((dir) => walkFiles(dir).map((file) => ({ ...file, root: dir })));
+    const copied = new Map();
+    const missingOptional = [];
+    const copiedDetails = [];
+
+    for (const rule of RULES) {
+        if (rule.from) continue;
+
+        const matches = candidates
+            .filter((file) => rule.test(file.name))
+            .sort(compareCandidates);
+
+        if (matches.length === 0) {
+            if (rule.required || args.strict) {
+                throw new Error(`Missing required artifact for "${rule.dest}" in ${args.artifacts}`);
+            }
+            missingOptional.push(rule.dest);
+            continue;
+        }
+
+        const best = matches[0];
+        const destPath = path.join(downloadsDir, rule.dest);
+        fs.copyFileSync(best.path, destPath);
+        copied.set(rule.dest, best);
+        copiedDetails.push({ dest: rule.dest, source: path.relative(best.root, best.path) });
+    }
+
+    for (const rule of RULES) {
+        if (!rule.from) continue;
+        const source = copied.get(rule.from);
+        if (!source) {
+            if (rule.required || args.strict) {
+                throw new Error(`Missing source artifact "${rule.from}" for "${rule.dest}"`);
+            }
+            continue;
+        }
+        fs.copyFileSync(source.path, path.join(downloadsDir, rule.dest));
+        copiedDetails.push({ dest: rule.dest, source: `${path.relative(source.root, source.path)} (copy)` });
+    }
+
+    const files = await writeChecksumFiles(downloadsDir);
+
+    let updatedPages = 0;
+    for (const page of ["index.html", "download.html"]) {
+        if (updateChecksumBlock(path.join(siteRoot, page), files)) updatedPages++;
+    }
+
+    console.log(`Artifacts: ${args.artifacts.join(", ")}`);
+    console.log(`Site:      ${siteRoot}`);
+    console.log(`Downloaded files: ${files.length} (checksum table updated in ${updatedPages} pages)`);
+    for (const item of files) {
+        console.log(`  ${item.name}  ${item.size}  ${item.sha256}`);
+    }
+    if (missingOptional.length) {
+        console.log(`Optional artifacts not built here (skipped): ${missingOptional.join(", ")}`);
+    }
+}
+
+main().catch((error) => {
+    console.error(`assemble-site failed: ${error.message}`);
+    process.exit(1);
+});

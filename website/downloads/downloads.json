@@ -1,0 +1,77 @@
+{
+  "generatedBy": "scripts/checksums.mjs",
+  "files": [
+    {
+      "name": "2 Password Setup.exe",
+      "bytes": 114819388,
+      "size": "110 MB",
+      "sha256": "E977EC39F31BA4A504143A626B1D48FC1A40CB012E88543CF882091D5BB34031"
+    },
+    {
+      "name": "2 Password.exe",
+      "bytes": 114819388,
+      "size": "110 MB",
+      "sha256": "E977EC39F31BA4A504143A626B1D48FC1A40CB012E88543CF882091D5BB34031"
+    },
+    {
+      "name": "2-Password-Legacy-Portable.exe",
+      "bytes": 64519318,
+      "size": "62 MB",
+      "sha256": "2416CA86319A5D2F453A4B5D15F75E9E4967DF8EE9546AFB3A4DA939A5E882EA"
+    },
+    {
+      "name": "2-Password-Legacy-Portable.zip",
+      "bytes": 93496430,
+      "size": "89 MB",
+      "sha256": "B7ECC48F223B2E1B9DDAF4490A82E23242C324A1804C855BFEAEA4C149FF4C6D"
+    },
+    {
+      "name": "2-Password-Legacy-Setup.exe",
+      "bytes": 70674162,
+      "size": "67 MB",
+      "sha256": "F9F460ABA7B47441A7427B2E008188F02ECEEAA2768F014D08A2C1677A88C975"
+    },
+    {
+      "name": "2-Password-Linux-amd64.deb",
+      "bytes": 100530492,
+      "size": "96 MB",
+      "sha256": "8C59BBDF58F7AA9006D1C2B4E1E8CECD045D60EBA429535BF89D0F21039D5065"
+    },
+    {
+      "name": "2-Password-Linux-x64.pkg.tar.xz",
+      "bytes": 92776988,
+      "size": "88 MB",
+      "sha256": "79C477E6CA524BCE5B7089E423F8F3B0F912DFB107CF16C028DCDEE78A8F535E"
+    },
+    {
+      "name": "2-Password-Linux-x64.tar.gz",
+      "bytes": 119137429,
+      "size": "114 MB",
+      "sha256": "8006F9A8BC825724D3317A6FCD749F82F063076779BD26C1CD592F3E4F67DFBA"
+    },
+    {
+      "name": "2-Password-Linux-x86_64.AppImage",
+      "bytes": 99978425,
+      "size": "95 MB",
+      "sha256": "2B10C321632CE12100FC021FFA56BA83848AA2D33EE610255B08AD1C4902024B"
+    },
+    {
+      "name": "2-Password-Linux-x86_64.rpm",
+      "bytes": 89570033,
+      "size": "85 MB",
+      "sha256": "3EE4C180B4B96FD603C1F32F08C34B7AADDEA49DF478648D21FFEA792AF32688"
+    },
+    {
+      "name": "2-Password-Portable.exe",
+      "bytes": 104297776,
+      "size": "99 MB",
+      "sha256": "141A7504E2F89FB7598B985D448D0C4684FBCC9329161AE21809B580BCE88FB4"
+    },
+    {
+      "name": "2-Password-Portable.zip",
+      "bytes": 151482841,
+      "size": "144 MB",
+      "sha256": "8E0A662CC0BDC39C4C12E752DE381277CB8DEDF183F804E66DE7200885D43F7A"
+    }
+  ]
+}

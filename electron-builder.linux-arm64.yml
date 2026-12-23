@@ -1,0 +1,21 @@
+# ============================================================
+#  Linux ARM64 / aarch64 build (Raspberry Pi 4/5, ARM devices, ARM servers)
+#  Built through GitHub Actions (ubuntu-24.04-arm) or on an ARM64 machine.
+# ============================================================
+extends: ./electron-builder.yml
+
+linux:
+  target:
+    - target: AppImage
+      arch:
+        - arm64
+    - target: deb
+      arch:
+        - arm64
+    - target: rpm
+      arch:
+        - arm64
+    - target: tar.gz
+      arch:
+        - arm64
+  artifactName: 2-Password-${version}-linux-${arch}.${ext}

@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900" role="img" aria-label="2 Password 1.2.0 architecture diagram">
+  <defs>
+    <linearGradient id="panelHead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0a1b3a"/>
+      <stop offset="1" stop-color="#17386e"/>
+    </linearGradient>
+    <linearGradient id="pipeline" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#eff6ff"/>
+      <stop offset="1" stop-color="#e0edff"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#0a1b3a" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#3b82f6"/>
+    </marker>
+  </defs>
+
+  <rect width="1400" height="900" fill="#f4f7fd"/>
+
+  <!-- Header -->
+  <text x="40" y="46" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="800" fill="#0a1b3a">2 Password 1.2.0 — Architecture Overview</text>
+  <text x="40" y="72" font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#5b6b84">An offline-first Electron desktop application and an installable web app (PWA) that share one generation, evaluation, and localization core.</text>
+  <rect x="1136" y="26" width="224" height="38" rx="19" fill="#e0edff" stroke="#b8d4fb"/>
+  <text x="1248" y="51" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#1d4ed8">Electron 45.8.2 · Web PWA</text>
+
+  <!-- Panel A: Desktop -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="100" width="430" height="570" rx="18" fill="#ffffff" stroke="#dfe7f2"/>
+  </g>
+  <path d="M58 100 H452 Q470 100 470 118 V152 H40 V118 Q40 100 58 100 Z" fill="url(#panelHead)"/>
+  <text x="60" y="133" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#ffffff">Desktop Application · Electron</text>
+  <text x="440" y="133" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" fill="#b9d2ff">sandboxed</text>
+
+  <rect x="60" y="172" width="390" height="112" rx="12" fill="#f8fbff" stroke="#cfe0f7"/>
+  <text x="78" y="197" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#0a1b3a">Main Process · main.js</text>
+  <text x="78" y="221" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Fixed 760×600 window · application menu · shortcuts</text>
+  <text x="78" y="241" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">IPC validation · single-instance lock · permission denial</text>
+  <text x="78" y="261" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Clipboard + 60 s auto-clear · manual update check</text>
+
+  <line x1="255" y1="284" x2="255" y2="303" stroke="#3b82f6" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <text x="268" y="299" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#2563eb">IPC</text>
+
+  <rect x="60" y="306" width="390" height="64" rx="12" fill="#f8fbff" stroke="#cfe0f7"/>
+  <text x="78" y="331" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#0a1b3a">Secure Preload · preload.js</text>
+  <text x="78" y="352" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">contextBridge · frozen window.passwordGenerator API</text>
+
+  <line x1="255" y1="370" x2="255" y2="389" stroke="#3b82f6" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <rect x="60" y="392" width="390" height="150" rx="12" fill="#f8fbff" stroke="#cfe0f7"/>
+  <text x="78" y="417" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#0a1b3a">Renderer UI · src/index.html · renderer.js · styles.css</text>
+  <text x="78" y="441" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Password &amp; passphrase options · batch results (1–20)</text>
+  <text x="78" y="461" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Strength meter · settings panel · dark / light / system theme</text>
+  <text x="78" y="481" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Globe language menu · 10 languages with flags · RTL / LTR</text>
+  <text x="78" y="501" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Strict CSP · no network access · temporary in-memory history</text>
+  <text x="78" y="525" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#64748b">Loads core.js, i18n.js and wordlist.js directly from src/</text>
+
+  <line x1="255" y1="542" x2="255" y2="557" stroke="#3b82f6" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <rect x="60" y="560" width="390" height="86" rx="12" fill="#f8fbff" stroke="#cfe0f7"/>
+  <text x="78" y="584" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#0a1b3a">Local Settings · settings.json</text>
+  <text x="78" y="606" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Sanitized values · atomic writes · deferred flush on exit</text>
+  <text x="78" y="626" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Generated passwords are never written to disk</text>
+
+  <!-- Panel B: Shared core -->
+  <g filter="url(#shadow)">
+    <rect x="490" y="100" width="430" height="570" rx="18" fill="#ffffff" stroke="#dfe7f2"/>
+  </g>
+  <path d="M508 100 H902 Q920 100 920 118 V152 H490 V118 Q490 100 508 100 Z" fill="#0f2f6b"/>
+  <text x="510" y="133" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#ffffff">Shared Core (UMD, 100% offline)</text>
+  <text x="890" y="133" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" fill="#b9d2ff">src/</text>
+
+  <rect x="510" y="172" width="390" height="124" rx="12" fill="#f8fbff" stroke="#cfe0f7"/>
+  <text x="528" y="197" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#0a1b3a">core.js · Generation &amp; Evaluation</text>
+  <text x="528" y="221" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">CSPRNG unbiased selection · Fisher–Yates shuffle</text>
+  <text x="528" y="241" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Character-set guarantee · similar-character exclusion</text>
+  <text x="528" y="261" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Diceware passphrases (EFF 7,776-word list)</text>
+  <text x="528" y="281" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Entropy in bits · enhanced strength evaluator</text>
+
+  <rect x="510" y="312" width="390" height="102" rx="12" fill="#f8fbff" stroke="#cfe0f7"/>
+  <text x="528" y="337" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#0a1b3a">i18n.js · Localization</text>
+  <text x="528" y="361" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">10 complete languages with flags and native names</text>
+  <text x="528" y="381" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">RTL / LTR direction · aliases (tn, aeb → ar-TN)</text>
+  <text x="528" y="401" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Unknown or empty language falls back to Arabic (ar)</text>
+
+  <rect x="510" y="430" width="390" height="82" rx="12" fill="#f8fbff" stroke="#cfe0f7"/>
+  <text x="528" y="455" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#0a1b3a">wordlist.js + src/flags/</text>
+  <text x="528" y="479" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">7,776 EFF Diceware words · 10 SVG flag icons</text>
+  <text x="528" y="498" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Cached by Service Worker v3 for offline use</text>
+
+  <rect x="510" y="528" width="390" height="118" rx="12" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="528" y="553" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#065f46">One core, two targets</text>
+  <text x="528" y="577" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#065f46">Desktop renderer loads the shared files from src/</text>
+  <text x="528" y="597" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#065f46">Web PWA receives synchronized copies via</text>
+  <text x="528" y="616" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#065f46">scripts/sync-web.mjs · parity checked by tests/site.test.mjs</text>
+
+  <!-- Panel C: Website & PWA -->
+  <g filter="url(#shadow)">
+    <rect x="940" y="100" width="420" height="570" rx="18" fill="#ffffff" stroke="#dfe7f2"/>
+  </g>
+  <path d="M958 100 H1342 Q1360 100 1360 118 V152 H940 V118 Q940 100 958 100 Z" fill="url(#panelHead)"/>
+  <text x="960" y="133" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#ffffff">Website &amp; Installable Web App</text>
+
+  <rect x="960" y="172" width="380" height="102" rx="12" fill="#f8fbff" stroke="#cfe0f7"/>
+  <text x="978" y="197" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#0a1b3a">Landing &amp; Download Pages</text>
+  <text x="978" y="221" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">website/index.html · English LTR landing page</text>
+  <text x="978" y="241" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">website/download.html · direct 2 Password.exe</text>
+  <text x="978" y="261" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">OS detection · SHA-256 table · FAQ · ZIP downloads</text>
+
+  <rect x="960" y="290" width="380" height="136" rx="12" fill="#f8fbff" stroke="#cfe0f7"/>
+  <text x="978" y="315" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#0a1b3a">Installable PWA · website/app/</text>
+  <text x="978" y="339" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Same interface and core synced from src/</text>
+  <text x="978" y="359" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Service Worker v3 offline cache (app shell + flags)</text>
+  <text x="978" y="379" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Web manifest · 192/512 icons · wide &amp; mobile shots</text>
+  <text x="978" y="399" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Runs on macOS, Chrome OS and any modern browser</text>
+  <text x="978" y="418" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#64748b">localStorage settings · install prompt via web.js</text>
+
+  <rect x="960" y="442" width="380" height="98" rx="12" fill="#f8fbff" stroke="#cfe0f7"/>
+  <text x="978" y="467" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#0a1b3a">Downloads · website/downloads/</text>
+  <text x="978" y="491" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Fixed-name binaries · git-ignored (built artifacts)</text>
+  <text x="978" y="511" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">SHA256SUMS.txt · downloads.json · optional GPG signature</text>
+  <text x="978" y="530" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Integrity table embedded in both landing pages</text>
+
+  <rect x="960" y="556" width="380" height="90" rx="12" fill="#eef4ff" stroke="#c7dbfa"/>
+  <text x="978" y="581" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#0a1b3a">GitHub Pages</text>
+  <text x="978" y="604" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Workflow assembles _site from actual build outputs</text>
+  <text x="978" y="624" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#33456b">Deploys automatically on the main branch</text>
+
+  <!-- Connectors A -> B and B -> C (dashed) -->
+  <line x1="470" y1="470" x2="490" y2="470" stroke="#3b82f6" stroke-width="2.4" stroke-dasharray="5 5"/>
+  <line x1="920" y1="470" x2="940" y2="470" stroke="#3b82f6" stroke-width="2.4" stroke-dasharray="5 5"/>
+
+  <!-- Panel D: Pipeline -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="694" width="1320" height="176" rx="18" fill="url(#pipeline)" stroke="#c7dbfa"/>
+  </g>
+  <text x="64" y="726" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="800" fill="#0a1b3a">Build, Test &amp; Release Pipeline</text>
+  <text x="1336" y="726" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" fill="#47618a">GitHub Actions + local npm scripts</text>
+
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#123262">
+    <rect x="64" y="744" width="176" height="44" rx="11" fill="#ffffff" stroke="#b8d4fb"/>
+    <text x="152" y="771" text-anchor="middle">node --test suites</text>
+
+    <rect x="252" y="744" width="186" height="44" rx="11" fill="#ffffff" stroke="#b8d4fb"/>
+    <text x="345" y="771" text-anchor="middle">Desktop E2E (CDP)</text>
+
+    <rect x="450" y="744" width="384" height="44" rx="11" fill="#ffffff" stroke="#b8d4fb"/>
+    <text x="642" y="771" text-anchor="middle" font-size="12.5">electron-builder: Windows · Linux · macOS · ARM64 · Flatpak</text>
+
+    <rect x="846" y="744" width="224" height="44" rx="11" fill="#ffffff" stroke="#b8d4fb"/>
+    <text x="958" y="771" text-anchor="middle">assemble-site + checksums</text>
+
+    <rect x="1082" y="744" width="254" height="44" rx="11" fill="#ffffff" stroke="#b8d4fb"/>
+    <text x="1209" y="771" text-anchor="middle">WinGet manifests · validation</text>
+
+    <rect x="64" y="802" width="318" height="44" rx="11" fill="#0a1b3a"/>
+    <text x="223" y="829" text-anchor="middle" fill="#ffffff">GitHub Actions: test → build → attest</text>
+
+    <rect x="394" y="802" width="342" height="44" rx="11" fill="#0a1b3a"/>
+    <text x="565" y="829" text-anchor="middle" fill="#ffffff">Assemble _site · deploy GitHub Pages</text>
+
+    <rect x="748" y="802" width="320" height="44" rx="11" fill="#1d4ed8"/>
+    <text x="908" y="829" text-anchor="middle" fill="#ffffff">Tag v1.2.0 → GitHub Release assets</text>
+
+    <rect x="1080" y="802" width="256" height="44" rx="11" fill="#065f46"/>
+    <text x="1208" y="829" text-anchor="middle" fill="#ffffff">SHA-256 verification everywhere</text>
+  </g>
+</svg>

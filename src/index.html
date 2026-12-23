@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta name="color-scheme" content="light dark">
+    <title>2 Password — Password Generator &amp; Strength Checker</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="wordlist.js" defer></script>
+    <script src="core.js" defer></script>
+    <script src="i18n.js" defer></script>
+    <script src="renderer.js" defer></script>
+</head>
+<body>
+
+<div class="window">
+
+    <header class="title-bar">
+        <span class="title-brand">🔐 <span class="brand-name" dir="ltr">2 Password</span></span>
+        <span class="title-desc" data-i18n="brandDesc">Password Generator &amp; Strength Checker</span>
+        <span class="title-spacer"></span>
+        <div class="title-actions">
+            <button type="button" class="icon-btn" id="settingsBtn" aria-label="Settings" data-i18n-aria-label="settingsBtnAria" aria-expanded="false" aria-controls="settingsPanel" title="Settings" data-i18n-title="settingsBtnAria">⚙️</button>
+            <div class="lang-switcher" id="langSwitcher">
+                <button type="button" class="icon-btn lang-btn" id="langToggle" aria-label="Change language" data-i18n-aria-label="langToggleAria" title="Change language" data-i18n-title="langToggleAria" aria-haspopup="listbox" aria-expanded="false" aria-controls="langMenu">
+                    <svg class="lang-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+                        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                        <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+                <ul class="lang-menu" id="langMenu" role="listbox" aria-label="Choose a language" data-i18n-aria-label="langMenuAria" hidden></ul>
+            </div>
+        </div>
+    </header>
+
+    <main class="content">
+
+        <!-- ========== Generate password ========== -->
+        <fieldset>
+            <legend data-i18n="generateLegend">Generate password</legend>
+
+            <div class="mode-row" role="radiogroup" aria-label="Generation mode" data-i18n-aria-label="modeGroupAria">
+                <label class="mode-option">
+                    <input type="radio" name="mode" id="modePassword" value="password" checked>
+                    <span data-i18n="modePassword">Password</span>
+                </label>
+                <label class="mode-option">
+                    <input type="radio" name="mode" id="modePassphrase" value="passphrase">
+                    <span data-i18n="modePassphrase">Passphrase</span>
+                </label>
+            </div>
+
+            <div id="passwordOptions">
+                <div class="len-row">
+                    <label for="lenRange" data-i18n="lengthLabel">Length:</label>
+                    <input type="range" id="lenRange" min="1" max="60" value="16" aria-label="Password length" data-i18n-aria-label="lengthAria">
+                    <output class="len-value" id="lenValue" for="lenRange">16</output>
+                </div>
+
+                <div class="charset-grid" role="group" aria-label="Enabled character sets" data-i18n-aria-label="charsetGroupAria">
+                    <label><input type="checkbox" id="useUpper" checked><span data-i18n="useUpper">Uppercase (A-Z)</span></label>
+                    <label><input type="checkbox" id="useLower" checked><span data-i18n="useLower">Lowercase (a-z)</span></label>
+                    <label><input type="checkbox" id="useNumbers" checked><span data-i18n="useNumbers">Numbers (0-9)</span></label>
+                    <label><input type="checkbox" id="useSymbols" checked><span data-i18n="useSymbols">Symbols (!@#$%...)</span></label>
+                    <label class="span-all"><input type="checkbox" id="noSimilar"><span data-i18n="noSimilar">Exclude similar characters (l, 1, O, 0, 5, S, 8, B, 2, Z, 6, G)</span></label>
+                </div>
+            </div>
+
+            <div id="passphraseOptions" hidden>
+                <div class="len-row">
+                    <label for="wordRange" data-i18n="wordsLabel">Number of words:</label>
+                    <input type="range" id="wordRange" min="3" max="10" value="6" aria-label="Passphrase word count" data-i18n-aria-label="wordsAria">
+                    <output class="len-value" id="wordValue" for="wordRange">6</output>
+                </div>
+                <div class="len-row">
+                    <label for="separatorSelect" data-i18n="separatorLabel">Separator:</label>
+                    <select id="separatorSelect" aria-label="Separator between passphrase words" data-i18n-aria-label="separatorAria">
+                        <option value="-" data-i18n="separatorHyphen">Hyphen (-)</option>
+                        <option value=" " data-i18n="separatorSpace">Space ( )</option>
+                        <option value="." data-i18n="separatorDot">Dot (.)</option>
+                        <option value="_" data-i18n="separatorUnderscore">Underscore (_)</option>
+                    </select>
+                </div>
+                <p class="hint" data-i18n="passphraseHint">A passphrase made of random words from the 7776-word EFF list (Diceware) — each word adds 12.9 bits.</p>
+            </div>
+
+            <div class="len-row batch-row">
+                <label for="batchSelect" data-i18n="batchLabel">Results:</label>
+                <select id="batchSelect" aria-label="Number of results generated per batch" data-i18n-aria-label="batchAria">
+                    <option value="1">1</option>
+                    <option value="5">5</option>
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                </select>
+            </div>
+
+            <div class="actions generate-actions">
+                <button type="button" id="generateBtn" data-i18n="generateBtn">⚡ Generate password</button>
+                <span class="entropy-badge" id="entropyBadge" hidden></span>
+            </div>
+
+            <div class="output-row">
+                <div class="output-box" id="output" role="status" aria-live="polite" aria-label="Generated password" data-i18n-aria-label="outputAria">— Press Generate —</div>
+                <button type="button" class="secondary small-btn" id="revealBtn" aria-pressed="false" aria-label="Hide or show the generated password" data-i18n-aria-label="revealAria">🙈 Hide</button>
+            </div>
+
+            <div class="actions copy-actions">
+                <button type="button" class="secondary" id="copyBtn" aria-label="Copy password" data-i18n-aria-label="copyAria">📋 Copy</button>
+                <span class="hint inline-hint" id="copyHint"></span>
+            </div>
+
+            <div class="batch-list" id="batchList" role="region" aria-label="Generated batch results" data-i18n-aria-label="batchResultsAria" hidden></div>
+
+            <div class="history-box" id="historyBox" hidden>
+                <strong class="history-title" data-i18n="historyTitle">Temporary history (last 5 results — cleared when the app closes)</strong>
+                <ul class="history-list" id="historyList"></ul>
+            </div>
+        </fieldset>
+
+        <!-- ========== Check password strength ========== -->
+        <fieldset>
+            <legend data-i18n="checkLegend">Check password strength</legend>
+
+            <div class="row">
+                <input type="text" id="checkInput" placeholder="Type any password here..." data-i18n-placeholder="checkPlaceholder"
+                       aria-label="Password to evaluate" data-i18n-aria-label="checkAria"
+                       autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+            </div>
+
+            <div class="strength-bar" id="strengthBar" role="progressbar"
+                 aria-label="Password strength" data-i18n-aria-label="strengthAria" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="strength-fill" id="strengthFill"></div>
+            </div>
+            <div class="strength-meta">
+                <div class="strength-label" id="strengthLabel" aria-live="polite">—</div>
+                <div class="strength-bits" id="strengthBits" aria-live="polite"></div>
+            </div>
+        </fieldset>
+
+        <!-- ========== Settings ========== -->
+        <section class="settings-panel" id="settingsPanel" hidden aria-label="Settings panel" data-i18n-aria-label="settingsAria">
+            <div class="settings-head">
+                <h2 data-i18n="settingsTitle">Settings</h2>
+                <button type="button" class="icon-btn" id="closeSettingsBtn" aria-label="Close settings" data-i18n-aria-label="closeSettings">✕</button>
+            </div>
+
+            <div class="setting-row">
+                <label for="themeSelect" data-i18n="themeSetting">Theme</label>
+                <select id="themeSelect" aria-label="Choose the app theme" data-i18n-aria-label="themeAria">
+                    <option value="system" data-i18n="themeSystem">Match system</option>
+                    <option value="light" data-i18n="themeLight">Light</option>
+                    <option value="dark" data-i18n="themeDark">Dark</option>
+                </select>
+            </div>
+
+            <label class="setting-check">
+                <input type="checkbox" id="autoClear" checked>
+                <span data-i18n="autoClearSetting">Clear the clipboard automatically 60 seconds after copying</span>
+            </label>
+            <label class="setting-check">
+                <input type="checkbox" id="historyToggle">
+                <span data-i18n="historySetting">Keep a short history of the last 5 passwords in memory only (never written to disk)</span>
+            </label>
+            <p class="hint" data-i18n="settingsPrivacyNote">Settings are stored locally on your device only and are never sent to any server.</p>
+        </section>
+
+    </main>
+</div>
+
+</body>
+</html>

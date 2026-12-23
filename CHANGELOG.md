@@ -1,0 +1,102 @@
+# 2 Password — Changelog
+
+All notable changes to the project are documented in this file. The project follows [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### English Repository Release
+- Translated the entire repository to English: source comments, UI shell markup, README, CHANGELOG, docs, scripts, CI workflow, tests, website pages, PWA manifest, and installer branding bitmaps; the app retains its 10-language interface and dictionaries (including Arabic RTL).
+- Regenerated `website/app-screenshot.png`, `website/app/screenshot-wide.png`, and `website/app/screenshot-mobile.png` from the English interface via `npm run screenshots`.
+- Replaced the legacy Arabic `docs/screenshot.png` with an English capture, extended `scripts/screenshots.mjs` to generate the English documentation gallery in `docs/screenshots/`, and added the hero banner (`docs/banner.png`) and architecture diagram (`docs/architecture.svg` + `docs/architecture.png`).
+- Added shields.io badges plus the Screenshots and Architecture sections to `README.md`, updated the project structure, and pointed `package.json`, `electron-builder.yml`, README, and WinGet manifests to `GoCraft-sketch/2-password`.
+
+### WinGet Distribution
+- **Local installation via WinGet**: added `scripts/winget-install-local.mjs` (and the `npm run winget:install` command), which generates a temporary WinGet manifest, serves `2 Password Setup.exe` over a local HTTP server on `127.0.0.1`, then runs `winget install --manifest` with SHA-256 verification. Version 1.2.0 was actually installed this way, and the installed executable matched the `win-unpacked` build (checksum `77152FED…`). Requires enabling `winget settings --enable LocalManifestFiles` once with administrator privileges.
+- Updated `scripts/winget-manifests.mjs` to be programmatically callable (`generateManifests`) and to support `--installer-url`, and generated the manifests in `winget-manifests/manifests/a/Abdo/TwoPassword/1.2.0` and validated them with `winget validate` (passed). Publishing to the public WinGet catalog requires a real public GitHub Releases page and then a Pull Request to `microsoft/winget-pkgs`.
+- Updated `README.md` and `docs/source-map.md` with local and public WinGet instructions.
+
+## [1.2.0] — 2026-12-20
+
+### Languages and Interface
+- Support for **10 complete languages**: Arabic (RTL), English, Chinese, German, Turkish, French, Tunisian (RTL), Spanish, Hindi, Esperanto — with an independent dictionary for each language (132 keys) and native names in each language's script.
+- Replaced the text language-toggle button with a **globe** button that opens a vertical dropdown menu showing each language's flag (SVG), its native name, and a ✓ mark for the current language; it automatically aligns itself with the interface direction (RTL/LTR).
+- Automatic page direction: only `ar` and `ar-TN` are right-to-left; all other languages are left-to-right.
+- Keyboard support inside the menu: ArrowUp/ArrowDown, Home/End, Enter/Space to select, Esc to close and restore focus, Tab to close, and clicking outside the menu.
+- Localized the native application menus (macOS) and the "About" window in all ten languages via `i18n` in the main process.
+- Accept `tn` and `aeb` as aliases for `ar-TN` when reading settings, while rejecting any unknown language and falling back to Arabic.
+- Added `src/flags/` (10 SVG flags + flag-icons license) and fallback fonts for Chinese and Hindi in `styles.css`.
+
+### Platforms and Build
+- Expanded `electronLanguages` to `ar, en-US, zh-CN, de, tr, fr, es, hi` (the available Chromium packs), and expanded the NSIS installer languages to `ar_SA, en_US, zh_CN, de_DE, fr_FR, es_ES, tr_TR`.
+- Updated `sync-web.mjs` to copy the `flags/` folder to `website/app/flags/`.
+- Fixed the window size (760×600) in the main process against any programmatic resize attempt via `window.resizeTo`, while keeping `resizable:false` and `maximizable:false`.
+- Upgraded the Service Worker to `twopassword-web-v3` and added the ten flags to `APP_SHELL` so they are cached for offline operation.
+- **Installer branding (Windows NSIS)**: use the application's own logo as the icon for the installer, uninstaller, and header icon (`installerIcon`, `uninstallerIcon`, and `installerHeaderIcon`) instead of the default NSIS icons.
+- Added a sidebar wizard strip (164×314) and page header (150×57) carrying the application logo and the name "2 Password" on the finish page and uninstall pages instead of the default NSIS graphics, along with the generation script `scripts/make-installer-brand.ps1` and tests in `tests/installer-brand.test.mjs`.
+- **Application logo in the browser download window**: converted the 16–128 frames of `assets/icon.ico` from PNG to uncompressed 32bpp DIB (keeping the 256 frame as PNG) via `scripts/make-icon.ps1`, because Chromium-based browsers (Chrome, Brave, and Edge) ignore PNG frames when extracting the icon of an exe file and show the generic exe icon in the download history and download bubble. Now the padlock logo appears after the download completes instead of the generic icon, with a test in `tests/installer-brand.test.mjs`.
+- **Compressed ZIP archive for direct download**: added `scripts/make-portable-zips.mjs` (and the `npm run zip:win` command), which compresses the `win-unpacked` folders into `dist/win-modern/2-Password-1.2.0-win-x64.zip` and `dist/win-legacy/2-Password-Legacy-1.2.0-win-x64.zip`; extracting gives the complete application and `2 Password.exe` runs without installation. `scripts/assemble-site.mjs` collects the two files under the names `2-Password-Portable.zip` and `2-Password-Legacy-Portable.zip` with SHA-256 checksums, with ZIP download buttons in the Windows cards on both sites and an FAQ about the compressed archive, and updated `tests/site.test.mjs` and `.github/workflows/build.yml` (the `npm run zip:win` step) to upload the ZIP files among the CI and release artifacts. (The built-in `zip` target in electron-builder was excluded because it uses 7za at maximum compression and takes a very long time.)
+- Updated the SHA-256 checksums for the installers and portable builds (modern and Legacy) in `website/index.html`, `website/download.html`, and `website/downloads/downloads.json` after rebuilding.
+- Updated the landing and download pages (`website/index.html` and `website/download.html`) with the update content: a "New download files" banner explaining the installer logo branding and the browser download-window logo, an updated description for the Windows card, a new FAQ about the logo appearing in the installer and download, and corrected fixed sizes (110 MB for the modern installer, 99 MB for the portable, 62 MB for Legacy Portable, 114 MB for the tar.gz archive) with a test in `tests/site.test.mjs` preventing the old sizes from remaining.
+
+### Tests and Documentation
+- New tests `tests/i18n.test.mjs`: language order, native names, and flags, normalization, RTL/LTR direction, completeness of the ten dictionaries and placeholder matching, font checks, and applying translations to the DOM.
+- Updated `tests/desktop.e2e.mjs`: opening the language menu from the globe button, loading the ten flags, native names and codes, switching all ten languages and their direction and title, keyboard navigation, and stabilizing the clipboard tests.
+- Updated `tests/settings-store.test.mjs` and `tests/site.test.mjs` for the ten languages, flags, version 1.2.0, and Service Worker v3.
+- Updated the landing and download pages, `README.md`, and `website/README.md` for the ten languages and version 1.2.0.
+
+## [1.1.0] — 2026-12-19
+
+### Generator and Evaluation
+- Added **passphrases (Diceware)** using the full EFF list (7,776 words) with a choice of 3–10 words and space, hyphen, or dot separators, and 12.9 bits per word.
+- Guaranteed at least one character from each enabled character set, with a Fisher–Yates shuffle and statistically unbiased selection from a CSPRNG.
+- Expanded the excluded similar-character list to: `l I 1 O 0 o 5 S 8 B 2 Z 6 G`.
+- Calculated the actual **entropy bits** of the output and displayed them next to the result.
+- Improved the **strength evaluator**: detection of common words, repeated, sequential, and date patterns, character-set size estimation for Arabic and Latin scripts, and approximate crack-time estimation.
+- **Batch generation** of up to 20 results (1 / 5 / 10 / 20) with copying each result individually and hiding/showing all.
+
+### Security and Privacy
+- **Automatic clipboard clearing** after 60 seconds (optional, enabled by default), and it does not clear the clipboard if the user has changed its content. Implemented in the application's main process, with a temporary fallback in the web version.
+- Run the application inside a **Sandbox** (`app.enableSandbox()`) with `contextIsolation`, `nodeIntegration: false`, `sandbox: true`, and a strict CSP enabled.
+- **Single-instance** lock for the application (`requestSingleInstanceLock`).
+- WebContents hardening: blocking external navigation, pop-up windows, and `webview`, rejecting all session permissions, and allowing only `file://`, `devtools://`, and `data:` requests.
+- Restricted IPC channels to the trusted sender (`clipboard:write-text`, `settings:load`, `settings:save`) and validated value types and limits.
+- **Temporary in-memory history** of the last 5 results (optional) that is not written to disk.
+- Disabled updates in the **Legacy** version (Electron 22) and in development mode; update checking is **manual only** from the menu and via `electron-updater`.
+
+### Interface and User Experience
+- **Bilingual**: Arabic (RTL) and English (LTR) with instant switching of all interface text, menus, and notifications.
+- **Theme**: dark / light / follow system, with the preference saved and applied to the application window (`nativeTheme.themeSource`).
+- **Settings persistence** in `userData/settings.json` with atomic and deferred writes, sanitization of invalid values, and saving the window position, size, and state and restoring them at startup if visible on an available display.
+- **Keyboard shortcuts**: `Ctrl/Cmd+C` to copy the output when no text is selected, `Ctrl/Cmd+,` to open settings, and `Esc` to close them, in addition to the localized application menu items.
+- Accessibility improvements: ARIA labels, appropriate roles, `prefers-reduced-motion` support, and good keyboard navigation.
+- Complete localized application menu (File, Edit, View, Window, Help) with "About" and "Check for Updates".
+
+### Platforms and Build
+- **Windows 10/11**: multilingual NSIS installer (Arabic and English) + portable version, trimming Electron language packs to `ar` and `en-US`, and `maximum` compression.
+- Optional Windows signing configuration (`WIN_CSC_LINK` / `WIN_CSC_KEY_PASSWORD` or `CSC_LINK` / `CSC_KEY_PASSWORD`) via `electron-builder`.
+- **Windows ARM64** and **Linux ARM64** configurations in `electron-builder.arm64.yml` and `electron-builder.linux-arm64.yml` (built via GitHub Actions).
+- **macOS**: removed `identity: null`, enabled `hardenedRuntime` and `gatekeeperAssess: false`, added `LSMinimumSystemVersion: 11.0` and copyright information, and support for automatic signing and notarization when Apple secrets are provided.
+- **Linux**: icons in sizes 16–512, English `.desktop` metadata (name, description, categories, keywords), and a separate **Flatpak** configuration (`electron-builder.flatpak.yml`) with limited permissions (no full access to the user's home directory or network).
+- Added `settings-store.js` to the application files and to the Linux build script via WSL.
+
+### Website and Web Version
+- **Landing page**: version 1.1.0, fixed download names not tied to the version number, a new **SHA-256** checksums section bound to the `CHECKSUMS:START/END` markers, an expanded features section, and updated FAQs.
+- Fixed download names: `2 Password Setup.exe` (and a `2 Password.exe` copy for the `download.html` page), `2-Password-Portable.exe`, `2-Password-Legacy-Setup.exe`, `2-Password-Legacy-Portable.exe`, `2-Password-Linux-x86_64.AppImage`, `2-Password-Linux-amd64.deb`, `2-Password-Linux-x86_64.rpm`, `2-Password-Linux-x64.pkg.tar.xz`, `2-Password-Linux-x64.tar.gz` (plus Flatpak/ARM64/macOS when available from CI).
+- New scripts: `make-download-page.mjs` (generating `download.html` while preserving the checksum table), `checksums.mjs`, `assemble-site.mjs` (assembling `_site` and generating `SHA256SUMS.txt` and `downloads.json` and updating the checksum table), and `screenshots.mjs` (the new PWA screenshots 1280×720 and 720×1280 and the interface screenshot).
+- **PWA**: added `id`, `display_override`, `screenshots` (wide and narrow), and `shortcuts` (password / passphrase), and updated the Service Worker to `v2` with `core.js`, `i18n.js`, and `wordlist.js`.
+- Deployed the site via **GitHub Pages** from the CI workflow (`_site` is assembled from the actual build outputs without committing large binary files to Git).
+
+### Engineering and Tests
+- Moved shared logic into `src/core.js`, `src/i18n.js`, and `src/wordlist.js` (testable in Node without a DOM).
+- Automated tests: `tests/core.test.mjs`, `tests/settings-store.test.mjs`, `tests/site.test.mjs`, and the desktop integration test `tests/desktop.e2e.mjs` (CDP).
+- New GitHub Actions workflow: tests, Windows builds (modern + Legacy, and ARM64), macOS (x64 + arm64), Linux (x64 + arm64 + Flatpak), pinning Actions versions to commit SHAs, build provenance attestations, optional GPG signing, automatic release on tags, and GitHub Pages deployment.
+- `dependabot.yml` for weekly npm and GitHub Actions updates, `CHANGELOG.md`, and exact pinning of `electron`, `electron-builder`, and `electron-updater` versions.
+
+### Notes and Known Changes
+- The application is not commercially signed by default; actual signing for Windows and macOS requires certificates and an Apple account from the user.
+- The `electron-builder.yml` and `package.json` repository values are set to `GoCraft-sketch/2-password` for publishing and auto-update.
+- The Legacy version is based on Electron 22.3.27, which is end-of-life (EOL) and receives no security fixes.
+
+## [1.0.0] — 2026-12-18
+
+- Initial release: an Arabic RTL password generator and strength evaluator as an Electron app for Windows and Linux, a PWA web version, landing and direct download pages, and a Legacy version for Windows 7/8/8.1.

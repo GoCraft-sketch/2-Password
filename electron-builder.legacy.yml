@@ -1,0 +1,24 @@
+# ============================================================
+#  Build for Windows 7 SP1 and Windows 8 / 8.1
+#  Uses Electron 22.3.27, the last release that supports these systems.
+#  Warning: Electron 22 is end-of-life (EOL) and no longer receives
+#  security updates. Use this build only when necessary.
+# ============================================================
+extends: ./electron-builder.yml
+
+electronVersion: 22.3.27
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+
+nsis:
+  artifactName: 2-Password-Legacy-Setup-${version}.${ext}
+
+portable:
+  artifactName: 2-Password-Legacy-Portable-${version}.${ext}

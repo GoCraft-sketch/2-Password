@@ -1,0 +1,31 @@
+# ============================================================
+#  Linux Flatpak package (x86_64)
+#  Build machine requirements: flatpak + flatpak-builder + runtimes:
+#    flatpak install flathub org.freedesktop.Platform//24.08 \
+#      org.freedesktop.Sdk//24.08 org.electronjs.Electron2.BaseApp//24.08
+#  Usage: npm run dist:linux:flatpak
+# ============================================================
+extends: ./electron-builder.yml
+
+linux:
+  target:
+    - target: flatpak
+      arch:
+        - x64
+
+flatpak:
+  artifactName: 2-Password-${version}-linux-${arch}.flatpak
+  runtime: org.freedesktop.Platform
+  runtimeVersion: "24.08"
+  sdk: org.freedesktop.Sdk
+  base: org.electronjs.Electron2.BaseApp
+  baseVersion: "24.08"
+  # No network permission and no full access to the user home directory:
+  # The app runs fully locally and stores settings inside ~/.var/app/<appId>.
+  finishArgs:
+    - --socket=wayland
+    - --socket=x11
+    - --share=ipc
+    - --device=dri
+    - --socket=pulseaudio
+    - --talk-name=org.freedesktop.Notifications

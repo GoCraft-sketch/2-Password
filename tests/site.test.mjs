@@ -1,0 +1,262 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { buildWebIndex, SHARED_FILES, SHARED_DIRS, WEB_INDEX_MARKERS } from "../scripts/sync-web.mjs";
+import { buildDownloadPage } from "../scripts/make-download-page.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const appDir = path.join(root, "website", "app");
+const downloadsDir = path.join(root, "website", "downloads");
+const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const indexHtml = fs.readFileSync(path.join(root, "website", "index.html"), "utf8");
+const downloadHtml = fs.readFileSync(path.join(root, "website", "download.html"), "utf8");
+
+function pngSize(filePath) {
+    const buffer = fs.readFileSync(filePath);
+    assert.equal(buffer.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", `${filePath} is not a PNG`);
+    return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
+}
+
+function listDownloadBinaries() {
+    if (!fs.existsSync(downloadsDir)) return [];
+    return fs.readdirSync(downloadsDir).filter((name) => !["SHA256SUMS.txt", "SHA256SUMS.txt.asc", "downloads.json", ".gitkeep"].includes(name));
+}
+
+test("package version is 1.2.0 and shown on both landing pages", () => {
+    assert.equal(pkg.version, "1.2.0");
+    assert.match(pkg.devDependencies.electron, /^\d+\.\d+\.\d+$/);
+    assert.match(pkg.devDependencies["electron-builder"], /^\d+\.\d+\.\d+$/);
+    assert.match(pkg.dependencies["electron-updater"], /^\d+\.\d+\.\d+$/);
+    for (const html of [indexHtml, downloadHtml]) {
+        assert.match(html, /Version 1\.2\.0/);
+        assert.doesNotMatch(html, /Version 1\.1\.0/);
+        assert.doesNotMatch(html, /Version 1\.0\.0/);
+        assert.ok(html.includes(`2 Password 1.2.0`), "meta description must mention version 1.2.0");
+    }
+});
+
+test("desktop and web sources share the exact same core files", () => {
+    for (const name of SHARED_FILES) {
+        const src = fs.readFileSync(path.join(root, "src", name));
+        const web = fs.readFileSync(path.join(appDir, name));
+        assert.ok(src.equals(web), `${name} in website/app is out of sync with src/ — run npm run sync:web`);
+    }
+    for (const dir of SHARED_DIRS) {
+        const srcFiles = fs.readdirSync(path.join(root, "src", dir)).sort();
+        const webFiles = fs.readdirSync(path.join(appDir, dir)).sort();
+        assert.deepEqual(webFiles, srcFiles, `${dir}/ in website/app is out of sync with src/ — run npm run sync:web`);
+        for (const name of srcFiles) {
+            const src = fs.readFileSync(path.join(root, "src", dir, name));
+            const web = fs.readFileSync(path.join(appDir, dir, name));
+            assert.ok(src.equals(web), `${dir}/${name} in website/app is out of sync with src/ — run npm run sync:web`);
+        }
+    }
+
+    const i18n = fs.readFileSync(path.join(root, "src", "i18n.js"), "utf8");
+    const languageEntries = [...i18n.matchAll(
+        /\{\s*code:\s*"([^"]+)",\s*label:\s*"([^"]+)",\s*flag:\s*"(flags\/[a-z]+\.svg)",\s*rtl:\s*(true|false)\s*\}/g
+    )];
+    assert.equal(languageEntries.length, 10, "expected exactly 10 language definitions");
+    for (const [, code, label, flag, rtl] of languageEntries) {
+        assert.ok(label.length > 0, `empty native label for ${code}`);
+        assert.ok(fs.existsSync(path.join(root, "src", flag)), `missing flag for ${code}: ${flag}`);
+        assert.equal(rtl === "true", code === "ar" || code === "ar-TN", `unexpected direction for ${code}`);
+    }
+    for (const name of fs.readdirSync(path.join(root, "src", "flags"))) {
+        if (name.endsWith(".svg")) {
+            const svg = fs.readFileSync(path.join(root, "src", "flags", name), "utf8");
+            assert.match(svg, /<svg[^>]+xmlns="http:\/\/www\.w3\.org\/2000\/svg"/, `${name} is not a valid SVG`);
+        }
+    }
+});
+
+test("website/app/index.html matches the generator output (PWA shell)", () => {
+    const generated = buildWebIndex(root);
+    assert.equal(fs.readFileSync(path.join(appDir, "index.html"), "utf8"), generated);
+
+    for (const marker of Object.values(WEB_INDEX_MARKERS)) {
+        assert.ok(generated.includes(marker), `missing marker: ${marker}`);
+    }
+    assert.doesNotMatch(generated, /connect-src 'none'/);
+    assert.match(generated, /<script src="wordlist\.js" defer><\/script>/);
+    assert.match(generated, /<script src="core\.js" defer><\/script>/);
+    assert.match(generated, /<script src="i18n\.js" defer><\/script>/);
+    assert.match(generated, /<script src="web\.js" defer><\/script>/);
+});
+
+test("PWA manifest is complete and every referenced file exists", () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(appDir, "manifest.webmanifest"), "utf8"));
+    assert.equal(manifest.id, "./");
+    assert.equal(manifest.start_url, "./index.html");
+    assert.equal(manifest.scope, "./");
+    assert.equal(manifest.lang, "en");
+    assert.equal(manifest.dir, "ltr");
+    assert.ok(Array.isArray(manifest.display_override) && manifest.display_override.includes("standalone"));
+
+    for (const icon of manifest.icons) {
+        const iconPath = path.join(appDir, icon.src);
+        assert.ok(fs.existsSync(iconPath), `missing icon ${icon.src}`);
+        const [w, h] = icon.sizes.split("x").map(Number);
+        assert.deepEqual(pngSize(iconPath), { width: w, height: h });
+    }
+
+    assert.equal(manifest.screenshots.length, 2);
+    const formFactors = new Set();
+    for (const shot of manifest.screenshots) {
+        const shotPath = path.join(appDir, shot.src);
+        assert.ok(fs.existsSync(shotPath), `missing screenshot ${shot.src}`);
+        const [w, h] = shot.sizes.split("x").map(Number);
+        assert.deepEqual(pngSize(shotPath), { width: w, height: h });
+        assert.ok(["wide", "narrow"].includes(shot.form_factor));
+        formFactors.add(shot.form_factor);
+    }
+    assert.deepEqual([...formFactors].sort(), ["narrow", "wide"]);
+
+    assert.ok(Array.isArray(manifest.shortcuts) && manifest.shortcuts.length >= 2);
+    const modes = manifest.shortcuts.map((shortcut) => {
+        const url = new URL(shortcut.url, "https://example.invalid/app/");
+        assert.equal(url.pathname.endsWith("/index.html"), true);
+        assert.ok(shortcut.name && shortcut.url);
+        for (const icon of shortcut.icons || []) {
+            assert.ok(fs.existsSync(path.join(appDir, icon.src)));
+        }
+        return url.searchParams.get("mode");
+    });
+    assert.deepEqual(modes.sort(), ["passphrase", "password"]);
+});
+
+test("service worker cache shell lists existing files and new shared modules", () => {
+    const sw = fs.readFileSync(path.join(appDir, "sw.js"), "utf8");
+    assert.match(sw, /twopassword-web-v3/);
+    const shellMatch = sw.match(/var APP_SHELL = \[([\s\S]*?)\];/);
+    assert.ok(shellMatch, "APP_SHELL array not found");
+    const entries = [...shellMatch[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    for (const required of ["./index.html", "./core.js", "./i18n.js", "./wordlist.js", "./renderer.js", "./web.js", "./manifest.webmanifest"]) {
+        assert.ok(entries.includes(required), `APP_SHELL is missing ${required}`);
+    }
+    for (const entry of entries) {
+        if (entry === "./") continue;
+        const file = entry.replace(/^\.\//, "");
+        assert.ok(fs.existsSync(path.join(appDir, file)), `APP_SHELL references missing file ${entry}`);
+    }
+});
+
+test("website/download.html is a full replica of index.html with direct Windows links", () => {
+    const generated = buildDownloadPage(indexHtml);
+    assert.ok(generated.total > 0);
+    assert.equal(downloadHtml, generated.html);
+    assert.ok(indexHtml.includes("downloads/2%20Password%20Setup.exe"));
+    assert.ok(downloadHtml.includes("downloads/2%20Password.exe"));
+    assert.ok(indexHtml.includes("downloads/2%20Password%20Setup.exe"));
+    assert.ok(!downloadHtml.includes('downloads/2%20Password%20Setup.exe'));
+    // About the same size: the only difference is the replaced filename
+    assert.ok(Math.abs(indexHtml.length - downloadHtml.length) < 1000);
+});
+
+test("landing pages contain the checksum section markers and feature copy", () => {
+    for (const html of [indexHtml, downloadHtml]) {
+        assert.ok(html.includes("<!-- CHECKSUMS:START -->"));
+        assert.ok(html.includes("<!-- CHECKSUMS:END -->"));
+        assert.ok(html.includes("downloads/SHA256SUMS.txt"));
+    }
+    for (const phrase of ["passphrase", "Diceware", "SHA-256", "clipboard", "Batch generation"]) {
+        assert.ok(indexHtml.includes(phrase), `index.html is missing feature copy: ${phrase}`);
+    }
+});
+
+test("landing pages show the current download sizes and the installer/download icon update", () => {
+    const meta = JSON.parse(fs.readFileSync(path.join(downloadsDir, "downloads.json"), "utf8"));
+    const size = (name) => {
+        const entry = meta.files.find((file) => file.name === name);
+        assert.ok(entry, `downloads.json is missing ${name}`);
+        return entry.size;
+    };
+    const modern = size("2 Password Setup.exe");
+    assert.equal(size("2 Password.exe"), modern);
+    const expected = [
+        `• ${modern}`,
+        `2-Password-Portable.exe • ${size("2-Password-Portable.exe")}`,
+        `2-Password-Portable.zip • ${size("2-Password-Portable.zip")}`,
+        `2-Password-Legacy-Setup.exe • ${size("2-Password-Legacy-Setup.exe")}`,
+        `2-Password-Legacy-Portable.exe • ${size("2-Password-Legacy-Portable.exe")}`,
+        `2-Password-Legacy-Portable.zip • ${size("2-Password-Legacy-Portable.zip")}`,
+        `General package • ${size("2-Password-Linux-x64.tar.gz")}`,
+    ];
+    for (const html of [indexHtml, downloadHtml]) {
+        assert.ok(html.includes('href="downloads/2-Password-Portable.zip"'), "missing modern Windows ZIP download link");
+        assert.ok(html.includes('href="downloads/2-Password-Legacy-Portable.zip"'), "missing legacy Windows ZIP download link");
+        assert.ok(html.includes("Can I download the app as a"), "missing ZIP download FAQ");
+        assert.ok(!html.includes("__ZIP_"), "landing page still contains a ZIP size placeholder");
+        for (const needle of expected) {
+            assert.ok(html.includes(needle), `landing page is missing current size text: ${needle}`);
+        }
+        for (const stale of ["108 MB", "98 MB", "61 MB", "113 MB"]) {
+            assert.ok(!html.includes(stale), `landing page still shows a stale download size: ${stale}`);
+        }
+        // New update banner + FAQ about the installer/download icon
+        assert.ok(html.includes("New download files"));
+        assert.ok(html.includes("NSIS"));
+        assert.ok(html.includes("download history and download bubbles"));
+        assert.ok(html.includes("logo appear in the installer and download UI"));
+    }
+    assert.ok(indexHtml.includes(`2 Password Setup.exe • ${modern}`));
+    assert.ok(downloadHtml.includes(`2 Password.exe • ${modern}`));
+});
+
+test("every referenced local asset and download link in the landing pages exists", (t) => {
+    const hasDownloads = listDownloadBinaries().length > 0;
+    if (!hasDownloads) {
+        return t.skip("download binaries are not present locally (gitignored; supplied by CI build or npm run assemble:site)");
+    }
+
+    for (const [pageName, html] of [["index.html", indexHtml], ["download.html", downloadHtml]]) {
+        const hrefs = new Set([...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]));
+        for (const href of hrefs) {
+            if (/^(https?:|#|mailto:|data:)/.test(href)) continue;
+            if (href.startsWith("app/")) {
+                const target = href.slice("app/".length).split(/[?#]/)[0];
+                assert.ok(fs.existsSync(path.join(appDir, target)), `${pageName}: missing app asset ${href}`);
+                continue;
+            }
+            const decoded = decodeURIComponent(href.split(/[?#]/)[0]);
+            assert.ok(fs.existsSync(path.join(root, "website", decoded)), `${pageName}: broken local link ${href}`);
+        }
+    }
+});
+
+test("SHA256SUMS.txt and downloads.json match the files in website/downloads", async (t) => {
+    const binaries = listDownloadBinaries();
+    if (binaries.length === 0) {
+        return t.skip("no download binaries present locally");
+    }
+
+    const sumsPath = path.join(downloadsDir, "SHA256SUMS.txt");
+    assert.ok(fs.existsSync(sumsPath), "SHA256SUMS.txt is missing — run npm run checksums");
+    const lines = fs.readFileSync(sumsPath, "utf8").trim().split(/\r?\n/);
+    const sums = new Map();
+    for (const line of lines) {
+        const match = line.match(/^([0-9A-F]{64})  (.+)$/);
+        assert.ok(match, `malformed SHA256SUMS line: ${line}`);
+        sums.set(match[2], match[1]);
+    }
+    assert.deepEqual([...sums.keys()].sort(), [...binaries].sort());
+
+    for (const name of binaries) {
+        const data = fs.readFileSync(path.join(downloadsDir, name));
+        const digest = crypto.createHash("sha256").update(data).digest("hex").toUpperCase();
+        assert.equal(sums.get(name), digest, `hash mismatch for ${name}`);
+    }
+
+    const meta = JSON.parse(fs.readFileSync(path.join(downloadsDir, "downloads.json"), "utf8"));
+    assert.equal(meta.files.length, binaries.length);
+
+    // The checksum table on both pages must contain all current checksums
+    for (const html of [indexHtml, downloadHtml]) {
+        for (const [name, digest] of sums) {
+            assert.ok(html.includes(digest), `checksum table is missing ${name}`);
+        }
+    }
+});

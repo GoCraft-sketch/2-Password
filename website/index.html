@@ -1,0 +1,2552 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2 Password — Download the App for Windows, Linux, macOS, and Chrome OS</title>
+    <meta name="description" content="Download 2 Password 1.2.0: a password and Diceware passphrase generator and strength checker in ten languages (Arabic, English, Chinese, German, Turkish, French, Tunisian Arabic, Spanish, Hindi, and Esperanto) that runs offline on Windows and Linux, plus an installable web app for macOS, Chrome OS, and every platform, with batch generation, entropy calculation, and automatic clipboard clearing.">
+    <meta name="theme-color" content="#07152f">
+    <link rel="icon" type="image/png" href="icon.png">
+    <style>
+        /* ============================================================
+           2 Password — download page
+           Single self-contained page: works locally in the browser or on any host.
+           ============================================================ */
+        :root {
+            --navy-950: #06122a;
+            --navy-900: #0a1b3a;
+            --navy-800: #102c5c;
+            --blue-600: #2563eb;
+            --blue-500: #3b82f6;
+            --sky-400: #38bdf8;
+            --green-500: #22c55e;
+            --ink: #0f1f3a;
+            --muted: #5b6b84;
+            --surface: #f4f7fd;
+            --line: #dfe7f2;
+            --white: #ffffff;
+            --container: 1160px;
+            --shadow: 0 24px 60px rgba(9, 25, 56, 0.12);
+            --radius: 20px;
+        }
+
+        * { box-sizing: border-box; }
+
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: 92px;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, "Noto Kufi Arabic", "Dubai", Arial, sans-serif;
+            color: var(--ink);
+            background: var(--surface);
+            line-height: 1.75;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        img { display: block; max-width: 100%; height: auto; }
+        a { color: inherit; text-decoration: none; }
+        bdi { unicode-bidi: isolate; }
+
+        .container {
+            width: min(100% - 40px, var(--container));
+            margin-inline: auto;
+        }
+
+        .skip-link {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            z-index: 100;
+            padding: 10px 16px;
+            border-radius: 10px;
+            background: var(--white);
+            color: var(--navy-900);
+            font-weight: 700;
+            box-shadow: var(--shadow);
+            transform: translateY(-200%);
+            transition: transform 0.2s ease;
+        }
+        .skip-link:focus { transform: translateY(0); }
+
+        a:focus-visible,
+        summary:focus-visible {
+            outline: 3px solid var(--sky-400);
+            outline-offset: 3px;
+        }
+
+        /* ====== Buttons ====== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 11px;
+            border: 1px solid transparent;
+            border-radius: 14px;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 15px;
+            line-height: 1.4;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+        }
+
+        .btn svg { flex-shrink: 0; }
+
+        .btn-primary {
+            color: #fff;
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            box-shadow: 0 16px 34px rgba(37, 99, 235, 0.34);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 22px 42px rgba(37, 99, 235, 0.42);
+        }
+        .btn-primary:active { transform: translateY(0); }
+
+        .btn-xl {
+            min-height: 70px;
+            padding: 13px 24px;
+            border-radius: 17px;
+        }
+
+        .btn-icon {
+            display: grid;
+            place-items: center;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.16);
+            flex-shrink: 0;
+        }
+        .btn-icon svg { width: 23px; height: 23px; }
+
+        .btn-text {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            text-align: start;
+            line-height: 1.4;
+        }
+        .btn-text strong { font-size: 17px; }
+        .btn-text small {
+            font-size: 12px;
+            font-weight: 500;
+            opacity: 0.84;
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+
+        .btn-ghost {
+            min-height: 70px;
+            padding: 13px 24px;
+            border-radius: 17px;
+            color: #e5efff;
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.22);
+        }
+        .btn-ghost:hover { background: rgba(255, 255, 255, 0.11); }
+
+        .btn-light {
+            color: #12316b;
+            background: #fff;
+            box-shadow: 0 16px 34px rgba(0, 0, 0, 0.18);
+        }
+        .btn-light:hover {
+            transform: translateY(-2px);
+            background: #f2f7ff;
+        }
+
+        .btn-block { width: 100%; }
+
+        /* ====== Header ====== */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(6, 18, 42, 0.86);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        .nav-wrap {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            height: 76px;
+            color: #fff;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 11px;
+            flex-shrink: 0;
+        }
+
+        .brand img {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .brand-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.25;
+        }
+        .brand-text strong {
+            direction: ltr;
+            unicode-bidi: isolate;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 0.1px;
+        }
+        .brand-text small {
+            color: #9eb9df;
+            font-size: 11.5px;
+            font-weight: 500;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            margin-inline-start: auto;
+            font-size: 14.5px;
+            font-weight: 600;
+            color: #d4e2f6;
+        }
+        .nav-links a {
+            padding: 6px 0;
+            transition: color 0.2s ease;
+        }
+        .nav-links a:hover { color: #fff; }
+
+        .btn-nav {
+            padding: 10px 16px;
+            font-size: 14px;
+            border-radius: 12px;
+            margin-inline-start: 4px;
+        }
+        .btn-nav svg { width: 18px; height: 18px; }
+
+        /* ====== Hero ====== */
+        .hero {
+            position: relative;
+            overflow: hidden;
+            color: #fff;
+            padding: 76px 0 58px;
+            background:
+                radial-gradient(900px 540px at 86% -12%, rgba(56, 189, 248, 0.24), transparent 62%),
+                radial-gradient(820px 520px at 8% 12%, rgba(37, 99, 235, 0.34), transparent 64%),
+                linear-gradient(155deg, #07152f 0%, #0a2148 55%, #0d2d63 100%);
+        }
+
+        .hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+            background-size: 56px 56px;
+            mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.75), transparent 86%);
+            -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.75), transparent 86%);
+            pointer-events: none;
+        }
+
+        .hero-grid {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: 1.04fr 0.96fr;
+            align-items: center;
+            gap: 54px;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #cfe3ff;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4ade80;
+            box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.16);
+        }
+
+        .hero h1 {
+            margin: 20px 0 16px;
+            font-size: clamp(34px, 4.3vw, 57px);
+            font-weight: 800;
+            line-height: 1.28;
+            letter-spacing: -0.4px;
+        }
+
+        .brand-xl {
+            display: inline-block;
+            direction: ltr;
+            unicode-bidi: isolate;
+            font-size: 1.1em;
+            letter-spacing: -1.2px;
+            background: linear-gradient(90deg, #7dd3fc 0%, #ffffff 70%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .lead {
+            margin: 0 0 28px;
+            max-width: 57ch;
+            color: #c4d5ee;
+            font-size: clamp(16px, 1.5vw, 18.5px);
+            line-height: 1.9;
+        }
+
+        .hero-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .download-note {
+            margin: 14px 0 0;
+            min-height: 26px;
+            color: #96b3da;
+            font-size: 13.5px;
+        }
+        .download-note.is-active { color: #7dd3fc; font-weight: 600; }
+        .download-note bdi {
+            font-family: Consolas, "Courier New", monospace;
+            color: #dbeafe;
+            font-weight: 700;
+        }
+
+        .trust-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 22px;
+            margin: 24px 0 0;
+            padding: 0;
+            list-style: none;
+            color: #dbe8fb;
+            font-size: 14px;
+        }
+        .trust-list li {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .trust-list svg {
+            width: 18px;
+            height: 18px;
+            color: #4ade80;
+            flex-shrink: 0;
+        }
+
+        /* ====== App preview ====== */
+        .hero-visual {
+            position: relative;
+            z-index: 1;
+            padding: 14px 20px 28px 8px;
+        }
+
+        .app-frame {
+            position: relative;
+            padding: 10px;
+            border-radius: 21px;
+            background: #0d203f;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow:
+                0 40px 90px rgba(0, 0, 0, 0.48),
+                inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+
+        .app-frame-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 2px 6px 9px;
+            direction: ltr;
+            color: #a9c2e8;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .app-frame-title {
+            margin-inline: auto;
+            letter-spacing: 0.2px;
+        }
+        .app-frame-bar img { width: 20px; height: 20px; border-radius: 6px; }
+        .dots { display: flex; gap: 6px; }
+        .dots i { width: 9px; height: 9px; border-radius: 50%; display: block; }
+        .dots i:nth-child(1) { background: #fb7185; }
+        .dots i:nth-child(2) { background: #fbbf24; }
+        .dots i:nth-child(3) { background: #34d399; }
+
+        .app-shot {
+            width: 100%;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .float-card {
+            position: absolute;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: 15px;
+            background: rgba(255, 255, 255, 0.97);
+            color: var(--ink);
+            box-shadow: 0 18px 40px rgba(2, 10, 25, 0.38);
+            animation: float 5.5s ease-in-out infinite;
+        }
+        .float-card strong { display: block; font-size: 13.5px; line-height: 1.4; }
+        .float-card small { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+        .float-icon {
+            display: grid;
+            place-items: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 11px;
+            flex-shrink: 0;
+        }
+        .float-icon svg { width: 19px; height: 19px; }
+        .float-icon.green { background: #e8f8ef; color: #15803d; }
+        .float-icon.blue { background: #e8f1ff; color: var(--blue-600); }
+
+        .float-card-1 { bottom: 6px; right: -4px; animation-delay: -2.6s; }
+        .float-card-2 { top: -2px; left: -8px; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        /* ====== Stats strip ====== */
+        .stats-strip {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1px;
+            margin-top: 56px;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.13);
+            background: rgba(255, 255, 255, 0.13);
+        }
+        .stat {
+            padding: 20px 12px;
+            text-align: center;
+            background: rgba(10, 31, 68, 0.72);
+        }
+        .stat strong {
+            display: block;
+            direction: ltr;
+            color: #fff;
+            font-size: 30px;
+            font-weight: 800;
+            line-height: 1.25;
+        }
+        .stat span { color: #a9c2e8; font-size: 13.5px; }
+
+        /* ====== Shared sections ====== */
+        .section { padding: 94px 0; }
+        .section-alt {
+            background: #fff;
+            border-block: 1px solid var(--line);
+        }
+
+        .section-head {
+            max-width: 720px;
+            margin: 0 auto 50px;
+            text-align: center;
+        }
+
+        .section-kicker {
+            display: inline-block;
+            margin-bottom: 14px;
+            padding: 5px 14px;
+            border-radius: 999px;
+            background: #e8f1ff;
+            border: 1px solid #cfe0ff;
+            color: var(--blue-600);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .section-head h2,
+        .install-copy h2 {
+            margin: 0 0 12px;
+            font-size: clamp(26px, 3vw, 40px);
+            font-weight: 800;
+            line-height: 1.38;
+            letter-spacing: -0.3px;
+        }
+
+        .section-head p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 16.5px;
+            line-height: 1.9;
+        }
+
+        /* ====== Features ====== */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 22px;
+        }
+
+        .feature-card {
+            padding: 28px 26px;
+            border-radius: var(--radius);
+            background: #fff;
+            border: 1px solid var(--line);
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+        .feature-card:hover {
+            transform: translateY(-5px);
+            border-color: #c7dafc;
+            box-shadow: 0 22px 46px rgba(15, 40, 90, 0.1);
+        }
+
+        .feature-icon {
+            display: grid;
+            place-items: center;
+            width: 52px;
+            height: 52px;
+            margin-bottom: 18px;
+            border-radius: 15px;
+        }
+        .feature-icon svg { width: 26px; height: 26px; }
+        .tone-blue { background: #e8f1ff; color: #2563eb; }
+        .tone-green { background: #e8f8ef; color: #15803d; }
+        .tone-amber { background: #fff5e2; color: #b45309; }
+        .tone-violet { background: #f1ecff; color: #6d28d9; }
+        .tone-sky { background: #e6f8ff; color: #0369a1; }
+        .tone-rose { background: #ffeef2; color: #be123c; }
+
+        .feature-card h3 {
+            margin: 0 0 8px;
+            font-size: 19px;
+            font-weight: 700;
+            line-height: 1.5;
+        }
+        .feature-card p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 15px;
+            line-height: 1.88;
+        }
+
+        /* ====== Installation and download ====== */
+        .install-grid {
+            display: grid;
+            grid-template-columns: 1.05fr 0.95fr;
+            align-items: center;
+            gap: 58px;
+        }
+
+        .install-copy h2 { margin-bottom: 28px; }
+
+        .steps {
+            display: grid;
+            gap: 22px;
+            margin: 0 0 26px;
+            padding: 0;
+            list-style: none;
+        }
+        .steps li {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+        }
+        .step-num {
+            display: grid;
+            place-items: center;
+            flex: 0 0 40px;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: #e8f1ff;
+            border: 1px solid #cfe0ff;
+            color: var(--blue-600);
+            font-size: 17px;
+            font-weight: 800;
+        }
+        .steps h3 {
+            margin: 0 0 4px;
+            font-size: 17px;
+            font-weight: 700;
+            line-height: 1.55;
+        }
+        .steps p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 14.8px;
+            line-height: 1.88;
+        }
+
+        .file-pill {
+            display: inline-block;
+            direction: ltr;
+            unicode-bidi: isolate;
+            padding: 1px 8px;
+            border-radius: 7px;
+            background: #eef4ff;
+            border: 1px solid #d5e3fb;
+            color: #1e40af;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 13px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .smart-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 14px 16px;
+            border-radius: 14px;
+            background: #fff8e8;
+            border: 1px solid #f5dfb0;
+            color: #75510f;
+            font-size: 13.8px;
+            line-height: 1.85;
+        }
+        .smart-note svg {
+            flex: 0 0 20px;
+            width: 20px;
+            height: 20px;
+            margin-top: 4px;
+            color: #b45309;
+        }
+        .smart-note p { margin: 0; }
+        .smart-note bdi {
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 12.8px;
+            font-weight: 700;
+            color: #7c4a03;
+            white-space: nowrap;
+        }
+
+        .download-card {
+            position: relative;
+            overflow: hidden;
+            padding: 30px;
+            border-radius: 24px;
+            color: #fff;
+            background: linear-gradient(180deg, #0c2148 0%, #091832 100%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 30px 64px rgba(8, 25, 60, 0.24);
+        }
+        .download-card::before {
+            content: "";
+            position: absolute;
+            top: -110px;
+            left: -80px;
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.25), transparent 68%);
+            pointer-events: none;
+        }
+        .download-card > * { position: relative; z-index: 1; }
+
+        .download-card-head {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .download-card-head img {
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.32);
+        }
+        .download-card-head h3 {
+            margin: 0;
+            direction: ltr;
+            unicode-bidi: isolate;
+            font-size: 25px;
+            font-weight: 800;
+            line-height: 1.25;
+            text-align: start;
+        }
+        .download-card-head p {
+            margin: 3px 0 0;
+            color: #a9c2e8;
+            font-size: 13.5px;
+        }
+
+        .file-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .file-row span {
+            display: block;
+            color: #93abd0;
+            font-size: 12.5px;
+        }
+        .file-row strong {
+            display: block;
+            color: #eaf2ff;
+            font-size: 13.5px;
+            font-weight: 600;
+        }
+
+        .download-card .btn-block { margin-top: 18px; }
+
+        .download-status {
+            min-height: 42px;
+            margin: 12px 0 0;
+            color: #a9c2e8;
+            font-size: 13px;
+            text-align: center;
+            line-height: 1.65;
+        }
+        .download-status.is-active { color: #7dd3fc; font-weight: 600; }
+
+        .mini-checks {
+            display: grid;
+            gap: 8px;
+            margin: 16px 0 0;
+            padding: 18px 0 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            list-style: none;
+            color: #c4d5ee;
+            font-size: 13.5px;
+        }
+        .mini-checks li {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .mini-checks svg {
+            width: 17px;
+            height: 17px;
+            color: #4ade80;
+            flex-shrink: 0;
+        }
+
+        .os-notice {
+            margin: 14px 0 0;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(251, 191, 36, 0.13);
+            border: 1px solid rgba(251, 191, 36, 0.28);
+            color: #fde68a;
+            font-size: 12.8px;
+            line-height: 1.7;
+        }
+        .os-notice[hidden] { display: none; }
+
+        /* ====== FAQ ====== */
+        .faq-wrap { max-width: 860px; }
+        .faq-wrap .section-head { max-width: 680px; }
+
+        .faq-list { display: grid; gap: 14px; }
+
+        .faq-item {
+            padding: 0 22px;
+            border-radius: 16px;
+            background: #fff;
+            border: 1px solid var(--line);
+        }
+        .faq-item summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 20px 0;
+            list-style: none;
+            cursor: pointer;
+            font-size: 16.5px;
+            font-weight: 700;
+            line-height: 1.6;
+        }
+        .faq-item summary::-webkit-details-marker { display: none; }
+
+        .faq-icon {
+            display: grid;
+            place-items: center;
+            flex: 0 0 28px;
+            width: 28px;
+            height: 28px;
+            border-radius: 9px;
+            background: #eef4ff;
+            color: var(--blue-600);
+            transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+        }
+        .faq-icon svg { width: 16px; height: 16px; }
+        .faq-item[open] .faq-icon {
+            transform: rotate(45deg);
+            background: var(--blue-600);
+            color: #fff;
+        }
+        .faq-item p {
+            margin: -4px 0 20px;
+            padding-top: 16px;
+            border-top: 1px solid var(--line);
+            color: var(--muted);
+            font-size: 15px;
+            line-height: 1.9;
+        }
+        .faq-item p bdi {
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 13px;
+            font-weight: 700;
+            color: #1e40af;
+        }
+
+        /* ====== Closing call to action ====== */
+        .cta-section { padding: 0 0 90px; background: var(--surface); }
+
+        .cta-inner {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 30px;
+            padding: 44px 48px;
+            border-radius: 28px;
+            color: #fff;
+            background:
+                radial-gradient(520px 300px at 88% 0%, rgba(56, 189, 248, 0.28), transparent 65%),
+                linear-gradient(135deg, #0c2550 0%, #1e40af 100%);
+            box-shadow: 0 28px 60px rgba(16, 44, 92, 0.24);
+        }
+        .cta-inner h2 {
+            margin: 0 0 6px;
+            font-size: clamp(24px, 2.6vw, 34px);
+            font-weight: 800;
+            line-height: 1.4;
+        }
+        .cta-inner p {
+            margin: 0;
+            color: #c4d5ee;
+            font-size: 15.5px;
+        }
+
+        /* ====== Footer ====== */
+        .site-footer {
+            padding: 34px 0;
+            background: var(--navy-950);
+            color: #8fa8cd;
+            font-size: 13.5px;
+        }
+        .footer-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .footer-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: #fff;
+            font-weight: 700;
+        }
+        .footer-brand img { width: 28px; height: 28px; border-radius: 8px; }
+        .footer-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 22px;
+        }
+        .footer-links a { transition: color 0.2s ease; }
+        .footer-links a:hover { color: #fff; }
+
+        /* ====== Responsive layout ====== */
+        @media (max-width: 1040px) {
+            .hero-grid {
+                grid-template-columns: 1fr;
+                gap: 46px;
+            }
+            .hero-copy {
+                max-width: 760px;
+                margin-inline: auto;
+                text-align: center;
+            }
+            .lead { margin-inline: auto; }
+            .hero-actions,
+            .trust-list { justify-content: center; }
+            .hero-visual {
+                width: 100%;
+                max-width: 720px;
+                margin-inline: auto;
+                padding: 14px 16px 28px;
+            }
+            .float-card-1 { right: 0; }
+            .float-card-2 { left: 0; }
+
+            .install-grid {
+                grid-template-columns: 1fr;
+                gap: 38px;
+            }
+            .download-card {
+                width: 100%;
+                max-width: 640px;
+                margin-inline: auto;
+            }
+            .features-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 880px) {
+            .nav-links { display: none; }
+            .btn-nav { margin-inline-start: auto; }
+        }
+
+        @media (max-width: 720px) {
+            .container { width: min(100% - 28px, var(--container)); }
+
+            .nav-wrap { height: 68px; gap: 12px; }
+            .brand img { width: 38px; height: 38px; border-radius: 11px; }
+            .brand-text strong { font-size: 18px; }
+            .brand-text small { font-size: 10.5px; }
+            .btn-nav { padding: 9px 14px; font-size: 13.5px; }
+            .btn-nav svg { width: 16px; height: 16px; }
+
+            .hero { padding: 48px 0 44px; }
+            .hero-actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .hero-actions .btn { width: 100%; }
+            .btn-text { align-items: center; text-align: center; }
+            .trust-list { gap: 8px 16px; font-size: 13px; }
+
+            .float-card { display: none; }
+            .hero-visual { padding: 4px 0 0; }
+            .app-frame { padding: 8px; border-radius: 18px; }
+
+            .stats-strip {
+                grid-template-columns: repeat(2, 1fr);
+                margin-top: 38px;
+            }
+            .stat { padding: 16px 8px; }
+            .stat strong { font-size: 27px; }
+
+            .section { padding: 68px 0; }
+            .section-head { margin-bottom: 36px; }
+            .section-head p { font-size: 15.5px; }
+
+            .features-grid { grid-template-columns: 1fr; gap: 16px; }
+            .feature-card { padding: 24px 22px; }
+
+            .download-card { padding: 26px 22px; }
+
+            .cta-section { padding-bottom: 64px; }
+            .cta-inner {
+                flex-direction: column;
+                padding: 34px 24px;
+                text-align: center;
+            }
+            .cta-inner .btn { width: 100%; }
+
+            .footer-inner {
+                flex-direction: column;
+                text-align: center;
+            }
+            .footer-links { justify-content: center; }
+        }
+
+        @media (max-width: 440px) {
+            .btn-nav { padding: 8px 11px; font-size: 12.5px; }
+            .hero h1 { font-size: 32px; }
+            .btn-xl { padding: 12px 16px; }
+            .btn-text strong { font-size: 16px; }
+            .download-card { padding: 22px 18px; }
+            .file-row { align-items: flex-start; }
+            .file-row strong { font-size: 13px; word-break: break-word; }
+            .faq-item { padding: 0 16px; }
+            .faq-item summary { font-size: 15.5px; }
+            .step-num { flex-basis: 36px; width: 36px; height: 36px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+
+        /* ====== Supported platforms section ====== */
+        [hidden] { display: none !important; }
+
+        .platforms-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 22px;
+        }
+
+        .platform-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            padding: 26px 26px 24px;
+            border-radius: var(--radius);
+            background: #fff;
+            border: 1px solid var(--line);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+        }
+        .platform-card:hover {
+            border-color: #c7dafc;
+            box-shadow: 0 22px 46px rgba(15, 40, 90, 0.09);
+            transform: translateY(-3px);
+        }
+        .platform-card.is-recommended {
+            border-color: #93c5fd;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1), 0 22px 46px rgba(15, 40, 90, 0.1);
+        }
+        .platform-card-wide { grid-column: 1 / -1; }
+
+        .platform-head {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+        .platform-icon {
+            display: grid;
+            place-items: center;
+            width: 50px;
+            height: 50px;
+            border-radius: 14px;
+            flex-shrink: 0;
+        }
+        .platform-icon svg { width: 26px; height: 26px; }
+        .platform-title { flex: 1 1 190px; min-width: 0; }
+        .platform-title h3 {
+            margin: 0;
+            font-size: 19px;
+            font-weight: 800;
+            line-height: 1.45;
+        }
+        .platform-title p {
+            margin: 2px 0 0;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        .recommend-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: #e8f1ff;
+            border: 1px solid #bfdbfe;
+            color: #1d4ed8;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .platform-desc {
+            margin: 0 0 18px;
+            color: var(--muted);
+            font-size: 14.8px;
+            line-height: 1.85;
+        }
+
+        .platform-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: auto;
+        }
+
+        .btn-md {
+            min-height: 46px;
+            padding: 9px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            gap: 8px;
+            white-space: normal;
+            text-align: center;
+        }
+        .btn-md svg { width: 17px; height: 17px; }
+        .btn-md .btn-text strong { font-size: 14.5px; }
+        .btn-md .btn-text small { font-size: 11.5px; }
+
+        .btn-outline {
+            color: #16346b;
+            background: #fff;
+            border-color: #cddcf2;
+        }
+        .btn-outline:hover {
+            background: #f2f7ff;
+            border-color: #a9c6f5;
+            transform: translateY(-1px);
+        }
+
+        .btn-soft {
+            color: #1d4ed8;
+            background: #e8f1ff;
+            border-color: #cfe0ff;
+        }
+        .btn-soft:hover { background: #dbeafe; }
+
+        .platform-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            margin: 16px 0 0;
+            padding: 11px 13px;
+            border-radius: 11px;
+            background: #f6f9fe;
+            border: 1px solid #e1eaf7;
+            color: #4b5f7e;
+            font-size: 13px;
+            line-height: 1.75;
+        }
+        .platform-note.warn {
+            background: #fff8e8;
+            border-color: #f5dfb0;
+            color: #75510f;
+        }
+        .platform-note svg {
+            flex: 0 0 17px;
+            width: 17px;
+            height: 17px;
+            margin-top: 3px;
+        }
+        .platform-note bdi { font-weight: 700; }
+
+        /* ====== Latest update banner ====== */
+        .update-banner {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            margin: -8px 0 26px;
+            padding: 16px 18px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #eef5ff 0%, #ffffff 72%);
+            border: 1px solid #c9dcff;
+            box-shadow: 0 12px 30px rgba(15, 40, 90, 0.07);
+            color: #334b70;
+            font-size: 14px;
+            line-height: 1.9;
+        }
+        .update-banner img {
+            width: 46px;
+            height: 46px;
+            flex-shrink: 0;
+            border-radius: 12px;
+            box-shadow: 0 8px 18px rgba(37, 99, 235, 0.22);
+        }
+        .update-banner strong { color: #0f2c5c; }
+        .update-banner .update-tag {
+            display: inline-block;
+            margin-inline-start: 6px;
+            padding: 1px 9px;
+            border-radius: 999px;
+            background: #dbeafe;
+            border: 1px solid #bfdbfe;
+            color: #1d4ed8;
+            font-size: 12px;
+            font-weight: 700;
+            vertical-align: 1px;
+        }
+        .update-banner bdi { font-weight: 700; }
+        @media (max-width: 560px) {
+            .update-banner { flex-direction: column; gap: 10px; }
+        }
+
+        .platform-commands {
+            display: grid;
+            gap: 7px;
+            margin: 16px 0 0;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: #0a1b3a;
+            color: #dbeafe;
+            direction: ltr;
+            text-align: left;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 12.8px;
+            line-height: 1.75;
+            overflow-x: auto;
+        }
+        .platform-commands code { white-space: nowrap; }
+        .platform-commands .cmd-label {
+            color: #7dd3fc;
+            font-weight: 700;
+            margin-top: 4px;
+        }
+        .platform-commands .cmd-label:first-child { margin-top: 0; }
+
+        .platform-details { margin-top: 16px; }
+        .platform-details summary {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+            color: #1d4ed8;
+            font-size: 13.5px;
+            font-weight: 700;
+            list-style: none;
+        }
+        .platform-details summary::-webkit-details-marker { display: none; }
+        .platform-details summary::before {
+            content: "+";
+            display: grid;
+            place-items: center;
+            width: 21px;
+            height: 21px;
+            border-radius: 6px;
+            background: #e8f1ff;
+            font-size: 15px;
+            line-height: 1;
+        }
+        .platform-details[open] summary::before { content: "−"; }
+        .platform-details summary:focus-visible {
+            outline: 3px solid var(--sky-400);
+            outline-offset: 3px;
+            border-radius: 6px;
+        }
+
+        .hero-more {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 4px;
+            color: #9fc4f5;
+            font-size: 13.5px;
+            font-weight: 600;
+            transition: color 0.2s ease;
+        }
+        .hero-more:hover { color: #fff; }
+
+        .btn-text small.is-ar {
+            direction: rtl;
+            unicode-bidi: isolate;
+        }
+
+        @media (max-width: 1040px) {
+            .platforms-grid { grid-template-columns: 1fr; }
+            .platform-card-wide { grid-column: auto; }
+        }
+        @media (max-width: 720px) {
+            .platform-card { padding: 22px 20px; }
+            .platform-actions .btn { flex: 1 1 auto; }
+            .platform-commands { font-size: 12px; }
+        }
+
+        /* ====== SHA-256 checksums ====== */
+        .checksum-panel {
+            padding: 26px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: #fff;
+            box-shadow: 0 14px 34px rgba(15, 40, 90, 0.06);
+        }
+        .checksum-tools {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .checksum-list {
+            display: grid;
+            gap: 8px;
+            margin-top: 22px;
+        }
+        .checksum-row {
+            display: grid;
+            grid-template-columns: minmax(170px, 1.3fr) 84px minmax(240px, 2.7fr);
+            gap: 12px;
+            align-items: center;
+            padding: 11px 14px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: #fbfdff;
+            font-size: 13.5px;
+        }
+        .checksum-head {
+            background: #eef4ff;
+            color: var(--muted);
+            font-size: 12.5px;
+            font-weight: 700;
+        }
+        .checksum-name { font-weight: 600; overflow-wrap: anywhere; }
+        .checksum-size { color: var(--muted); }
+        .checksum-hash {
+            direction: ltr;
+            unicode-bidi: isolate;
+            text-align: left;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 11.5px;
+            line-height: 1.55;
+            color: var(--muted);
+            overflow-wrap: anywhere;
+        }
+        .checksum-hint {
+            margin: 18px 0 0;
+            color: var(--muted);
+            font-size: 13.5px;
+            line-height: 1.9;
+        }
+        .checksum-hint code,
+        .checksum-verify code {
+            display: inline-block;
+            direction: ltr;
+            unicode-bidi: isolate;
+            padding: 2px 8px;
+            border-radius: 7px;
+            background: #eef4ff;
+            color: var(--navy-800);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12px;
+        }
+        .btn-sm {
+            padding: 8px 14px;
+            font-size: 13px;
+            border-radius: 10px;
+        }
+        @media (max-width: 760px) {
+            .checksum-panel { padding: 18px 14px; }
+            .checksum-row { grid-template-columns: 1fr; gap: 4px; }
+            .checksum-head { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<!-- ====== Header ====== -->
+<header class="site-header">
+    <div class="container nav-wrap">
+        <a class="brand" href="#top" aria-label="2 Password — Home">
+            <img src="icon.png" width="42" height="42" alt="">
+            <span class="brand-text">
+                <strong>2 Password</strong>
+                <small>Password Generator</small>
+            </span>
+        </a>
+
+        <nav class="nav-links" aria-label="Main navigation">
+            <a href="#features">Features</a>
+            <a href="#platforms">Platforms</a>
+            <a href="#install">Installation</a>
+            <a href="#faq">FAQ</a>
+        </nav>
+
+        <a class="btn btn-primary btn-nav js-primary-download" id="navDownload"
+           href="downloads/2%20Password%20Setup.exe"
+           download="2 Password Setup.exe">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/>
+            </svg>
+            <span id="navDownloadLabel">Download App</span>
+        </a>
+    </div>
+</header>
+
+<main id="main">
+
+    <!-- ====== Hero ====== -->
+    <section class="hero" id="top">
+        <div class="container hero-grid">
+            <div class="hero-copy">
+                <span class="eyebrow">
+                    <span class="pulse-dot" aria-hidden="true"></span>
+                    Version 1.2.0 • Windows • Linux • macOS • Chrome OS
+                </span>
+
+                <h1>
+                    <span class="brand-xl">2 Password</span><br>
+                    Stronger passwords, one click away
+                </h1>
+
+                <p class="lead">
+                    A password generator and strength checker in 10 languages (Arabic, English, Chinese, German, Turkish, French, Tunisian Arabic, Spanish, Hindi, and Esperanto) that runs entirely on your device or in your browser without an internet connection.
+                    Create secure passwords or <bdi>Diceware</bdi> passphrases in batches, calculate entropy in bits, and read an instant strength assessment,
+                    with automatic clipboard clearing after 60 seconds and a dark or light theme that follows your system.
+                </p>
+
+                <div class="hero-actions">
+                    <a class="btn btn-primary btn-xl" id="heroAction"
+                       href="downloads/2%20Password%20Setup.exe"
+                       download="2 Password Setup.exe">
+                        <span class="btn-icon" id="heroIcon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/>
+                            </svg>
+                        </span>
+                        <span class="btn-text">
+                            <strong id="heroActionTitle">Download App</strong>
+                            <small id="heroActionSub">2 Password Setup.exe • 110 MB</small>
+                        </span>
+                    </a>
+
+                    <a class="btn btn-ghost btn-xl" id="heroWeb" href="app/index.html">
+                        <span class="btn-text">
+                            <strong>Web App</strong>
+                            <small>Works on any OS • No installation</small>
+                        </span>
+                    </a>
+
+                    <a class="hero-more" href="#platforms">Browse all platforms →</a>
+                </div>
+
+                <p class="download-note" id="downloadNote" data-download-status role="status" aria-live="polite">
+                    The installer download will start automatically as an <bdi>EXE</bdi> file.
+                </p>
+
+                <ul class="trust-list">
+                    <li>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                        No internet connection required
+                    </li>
+                    <li>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                        10-language interface with flags • Dark and light themes • Settings saved
+                    </li>
+                    <li>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                        Completely free
+                    </li>
+                </ul>
+            </div>
+
+            <div class="hero-visual" aria-label="Preview of the 2 Password app interface">
+                <div class="app-frame">
+                    <div class="app-frame-bar" aria-hidden="true">
+                        <span class="dots"><i></i><i></i><i></i></span>
+                        <span class="app-frame-title">2 Password</span>
+                        <img src="icon.png" width="20" height="20" alt="">
+                    </div>
+                    <img class="app-shot"
+                         src="app-screenshot.png"
+                         width="760"
+                         height="600"
+                         alt="2 Password interface for generating and checking passwords">
+                </div>
+
+                <div class="float-card float-card-1" aria-hidden="true">
+                    <span class="float-icon green">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 2.8 8.4 7 10 4.2-1.6 7-5.6 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+                    </span>
+                    <span>
+                        <strong>Secure and local</strong>
+                        <small>No internet or tracking</small>
+                    </span>
+                </div>
+
+                <div class="float-card float-card-2" aria-hidden="true">
+                    <span class="float-icon blue">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+                    </span>
+                    <span>
+                        <strong>Instant generation</strong>
+                        <small>Up to 60 characters</small>
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="stats-strip" aria-label="App facts and figures">
+                <div class="stat"><strong>60</strong><span>Maximum password length</span></div>
+                <div class="stat"><strong>7776</strong><span>Words in the Diceware list</span></div>
+                <div class="stat"><strong>100%</strong><span>Generated locally on your device</span></div>
+                <div class="stat"><strong>0</strong><span>Internet connections</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ====== Features ====== -->
+    <section class="section" id="features">
+        <div class="container">
+            <div class="section-head">
+                <span class="section-kicker">Why <bdi dir="ltr">2 Password</bdi>?</span>
+                <h2>Everything you need for safer passwords</h2>
+                <p>Simple, fast tools in a lightweight desktop app designed to give you strong passwords and passphrases without complexity and without leaving your device. Version 1.2.0 adds a 10-language interface with a globe-icon dropdown, flags, and native names, alongside passphrases, batches, entropy, auto-clear, dark mode, and shortcuts.</p>
+            </div>
+
+            <div class="features-grid">
+                <article class="feature-card">
+                    <div class="feature-icon tone-blue" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 2.8 8.4 7 10 4.2-1.6 7-5.6 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+                    </div>
+                    <h3>Secure random generation</h3>
+                    <p>Uses the operating system's cryptographically secure random number generator (CSPRNG) with statistically unbiased selection for every character, a Fisher–Yates shuffle, and a guarantee of at least one character from each enabled set.</p>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon tone-violet" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 14.5 19 17l3-4"/></svg>
+                    </div>
+                    <h3>Diceware passphrases</h3>
+                    <p>Switch to passphrase mode to generate 3 to 10 words from the famous EFF list (7,776 words, 12.9 bits per word) with hyphen, space, dot, or underscore separators—ideal for human memorability.</p>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon tone-green" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>
+                    </div>
+                    <h3>Batch generation</h3>
+                    <p>Create up to 20 passwords or passphrases in one click, with the option to hide or reveal results and copy any individual result from the list.</p>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon tone-amber" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="m7 15 4-4 3 2 5-6"/></svg>
+                    </div>
+                    <h3>Entropy and smarter strength checks</h3>
+                    <p>Display the result's actual entropy in bits and evaluate any password instantly, detecting common words, repeated and sequential patterns, and dates, with an estimated crack time.</p>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon tone-sky" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg>
+                    </div>
+                    <h3>One-click copy and auto-clear</h3>
+                    <p>Copy a password or passphrase immediately; with “Auto-clear” enabled, the clipboard is emptied after 60 seconds—and nothing is cleared if you copy something else yourself.</p>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon tone-rose" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.5 12h17M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18Z"/></svg>
+                    </div>
+                    <h3>10 languages and a comfortable theme</h3>
+                    <p>Switch languages from the globe button: Arabic (RTL), English, Chinese, German, Turkish, French, Tunisian Arabic (RTL), Spanish, Hindi, and Esperanto—each shown with its native name and flag, with automatic RTL/LTR direction. Choose dark, light, or system theme. Settings are saved locally, and the window is fixed at 760×600 with no maximize button and non-draggable borders.</p>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon tone-blue" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="9"/><path d="M5 4 3 6"/></svg>
+                    </div>
+                    <h3>Temporary in-memory history</h3>
+                    <p>Optional history of the last 5 results for copying later; it lives only in memory and is never written to disk, and you can disable or clear it at any time in Settings.</p>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon tone-green" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h6M15 14h2"/></svg>
+                    </div>
+                    <h3>Shortcuts and broader exclusion</h3>
+                    <p>Copy the result with <bdi dir="ltr">Ctrl/Cmd+C</bdi>, open Settings with <bdi dir="ltr">Ctrl/Cmd+,</bdi>, and close them with <bdi dir="ltr">Esc</bdi>. Similar-character exclusion now covers <bdi dir="ltr">l I 1 O 0 o 5 S 8 B 2 Z 6 G</bdi>.</p>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon tone-rose" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.2c0 4.7 3.1 8.6 7.5 10 4.4-1.4 7.5-5.3 7.5-10V6L12 3Z"/><path d="M9.5 12.2 11.3 14l3.4-3.6"/></svg>
+                    </div>
+                    <h3>True offline privacy</h3>
+                    <p>No accounts, ads, tracking, or automatic network connections. The desktop app runs in a sandbox with a strict CSP, and updates happen manually only when you request them.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- ====== Supported platforms ====== -->
+    <section class="section section-alt" id="platforms">
+        <div class="container">
+            <div class="section-head">
+                <span class="section-kicker">Supported Platforms</span>
+                <h2>The same app on every operating system</h2>
+                <p>Choose the build that fits your system. All builds run locally without an internet connection and use the same secure generator and features.</p>
+            </div>
+
+            <div class="update-banner" role="note" aria-label="Latest website download update">
+                <img src="icon.png" width="46" height="46" alt="2 Password logo">
+                <div>
+                    <strong>New download files <span class="update-tag">December 22, 2026</span>:</strong>
+                    You can now download the app as a ready-to-run <bdi>ZIP</bdi> archive for Windows 10/11 (<bdi>2-Password-Portable.zip</bdi>) and Windows 7/8/8.1 (<bdi>2-Password-Legacy-Portable.zip</bdi>): extract it and run <bdi>2 Password.exe</bdi> directly without installation.
+                    The Windows installer for <bdi>2 Password</bdi> (modern and Legacy builds) now shows the app's padlock logo in the file icon, installer window, wizard pages, finish page, and uninstaller instead of the default NSIS artwork,
+                    and the padlock logo appears in download history and download bubbles in Chrome, Brave, and Edge once the download finishes.
+                    Download the new build and confirm the updated <bdi>SHA-256</bdi> checksums below.
+                </div>
+            </div>
+
+            <div class="platforms-grid">
+
+                <!-- Windows 10 / 11 -->
+                <article class="platform-card" id="cardWindows">
+                    <div class="platform-head">
+                        <div class="platform-icon" style="background:#e8f1ff;color:#1d4ed8;" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.6 10.1 4.6v6.9H3V5.6Zm8.3-1.1L21 3v8.5h-9.7V4.5ZM3 12.6h7.1v6.9L3 18.5v-5.9Zm8.3 0H21V21l-9.7-1.3v-7.1Z"/></svg>
+                        </div>
+                        <div class="platform-title">
+                            <h3>Windows 10 / 11</h3>
+                            <p>64-bit • Modern build</p>
+                        </div>
+                        <span class="recommend-badge" data-rec-for="win" hidden>Recommended for your system</span>
+                    </div>
+                    <p class="platform-desc">
+                        Official multilingual installer (Arabic, English, Chinese, German, French, Spanish, and Turkish) as an <bdi>EXE</bdi>, carrying the <bdi>2 Password</bdi> padlock logo in the file icon and on every installer and uninstaller page instead of the default NSIS artwork, with desktop and Start menu shortcuts and a clean uninstaller; the app itself supports 10 languages.
+                        Also available as a portable <bdi>Portable</bdi> build that runs without installation, or a <bdi>ZIP</bdi> archive containing the complete app: extract it and run <bdi dir="ltr">2 Password.exe</bdi> without installing. A <bdi>Windows ARM64</bdi> build is also produced by the automated build workflow.
+                    </p>
+                    <div class="platform-actions">
+                        <a class="btn btn-primary btn-md" href="downloads/2%20Password%20Setup.exe" download="2 Password Setup.exe">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/></svg>
+                            <span class="btn-text">
+                                <strong>Setup.exe</strong>
+                                <small>2 Password Setup.exe • 110 MB</small>
+                            </span>
+                        </a>
+                        <a class="btn btn-outline btn-md" href="downloads/2-Password-Portable.exe" download="2-Password-Portable.exe">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/></svg>
+                            <span class="btn-text">
+                                <strong>Portable.exe</strong>
+                                <small>2-Password-Portable.exe • 99 MB</small>
+                            </span>
+                        </a>
+                        <a class="btn btn-soft btn-md" href="downloads/2-Password-Portable.zip" download="2-Password-Portable.zip">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M4 7h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7Z"/><path d="M10 7v2m4-2v2m-4 2v2m4-2v2m-4 2v2m4-2v2"/></svg>
+                            <span class="btn-text">
+                                <strong>Portable.zip</strong>
+                                <small>2-Password-Portable.zip • 144 MB</small>
+                            </span>
+                        </a>
+                    </div>
+                    <p class="platform-note">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+                        <span>Not signed with a commercial certificate: on first launch, click <bdi>More info</bdi> and then <bdi>Run anyway</bdi> in the SmartScreen prompt.</span>
+                    </p>
+                </article>
+
+                <!-- Windows 7 / 8 / 8.1 -->
+                <article class="platform-card" id="cardLegacy">
+                    <div class="platform-head">
+                        <div class="platform-icon" style="background:#fff3d6;color:#b45309;" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5 10 4.6v6.5H3V5.5Zm8.3-1.1L21 3v8.1h-9.7V4.4ZM3 12.6h7v6.4L3 18.5v-5.9Zm8.3 0H21V21l-9.7-1.3v-7.1Z"/><path d="M9.8 16.1 10.9 17.2 13.4 14.5" stroke-width="2.2"/></svg>
+                        </div>
+                        <div class="platform-title">
+                            <h3>Windows 7 / 8 / 8.1</h3>
+                            <p>64-bit • Legacy build</p>
+                        </div>
+                        <span class="recommend-badge" data-rec-for="win-legacy" hidden>Recommended for your system</span>
+                    </div>
+                    <p class="platform-desc">
+                        Compatibility build for older systems based on <bdi>Electron 22.3.27</bdi> (the last release supporting Windows 7/8),
+                        available as a <bdi>Setup</bdi> installer, a portable <bdi>Portable</bdi> build, or a <bdi>ZIP</bdi> archive ready to extract and run directly.
+                    </p>
+                    <div class="platform-actions">
+                        <a class="btn btn-primary btn-md" href="downloads/2-Password-Legacy-Setup.exe" download="2-Password-Legacy-Setup.exe">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/></svg>
+                            <span class="btn-text">
+                                <strong>Legacy Setup.exe</strong>
+                                <small>2-Password-Legacy-Setup.exe • 67 MB</small>
+                            </span>
+                        </a>
+                        <a class="btn btn-outline btn-md" href="downloads/2-Password-Legacy-Portable.exe" download="2-Password-Legacy-Portable.exe">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/></svg>
+                            <span class="btn-text">
+                                <strong>Legacy Portable.exe</strong>
+                                <small>2-Password-Legacy-Portable.exe • 62 MB</small>
+                            </span>
+                        </a>
+                        <a class="btn btn-soft btn-md" href="downloads/2-Password-Legacy-Portable.zip" download="2-Password-Legacy-Portable.zip">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M4 7h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7Z"/><path d="M10 7v2m4-2v2m-4 2v2m4-2v2m-4 2v2m4-2v2"/></svg>
+                            <span class="btn-text">
+                                <strong>Legacy Portable.zip</strong>
+                                <small>2-Password-Legacy-Portable.zip • 89 MB</small>
+                            </span>
+                        </a>
+                    </div>
+                    <p class="platform-note warn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 3 19h18L12 4Z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg>
+                        <span><bdi>Electron 22</bdi> is officially end-of-life and no longer receives security updates. Use this build only if you cannot upgrade to Windows 10/11, or use the web app instead.</span>
+                    </p>
+                </article>
+
+                <!-- macOS -->
+                <article class="platform-card" id="cardMac">
+                    <div class="platform-head">
+                        <div class="platform-icon" style="background:#eef2f7;color:#0f172a;" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 1.43c0 1.14-.49 2.27-1.18 3.08-.74.9-1.99 1.57-2.99 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.57-2.27 1.21-2.98.8-.94 2.14-1.64 3.25-1.68.03.13.05.28.05.43Zm4.56 15.71c-.03.07-.46 1.58-1.52 3.12-.94 1.34-1.94 2.71-3.43 2.71-1.52 0-1.9-.88-3.63-.88-1.7 0-2.3.91-3.67.91-1.38 0-2.33-1.26-3.43-2.8C4.08 18.36 3 15.55 3 12.88c0-4.28 2.8-6.55 5.55-6.55 1.45 0 2.68.95 3.6.95.87 0 2.22-1.01 3.9-1.01.61 0 2.89.06 4.38 2.19-.13.09-2.39 1.37-2.39 4.19 0 3.26 2.86 4.42 2.96 4.45Z"/></svg>
+                        </div>
+                        <div class="platform-title">
+                            <h3>macOS</h3>
+                            <p>Intel and Apple Silicon • macOS 11+</p>
+                        </div>
+                        <span class="recommend-badge" data-rec-for="mac" hidden>Recommended for your system</span>
+                    </div>
+                    <p class="platform-desc">
+                        Use the <strong>installable web app (PWA)</strong> right now in your browser; it works offline and can be installed as a standalone app.
+                        Native <bdi>DMG / ZIP</bdi> build configuration is included in the project and builds on a Mac or through GitHub Actions.
+                    </p>
+                    <div class="platform-actions">
+                        <a class="btn btn-primary btn-md" href="app/index.html">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18Z"/></svg>
+                            <span class="btn-text">
+                                <strong>Open Web App</strong>
+                                <small>PWA • Works offline</small>
+                            </span>
+                        </a>
+                    </div>
+                    <details class="platform-details">
+                        <summary>Build the native macOS app (DMG) on a Mac</summary>
+                        <div class="platform-commands">
+                            <div class="cmd-label"># Build Intel + Apple Silicon</div>
+                            <code>npm ci</code>
+                            <code>npm run dist:mac</code>
+                            <div class="cmd-label"># Output in the dist directory</div>
+                            <code>dist/2-Password-mac-x64.dmg</code>
+                            <code>dist/2-Password-mac-arm64.dmg</code>
+                        </div>
+                        <p class="platform-note">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+                            <span>The native build is unsigned by default: on first launch, right-click the app and choose <bdi>Open</bdi> to bypass Gatekeeper. When a <bdi>Developer ID</bdi> certificate and notarization credentials are provided in the build environment, <bdi>electron-builder</bdi> signs and notarizes it automatically.</span>
+                        </p>
+                    </details>
+                </article>
+
+                <!-- Chrome OS -->
+                <article class="platform-card" id="cardChrome">
+                    <div class="platform-head">
+                        <div class="platform-icon" style="background:#e0f2fe;color:#0369a1;" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.4"/><path d="M12 3v5.6M4.3 16.5l4.9-2.8M19.7 16.5l-4.9-2.8"/></svg>
+                        </div>
+                        <div class="platform-title">
+                            <h3>Chrome OS</h3>
+                            <p>Chromebooks and ChromeOS Flex</p>
+                        </div>
+                        <span class="recommend-badge" data-rec-for="chromeos" hidden>Recommended for your system</span>
+                    </div>
+                    <p class="platform-desc">
+                        Install the <strong>web app (PWA)</strong> from Chrome as a standalone app that works without an internet connection.
+                        Linux users on Chrome OS (Crostini) can also install the <bdi>.deb</bdi> package or run the <bdi>AppImage</bdi>.
+                    </p>
+                    <div class="platform-actions">
+                        <a class="btn btn-primary btn-md" href="app/index.html">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18Z"/></svg>
+                            <span class="btn-text">
+                                <strong>Open Web App</strong>
+                                <small>Installable as an app</small>
+                            </span>
+                        </a>
+                        <a class="btn btn-outline btn-md" href="downloads/2-Password-Linux-amd64.deb" download="2-Password-Linux-amd64.deb">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/></svg>
+                            <span class="btn-text">
+                                <strong>DEB package</strong>
+                                <small>Crostini • 96 MB</small>
+                            </span>
+                        </a>
+                    </div>
+                    <details class="platform-details">
+                        <summary>How to install on Chrome OS</summary>
+                        <p class="platform-note">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+                            <span>From Chrome: open the web app, then the browser menu (⋮) → <bdi>Save and share</bdi> → <bdi>Install page as app</bdi> → <bdi>Install</bdi>, or click the “Install app” button at the top of the app.</span>
+                        </p>
+                        <div class="platform-commands">
+                            <div class="cmd-label"># Inside the Linux terminal (Crostini) — DEB package</div>
+                            <code>sudo apt install ./2-Password-Linux-amd64.deb</code>
+                            <div class="cmd-label"># Or run the AppImage directly</div>
+                            <code>chmod +x 2-Password-Linux-x86_64.AppImage</code>
+                            <code>./2-Password-Linux-x86_64.AppImage</code>
+                        </div>
+                    </details>
+                </article>
+
+                <!-- Linux -->
+                <article class="platform-card platform-card-wide" id="cardLinux">
+                    <div class="platform-head">
+                        <div class="platform-icon" style="background:#ecfdf5;color:#047857;" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7 9 3 3-3 3M13 15h4"/></svg>
+                        </div>
+                        <div class="platform-title">
+                            <h3>Linux</h3>
+                            <p>Ubuntu • Debian • Fedora • Arch • openSUSE — 64-bit</p>
+                        </div>
+                        <span class="recommend-badge" data-rec-for="linux" hidden>Recommended for your system</span>
+                    </div>
+                    <p class="platform-desc">
+                        Choose the format that best fits your distribution: a portable <bdi>AppImage</bdi> that runs on most distributions, or native packages for package managers
+                        <bdi>DEB</bdi> (Ubuntu/Debian), <bdi>RPM</bdi> (Fedora/openSUSE), <bdi>pacman</bdi> (Arch), and the general <bdi>tar.gz</bdi>.
+                        A <bdi>Flatpak</bdi> package and <bdi>ARM64</bdi> builds for AppImage, DEB, RPM, and tar.gz are also produced by the automated build workflow.
+                    </p>
+                    <div class="platform-actions">
+                        <a class="btn btn-primary btn-md" href="downloads/2-Password-Linux-x86_64.AppImage" download="2-Password-Linux-x86_64.AppImage">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/></svg>
+                            <span class="btn-text">
+                                <strong>AppImage</strong>
+                                <small>Most distributions • 95 MB</small>
+                            </span>
+                        </a>
+                        <a class="btn btn-outline btn-md" href="downloads/2-Password-Linux-amd64.deb" download="2-Password-Linux-amd64.deb">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/></svg>
+                            <span class="btn-text">
+                                <strong>DEB</strong>
+                                <small>Ubuntu / Debian • 96 MB</small>
+                            </span>
+                        </a>
+                        <a class="btn btn-outline btn-md" href="downloads/2-Password-Linux-x86_64.rpm" download="2-Password-Linux-x86_64.rpm">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/></svg>
+                            <span class="btn-text">
+                                <strong>RPM</strong>
+                                <small>Fedora / openSUSE • 85 MB</small>
+                            </span>
+                        </a>
+                        <a class="btn btn-outline btn-md" href="downloads/2-Password-Linux-x64.pkg.tar.xz" download="2-Password-Linux-x64.pkg.tar.xz">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/></svg>
+                            <span class="btn-text">
+                                <strong>pacman</strong>
+                                <small>Arch Linux • 88 MB</small>
+                            </span>
+                        </a>
+                        <a class="btn btn-outline btn-md" href="downloads/2-Password-Linux-x64.pkg.tar.xz" download="2-Password-Linux-x64.tar.gz">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/></svg>
+                            <span class="btn-text">
+                                <strong>tar.gz</strong>
+                                <small>General package • 114 MB</small>
+                            </span>
+                        </a>
+                    </div>
+                    <details class="platform-details">
+                        <summary>How to run it and commands</summary>
+                        <div class="platform-commands">
+                            <div class="cmd-label"># AppImage — any distribution</div>
+                            <code>chmod +x 2-Password-Linux-x86_64.AppImage</code>
+                            <code>./2-Password-Linux-x86_64.AppImage</code>
+                            <div class="cmd-label"># Ubuntu / Debian</div>
+                            <code>sudo apt install ./2-Password-Linux-amd64.deb</code>
+                            <div class="cmd-label"># Fedora</div>
+                            <code>sudo dnf install ./2-Password-Linux-x86_64.rpm</code>
+                            <div class="cmd-label"># openSUSE</div>
+                            <code>sudo zypper install ./2-Password-Linux-x86_64.rpm</code>
+                            <div class="cmd-label"># Arch Linux</div>
+                            <code>sudo pacman -U 2-Password-Linux-x64.pkg.tar.xz</code>
+                            <div class="cmd-label"># Flatpak (when produced by CI)</div>
+                            <code>flatpak install --user ./2-Password-Linux-x86_64.flatpak</code>
+                        </div>
+                        <p class="platform-note">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+                            <span>On Ubuntu 24.04 and newer, AppArmor may block AppImage files (restrictions on <bdi>unprivileged user namespaces</bdi>). Use the <bdi>DEB</bdi> package or <bdi>Flatpak</bdi>, or see <bdi>docs/linux-apparmor.md</bdi> in the repository to enable the included AppArmor profile.</span>
+                        </p>
+                    </details>
+                </article>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ====== Installation and download ====== -->
+    <section class="section" id="install">
+        <div class="container install-grid">
+            <div class="install-copy">
+                <span class="section-kicker">Installation in three steps</span>
+                <h2>From download to your first password in under a minute</h2>
+
+                <ol class="steps">
+                    <li>
+                        <span class="step-num" aria-hidden="true">1</span>
+                        <div>
+                            <h3>Download the build for your system</h3>
+                            <p>Windows 10/11: <bdi class="file-pill">2 Password Setup.exe</bdi> • Windows 7/8: <bdi>Legacy Setup</bdi> • Linux: <bdi>AppImage</bdi> or your distribution's package • macOS and Chrome OS: use the web app directly (the native macOS build is produced through GitHub Actions).</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="step-num" aria-hidden="true">2</span>
+                        <div>
+                            <h3>Install or run the app</h3>
+                            <p>Windows: open the file, click <bdi>Install</bdi>, and choose an installation folder. Linux: make the <bdi>AppImage</bdi> executable or install the package. Web app: install it as an app from the browser menu.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="step-num" aria-hidden="true">3</span>
+                        <div>
+                            <h3>Use <bdi dir="ltr">2 Password</bdi> anytime</h3>
+                            <p>The app appears on your desktop or in your applications list (or inside your browser), ready to use anytime without internet.</p>
+                        </div>
+                    </li>
+                </ol>
+
+                <div class="smart-note">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+                    <p>
+                        <strong>Note about the Windows warning:</strong>
+                        Because the app is not signed with a commercial certificate, SmartScreen may display a warning on first launch.
+                        Click <bdi>More info</bdi> and then <bdi>Run anyway</bdi> to continue.
+                    </p>
+                </div>
+
+                <div class="smart-note">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+                    <p>
+                        <strong>macOS and Linux:</strong>
+                        A locally built macOS app is unsigned; right-click it and choose <bdi>Open</bdi>.
+                        On Linux, make the <bdi>AppImage</bdi> executable with <bdi>chmod +x</bdi> before running it; if AppArmor blocks it on Ubuntu 24.04, use the <bdi>DEB</bdi> package or <bdi>Flatpak</bdi>.
+                    </p>
+                </div>
+            </div>
+
+            <aside class="download-card" aria-label="Download 2 Password">
+                <div class="download-card-head">
+                    <img src="icon.png" width="60" height="60" alt="">
+                    <div>
+                        <h3>2 Password</h3>
+                        <p id="cardPlatform">Windows 10/11 — 64-bit</p>
+                    </div>
+                </div>
+
+                <div class="file-row">
+                    <div>
+                        <span>File name</span>
+                        <strong id="cardFileName" dir="ltr">2 Password Setup.exe</strong>
+                    </div>
+                    <div>
+                        <span>Format</span>
+                        <strong id="cardFormat" dir="ltr">EXE</strong>
+                    </div>
+                </div>
+
+                <div class="file-row">
+                    <div>
+                        <span>Version</span>
+                        <strong dir="ltr">1.2.0</strong>
+                    </div>
+                    <div>
+                        <span>Download size</span>
+                        <strong id="cardSize" dir="ltr">110 MB</strong>
+                    </div>
+                </div>
+
+                <a class="btn btn-primary btn-xl btn-block js-primary-download" id="cardDownloadBtn"
+                   href="downloads/2%20Password%20Setup.exe"
+                   download="2 Password Setup.exe">
+                    <span class="btn-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/>
+                        </svg>
+                    </span>
+                    <span class="btn-text">
+                        <strong id="cardBtnTitle">Download App Now</strong>
+                        <small id="cardBtnSub">Direct download • 110 MB</small>
+                    </span>
+                </a>
+
+                <p class="download-status" id="downloadStatus" data-download-status role="status" aria-live="polite">
+                    Clicking the button starts the download for your system right away.
+                </p>
+
+                <p class="os-notice" id="osNotice" hidden></p>
+
+                <ul class="mini-checks">
+                    <li>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                        Runs fully locally without an internet connection
+                    </li>
+                    <li>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                        Secure random generator (CSPRNG) with no accounts or ads
+                    </li>
+                    <li>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                        Native builds for Windows and Linux, plus a web app for every platform
+                    </li>
+                </ul>
+            </aside>
+        </div>
+    </section>
+
+    <!-- ====== FAQ ====== -->
+    <section class="section" id="faq">
+        <div class="container faq-wrap">
+            <div class="section-head">
+                <span class="section-kicker">Frequently Asked Questions</span>
+                <h2>Questions you may have</h2>
+                <p>Quick answers before you download and install the app.</p>
+            </div>
+
+            <div class="faq-list">
+                <details class="faq-item" open>
+                    <summary>
+                        Is the app safe, and does it send my data?
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        </span>
+                    </summary>
+                    <p>Yes. <bdi dir="ltr">2 Password</bdi> runs entirely on your device, never connects to the internet automatically, and never sends passwords or any other data. Passwords are generated in memory and copied to the clipboard only when you ask. Settings are saved locally in <bdi dir="ltr">settings.json</bdi> inside the app's data folder, while the temporary result history (last 5 results) stays in memory and is never written to disk.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        Why does Windows show a warning when I run the file?
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        </span>
+                    </summary>
+                    <p>Because the installer is not digitally signed with a commercial certificate, SmartScreen may show a warning on first launch. Click <bdi>More info</bdi> and then <bdi>Run anyway</bdi> to complete the installation.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        What are the system requirements?
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        </span>
+                    </summary>
+                    <p>Windows 10/11 (64-bit) via the installer or portable build, and Windows 7/8/8.1 via the Legacy build. Linux (64-bit) via AppImage or DEB, RPM, pacman, and tar.gz packages, with a Flatpak package and ARM64 builds produced in GitHub Actions. macOS and Chrome OS work immediately through the installable web app (PWA), and Chrome OS users can also install Linux packages through Crostini. The app needs no internet connection after download.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        How long does the download take, and how large is it?
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        </span>
+                    </summary>
+                    <p>The installer is about <bdi dir="ltr">110 MB</bdi>, the portable build about <bdi dir="ltr">99 MB</bdi>, and the <bdi>ZIP</bdi> archive is similar in size (exact sizes are listed in the checksum table below). Download time depends on your internet connection. After the download completes, the file appears as <bdi dir="ltr">2 Password Setup.exe</bdi> (or <bdi dir="ltr">2-Password-Portable.zip</bdi>) in your Downloads folder.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        Can I download the app as a <bdi>ZIP</bdi> archive?
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        </span>
+                    </summary>
+                    <p>Yes. Each Windows release has a <bdi>ZIP</bdi> archive containing the complete app ready to run without installation: <bdi>2-Password-Portable.zip</bdi> for Windows 10/11 (64-bit) and <bdi>2-Password-Legacy-Portable.zip</bdi> for Windows 7/8/8.1 (64-bit). Download it from your system card in the Platforms section, right-click it and choose <bdi>Extract All</bdi> (or use any archive tool), then open the extracted folder and run <bdi dir="ltr">2 Password.exe</bdi>. A compressed <bdi>tar.gz</bdi> package is also available for Linux. <bdi>SHA-256</bdi> checksums for every file are in the table below, and the files are not signed with a commercial certificate, so SmartScreen may warn on first launch.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        How do I uninstall the app later?
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        </span>
+                    </summary>
+                    <p>Uninstall from Settings → Apps → <bdi dir="ltr">2 Password</bdi> → Uninstall (Windows), use your distribution's package manager on Linux, or delete the AppImage file. The web app can be removed from your browser settings → Apps. Shortcuts and program files are removed completely.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        Does the app work on macOS?
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        </span>
+                    </summary>
+                    <p>Yes, through the <strong>installable web app (PWA)</strong>, which works right now in Safari and Chrome offline. Native macOS build configuration (Intel and Apple Silicon, DMG/ZIP) is also included in the project and builds on a Mac or through GitHub Actions. The native build is unsigned; on first launch, right-click the app and choose <bdi>Open</bdi>.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        How do I run the app on Linux?
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        </span>
+                    </summary>
+                    <p>Download the <bdi>AppImage</bdi>, run <bdi>chmod +x</bdi>, and launch it directly, or install the package for your distribution: <bdi>.deb</bdi> for Ubuntu and Debian, <bdi>.rpm</bdi> for Fedora and openSUSE, <bdi>pacman</bdi> for Arch Linux, or the general <bdi>tar.gz</bdi>. All packages are available in the Platforms section above.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        What about Windows 7 and Windows 8/8.1?
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        </span>
+                    </summary>
+                    <p>A <bdi>Legacy</bdi> build based on <bdi>Electron 22.3.27</bdi> is available; it is the last release supporting Windows 7/8/8.1, offered as Setup and Portable builds (and a ZIP archive). Important: Electron 22 is end-of-life and receives no security updates, so upgrading to Windows 10/11 or using the web app is recommended when possible.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        Does the app work on Chrome OS?
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        </span>
+                    </summary>
+                    <p>Yes. Install the web app (PWA) from Chrome on a Chromebook or ChromeOS Flex as a standalone offline app. If you have enabled the Linux environment (Crostini), you can also install the <bdi>.deb</bdi> package or run the Linux <bdi>AppImage</bdi>.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        What's new in version 1.2.0?
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        </span>
+                    </summary>
+                    <p>A full 10-language interface (Arabic, English, Chinese, German, Turkish, French, Tunisian Arabic, Spanish, Hindi, and Esperanto) selected from a globe-icon dropdown that shows each language's flag and native name, with automatic RTL/LTR direction. Also included: <bdi>Diceware</bdi> passphrases from the 7,776-word EFF list, batch generation of up to 20 results, entropy in bits and an improved strength checker, optional clipboard auto-clear after 60 seconds, broader exclusion of similar characters, dark/light/system theme, a fixed-size window (760×600) with no maximize button, saved settings, temporary in-memory history, <bdi dir="ltr">Ctrl/Cmd+C</bdi> and <bdi dir="ltr">Ctrl/Cmd+,</bdi> shortcuts, a multilingual Windows installer, optimized Linux packages, and manual update checks in packaged release builds. The download refresh (December 21–22, 2026) also adds <bdi>2 Password</bdi> padlock branding to the modern and Legacy Windows installers (icon, header, sidebar, and uninstaller pages), fixes the <bdi>EXE</bdi> file icon so the padlock appears in Chrome, Brave, and Edge download history and download bubbles after completion, and provides portable <bdi>ZIP</bdi> downloads directly (<bdi>2-Password-Portable.zip</bdi> and <bdi>2-Password-Legacy-Portable.zip</bdi>).</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        <span>Does the <bdi>2 Password</bdi> logo appear in the installer and download UI?</span>
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        </span>
+                    </summary>
+                    <p>Yes. The Windows installer (modern and Legacy) uses the app's padlock logo in the installer file icon, title bar, wizard page header, finish-page sidebar, and uninstall pages instead of the default NSIS icons and artwork. New <bdi>EXE</bdi> files also carry a Chrome-, Brave-, and Edge-compatible icon, so the padlock appears in download history and download bubbles once the download completes. During an active download, the browser keeps the generic icon because the file is incomplete (<bdi>.crdownload</bdi>), then replaces it with the app logo as soon as it finishes. If you downloaded an earlier build, delete the old file from your download history and download the new build to see the correct icon.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        Does the app connect to the internet to update itself?
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        </span>
+                    </summary>
+                    <p>No. There is no automatic network connection. The app menu includes a “Check for Updates” option that works manually only in packaged release builds (not in development mode), and is disabled in the <bdi>Legacy</bdi> build. Update checks require a valid update repository URL configured at build time.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        How do I verify the integrity of the file I downloaded?
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        </span>
+                    </summary>
+                    <p>Compare the <bdi>SHA-256</bdi> checksum of the file you downloaded with the checksum in the “Integrity Verification” section below or in <bdi dir="ltr">SHA256SUMS.txt</bdi>. On Windows use <bdi dir="ltr">certutil -hashfile "2 Password Setup.exe" SHA256</bdi>; on Linux/macOS use <bdi dir="ltr">sha256sum</bdi> or <bdi dir="ltr">shasum -a 256</bdi>. If the build maintainer enabled GPG signing, <bdi dir="ltr">SHA256SUMS.txt.asc</bdi> is also published.</p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        Why aren't the Flatpak, ARM64, or native macOS builds shown as buttons?
+                        <span class="faq-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        </span>
+                    </summary>
+                    <p>These outputs build in their native environments (macOS, Linux ARM64, and Flatpak) through the GitHub Actions workflow when the project is pushed to GitHub, and cannot be built on Windows. When the build completes they are collected automatically into the downloads section and their checksums appear here. The current local build includes Windows (modern and Legacy) and the five Linux x64 packages.</p>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <!-- ====== Integrity verification ====== -->
+    <section class="section" id="checksums">
+        <div class="container">
+            <div class="section-head">
+                <span class="section-kicker">Integrity Verification</span>
+                <h2>SHA-256 Checksums for Download Files</h2>
+                <p>Compare the checksum of the file you downloaded with the checksum shown here or in <bdi dir="ltr">SHA256SUMS.txt</bdi> before installing it. Checksums are calculated automatically from the original build artifacts by <bdi dir="ltr">scripts/checksums.mjs</bdi>.</p>
+            </div>
+            <div class="checksum-panel">
+                <div class="checksum-tools">
+                    <a class="btn btn-outline btn-sm" href="downloads/SHA256SUMS.txt" download="SHA256SUMS.txt">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/></svg>
+                        <span>Download SHA256SUMS.txt</span>
+                    </a>
+                    <a class="btn btn-outline btn-sm" href="downloads/downloads.json" download="downloads.json">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6V3Z"/><path d="M9 12h7M9 16h7"/></svg>
+                        <span>downloads.json</span>
+                    </a>
+                </div>
+                <!-- CHECKSUMS:START -->
+            <div class="checksum-list" role="table" aria-label="File SHA-256 checksums">
+                <div class="checksum-row checksum-head" role="row" aria-hidden="true">
+                    <span role="columnheader">File</span>
+                    <span role="columnheader">Size</span>
+                    <span role="columnheader">SHA-256</span>
+                </div>
+                <div class="checksum-row" role="row">
+                    <span class="checksum-name" role="cell"><bdi dir="ltr">2 Password Setup.exe</bdi></span>
+                    <span class="checksum-size" role="cell"><bdi dir="ltr">110 MB</bdi></span>
+                    <code class="checksum-hash" role="cell" dir="ltr">E977EC39F31BA4A504143A626B1D48FC1A40CB012E88543CF882091D5BB34031</code>
+                </div>
+                <div class="checksum-row" role="row">
+                    <span class="checksum-name" role="cell"><bdi dir="ltr">2 Password.exe</bdi></span>
+                    <span class="checksum-size" role="cell"><bdi dir="ltr">110 MB</bdi></span>
+                    <code class="checksum-hash" role="cell" dir="ltr">E977EC39F31BA4A504143A626B1D48FC1A40CB012E88543CF882091D5BB34031</code>
+                </div>
+                <div class="checksum-row" role="row">
+                    <span class="checksum-name" role="cell"><bdi dir="ltr">2-Password-Legacy-Portable.exe</bdi></span>
+                    <span class="checksum-size" role="cell"><bdi dir="ltr">62 MB</bdi></span>
+                    <code class="checksum-hash" role="cell" dir="ltr">2416CA86319A5D2F453A4B5D15F75E9E4967DF8EE9546AFB3A4DA939A5E882EA</code>
+                </div>
+                <div class="checksum-row" role="row">
+                    <span class="checksum-name" role="cell"><bdi dir="ltr">2-Password-Legacy-Portable.zip</bdi></span>
+                    <span class="checksum-size" role="cell"><bdi dir="ltr">89 MB</bdi></span>
+                    <code class="checksum-hash" role="cell" dir="ltr">B7ECC48F223B2E1B9DDAF4490A82E23242C324A1804C855BFEAEA4C149FF4C6D</code>
+                </div>
+                <div class="checksum-row" role="row">
+                    <span class="checksum-name" role="cell"><bdi dir="ltr">2-Password-Legacy-Setup.exe</bdi></span>
+                    <span class="checksum-size" role="cell"><bdi dir="ltr">67 MB</bdi></span>
+                    <code class="checksum-hash" role="cell" dir="ltr">F9F460ABA7B47441A7427B2E008188F02ECEEAA2768F014D08A2C1677A88C975</code>
+                </div>
+                <div class="checksum-row" role="row">
+                    <span class="checksum-name" role="cell"><bdi dir="ltr">2-Password-Linux-amd64.deb</bdi></span>
+                    <span class="checksum-size" role="cell"><bdi dir="ltr">96 MB</bdi></span>
+                    <code class="checksum-hash" role="cell" dir="ltr">8C59BBDF58F7AA9006D1C2B4E1E8CECD045D60EBA429535BF89D0F21039D5065</code>
+                </div>
+                <div class="checksum-row" role="row">
+                    <span class="checksum-name" role="cell"><bdi dir="ltr">2-Password-Linux-x64.pkg.tar.xz</bdi></span>
+                    <span class="checksum-size" role="cell"><bdi dir="ltr">88 MB</bdi></span>
+                    <code class="checksum-hash" role="cell" dir="ltr">79C477E6CA524BCE5B7089E423F8F3B0F912DFB107CF16C028DCDEE78A8F535E</code>
+                </div>
+                <div class="checksum-row" role="row">
+                    <span class="checksum-name" role="cell"><bdi dir="ltr">2-Password-Linux-x64.tar.gz</bdi></span>
+                    <span class="checksum-size" role="cell"><bdi dir="ltr">114 MB</bdi></span>
+                    <code class="checksum-hash" role="cell" dir="ltr">8006F9A8BC825724D3317A6FCD749F82F063076779BD26C1CD592F3E4F67DFBA</code>
+                </div>
+                <div class="checksum-row" role="row">
+                    <span class="checksum-name" role="cell"><bdi dir="ltr">2-Password-Linux-x86_64.AppImage</bdi></span>
+                    <span class="checksum-size" role="cell"><bdi dir="ltr">95 MB</bdi></span>
+                    <code class="checksum-hash" role="cell" dir="ltr">2B10C321632CE12100FC021FFA56BA83848AA2D33EE610255B08AD1C4902024B</code>
+                </div>
+                <div class="checksum-row" role="row">
+                    <span class="checksum-name" role="cell"><bdi dir="ltr">2-Password-Linux-x86_64.rpm</bdi></span>
+                    <span class="checksum-size" role="cell"><bdi dir="ltr">85 MB</bdi></span>
+                    <code class="checksum-hash" role="cell" dir="ltr">3EE4C180B4B96FD603C1F32F08C34B7AADDEA49DF478648D21FFEA792AF32688</code>
+                </div>
+                <div class="checksum-row" role="row">
+                    <span class="checksum-name" role="cell"><bdi dir="ltr">2-Password-Portable.exe</bdi></span>
+                    <span class="checksum-size" role="cell"><bdi dir="ltr">99 MB</bdi></span>
+                    <code class="checksum-hash" role="cell" dir="ltr">141A7504E2F89FB7598B985D448D0C4684FBCC9329161AE21809B580BCE88FB4</code>
+                </div>
+                <div class="checksum-row" role="row">
+                    <span class="checksum-name" role="cell"><bdi dir="ltr">2-Password-Portable.zip</bdi></span>
+                    <span class="checksum-size" role="cell"><bdi dir="ltr">144 MB</bdi></span>
+                    <code class="checksum-hash" role="cell" dir="ltr">8E0A662CC0BDC39C4C12E752DE381277CB8DEDF183F804E66DE7200885D43F7A</code>
+                </div>
+            </div>
+            <!-- CHECKSUMS:END -->
+                <p class="checksum-hint">
+                    <strong>How to verify:</strong>
+                    On Windows: <code>certutil -hashfile "2 Password Setup.exe" SHA256</code>
+                    • On Linux/macOS: <code>sha256sum "2 Password Setup.exe"</code>
+                </p>
+                <p class="platform-note">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+                    <span>If <bdi dir="ltr">SHA256SUMS.txt.asc</bdi> is published (when GPG signing is enabled in the build workflow), verify it with <bdi dir="ltr">gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt</bdi>. The checksums shown here are updated automatically on every site build, and the official source is the project's GitHub Releases page.</span>
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ====== Closing call to action ====== -->
+    <section class="cta-section">
+        <div class="container">
+            <div class="cta-inner">
+                <div>
+                    <h2>Ready to secure your passwords?</h2>
+                    <p>Download <bdi dir="ltr">2 Password</bdi> now and start generating strong passwords in under a minute.</p>
+                </div>
+                <a class="btn btn-light btn-xl js-primary-download" id="ctaDownload"
+                   href="downloads/2%20Password%20Setup.exe"
+                   download="2 Password Setup.exe">
+                    <span class="btn-icon" aria-hidden="true" style="background:#e8f1ff;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/>
+                        </svg>
+                    </span>
+                    <span class="btn-text">
+                        <strong id="ctaBtnTitle">Download <bdi dir="ltr">2 Password</bdi></strong>
+                        <small id="ctaBtnSub" style="opacity:.72;">2 Password Setup.exe • 110 MB</small>
+                    </span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<!-- ====== Footer ====== -->
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <a class="footer-brand" href="#top">
+            <img src="icon.png" width="28" height="28" alt="">
+            <span dir="ltr">2 Password</span>
+        </a>
+
+        <nav class="footer-links" aria-label="Footer links">
+            <a href="#features">Features</a>
+            <a href="#platforms">Platforms</a>
+            <a href="#install">Installation</a>
+            <a href="#faq">FAQ</a>
+            <a href="#checksums">Verify Files</a>
+            <a href="app/index.html">Web App</a>
+            <a href="#top">Back to Top</a>
+        </nav>
+
+        <span>© <span id="year">2026</span> <bdi dir="ltr">2 Password</bdi> — All rights reserved.</span>
+    </div>
+</footer>
+
+<script>
+    (function () {
+        "use strict";
+
+        function detectOS() {
+            var ua = navigator.userAgent || "";
+
+            if (/CrOS/i.test(ua)) return "chromeos";
+            if (/iPhone|iPad|iPod|Android/i.test(ua)) return "other";
+            if (/Windows NT 6\.(1|2|3)\b/i.test(ua)) return "win-legacy";
+            if (/Windows/i.test(ua)) return "win";
+            if (/Mac OS X|Macintosh/i.test(ua)) return "mac";
+            if (/Linux|X11/i.test(ua)) return "linux";
+
+            var platform = navigator.platform || "";
+            if (/Mac/i.test(platform)) return "mac";
+            if (/Win/i.test(platform)) return "win";
+            if (/Linux|X11/i.test(platform)) return "linux";
+            return "other";
+        }
+
+        var PROFILES = {
+            "win": {
+                group: "win",
+                kind: "download",
+                href: "downloads/2%20Password%20Setup.exe",
+                file: "2 Password Setup.exe",
+                navLabel: "Download App",
+                heroTitle: "Download App",
+                heroSub: "2 Password Setup.exe • 110 MB",
+                cardPlatform: "Windows 10/11 — 64-bit",
+                cardFile: "2 Password Setup.exe",
+                cardFileDir: "ltr",
+                cardFormat: "EXE",
+                cardSize: "110 MB",
+                cardBtnTitle: "Download App Now",
+                cardBtnSub: "Direct download • 110 MB",
+                ctaTitle: "Download 2 Password",
+                ctaSub: "2 Password Setup.exe • 110 MB",
+                note: "The installer download will start automatically as an EXE file.",
+                clickStatus: "Starting the installer download…",
+                doneStatus: "Download started! If the file does not appear, wait a moment and check your Downloads folder.",
+                notice: ""
+            },
+            "win-legacy": {
+                group: "win-legacy",
+                kind: "download",
+                href: "downloads/2-Password-Legacy-Setup.exe",
+                file: "2-Password-Legacy-Setup.exe",
+                navLabel: "Download Legacy",
+                heroTitle: "Download Windows 7/8 Build",
+                heroSub: "Legacy Setup • 67 MB",
+                cardPlatform: "Windows 7/8/8.1 — 64-bit",
+                cardFile: "2-Password-Legacy-Setup.exe",
+                cardFileDir: "ltr",
+                cardFormat: "EXE",
+                cardSize: "67 MB",
+                cardBtnTitle: "Download Legacy Setup",
+                cardBtnSub: "Windows 7/8 build • 67 MB",
+                ctaTitle: "Download Legacy Build",
+                ctaSub: "Legacy Setup • 67 MB",
+                note: "The Legacy download compatible with Windows 7/8/8.1 will start (Electron 22 is end-of-life).",
+                clickStatus: "Starting the Legacy download…",
+                doneStatus: "Download started! If the file does not appear, wait a moment and check your Downloads folder.",
+                notice: "Warning: the Legacy build uses Electron 22, which is end-of-life and receives no security updates. Upgrading to Windows 10/11 or using the web app is recommended."
+            },
+            "mac": {
+                group: "mac",
+                kind: "link",
+                href: "app/index.html",
+                file: "",
+                navLabel: "Web App",
+                heroTitle: "Open Web App",
+                heroSub: "Works instantly on macOS • PWA",
+                cardPlatform: "macOS — Web App (PWA)",
+                cardFile: "Web App (PWA)",
+                cardFileDir: "ltr",
+                cardFormat: "WEB",
+                cardSize: "No download",
+                cardBtnTitle: "Open Web App Now",
+                cardBtnSub: "PWA • Works offline",
+                ctaTitle: "Open Web App",
+                ctaSub: "PWA • Works offline",
+                note: "The web app is ready to use on macOS now; install it as an app from the browser menu.",
+                clickStatus: "Opening the web app…",
+                doneStatus: "Web app opened! You can install it as an app from the browser menu.",
+                notice: "You are on macOS: use the web app (PWA) now, or build the native app (DMG) on a Mac / through GitHub Actions — details are in the Platforms section. When an Apple certificate is provided, signing and notarization happen automatically."
+            },
+            "linux": {
+                group: "linux",
+                kind: "download",
+                href: "downloads/2-Password-Linux-x86_64.AppImage",
+                file: "2-Password-Linux-x86_64.AppImage",
+                navLabel: "Download App",
+                heroTitle: "Download Linux Build",
+                heroSub: "AppImage • 95 MB",
+                cardPlatform: "Linux — 64-bit (AppImage)",
+                cardFile: "2-Password-Linux-x86_64.AppImage",
+                cardFileDir: "ltr",
+                cardFormat: "AppImage",
+                cardSize: "95 MB",
+                cardBtnTitle: "Download AppImage",
+                cardBtnSub: "Runs on most distributions • 95 MB",
+                ctaTitle: "Download 2 Password",
+                ctaSub: "AppImage • 95 MB",
+                note: "The Linux AppImage download will start (Ubuntu, Fedora, Debian, Arch, openSUSE).",
+                clickStatus: "Starting the AppImage download…",
+                doneStatus: "Download started! When it finishes, run: chmod +x 2-Password-Linux-x86_64.AppImage, then launch it.",
+                notice: "You are on Linux: we recommend the AppImage, or choose your distribution's package (DEB/RPM/pacman/tar.gz) from the Platforms section. On Ubuntu 24.04 you may need DEB or Flatpak if AppArmor blocks AppImage files."
+            },
+            "chromeos": {
+                group: "chromeos",
+                kind: "link",
+                href: "app/index.html",
+                file: "",
+                navLabel: "Web App",
+                heroTitle: "Install Web App",
+                heroSub: "PWA • Runs on Chrome OS",
+                cardPlatform: "Chrome OS — Web App (PWA)",
+                cardFile: "Web App (PWA)",
+                cardFileDir: "ltr",
+                cardFormat: "WEB",
+                cardSize: "No download",
+                cardBtnTitle: "Open Web App Now",
+                cardBtnSub: "PWA • Installable as an app",
+                ctaTitle: "Open Web App",
+                ctaSub: "PWA • Installable",
+                note: "The web app is ready to use on Chrome OS; install it as an app from Chrome.",
+                clickStatus: "Opening the web app…",
+                doneStatus: "Web app opened! Install it as an app from the Chrome menu.",
+                notice: "You are on Chrome OS: use the web app (PWA) and install it from Chrome, or use the DEB package through Crostini."
+            },
+            "other": {
+                group: "other",
+                kind: "link",
+                href: "app/index.html",
+                file: "",
+                navLabel: "Web App",
+                heroTitle: "Open Web App",
+                heroSub: "PWA • Works on every operating system",
+                cardPlatform: "All platforms — Web App",
+                cardFile: "Web App (PWA)",
+                cardFileDir: "ltr",
+                cardFormat: "WEB",
+                cardSize: "No download",
+                cardBtnTitle: "Open Web App Now",
+                cardBtnSub: "PWA • Works offline",
+                ctaTitle: "Open Web App",
+                ctaSub: "PWA • Works offline",
+                note: "The web app runs directly in your browser on every operating system.",
+                clickStatus: "Opening the web app…",
+                doneStatus: "Web app opened! You can install it as an app from the browser menu.",
+                notice: ""
+            }
+        };
+
+        var profile = PROFILES[detectOS()] || PROFILES.other;
+
+        function setText(id, value) {
+            var el = document.getElementById(id);
+            if (el && value != null) {
+                el.textContent = value;
+            }
+        }
+
+        setText("navDownloadLabel", profile.navLabel);
+        setText("heroActionTitle", profile.heroTitle);
+        setText("heroActionSub", profile.heroSub);
+        setText("cardPlatform", profile.cardPlatform);
+        setText("cardFormat", profile.cardFormat);
+        setText("cardSize", profile.cardSize);
+        setText("cardBtnTitle", profile.cardBtnTitle);
+        setText("cardBtnSub", profile.cardBtnSub);
+        setText("ctaBtnTitle", profile.ctaTitle);
+        setText("ctaBtnSub", profile.ctaSub);
+        setText("downloadNote", profile.note);
+
+        var cardFile = document.getElementById("cardFileName");
+        if (cardFile) {
+            cardFile.textContent = profile.cardFile;
+            cardFile.setAttribute("dir", profile.cardFileDir);
+        }
+
+        function applyLink(link) {
+            if (!link) return;
+            link.setAttribute("href", profile.href);
+            if (profile.kind === "download") {
+                link.setAttribute("download", profile.file);
+            } else {
+                link.removeAttribute("download");
+            }
+        }
+
+        applyLink(document.getElementById("heroAction"));
+        applyLink(document.getElementById("navDownload"));
+        applyLink(document.getElementById("cardDownloadBtn"));
+        applyLink(document.getElementById("ctaDownload"));
+
+        var heroWeb = document.getElementById("heroWeb");
+        if (heroWeb) {
+            heroWeb.hidden = profile.kind === "link";
+        }
+
+        // Highlight the current system's card in the Platforms section.
+        var cardIds = {
+            "win": "cardWindows",
+            "win-legacy": "cardLegacy",
+            "mac": "cardMac",
+            "linux": "cardLinux",
+            "chromeos": "cardChrome"
+        };
+        document.querySelectorAll("[data-rec-for]").forEach(function (badge) {
+            badge.hidden = badge.getAttribute("data-rec-for") !== profile.group;
+        });
+        if (cardIds[profile.group]) {
+            var activeCard = document.getElementById(cardIds[profile.group]);
+            if (activeCard) {
+                activeCard.classList.add("is-recommended");
+            }
+        }
+
+        var osNotice = document.getElementById("osNotice");
+        if (osNotice) {
+            if (profile.notice) {
+                osNotice.textContent = profile.notice;
+                osNotice.hidden = false;
+            } else {
+                osNotice.hidden = true;
+            }
+        }
+
+        var statusElements = document.querySelectorAll("[data-download-status]");
+        var actionLinks = document.querySelectorAll("#heroAction, .js-primary-download");
+        var resetTimer = null;
+
+        actionLinks.forEach(function (link) {
+            link.addEventListener("click", function () {
+                // Never prevent the default action: the browser follows the download link or opens the web app.
+                statusElements.forEach(function (element) {
+                    element.textContent = profile.clickStatus;
+                    element.classList.add("is-active");
+                });
+
+                window.clearTimeout(resetTimer);
+                resetTimer = window.setTimeout(function () {
+                    statusElements.forEach(function (element) {
+                        element.textContent = profile.doneStatus;
+                        element.classList.remove("is-active");
+                    });
+                }, 1800);
+            });
+        });
+
+        var year = document.getElementById("year");
+        if (year) {
+            year.textContent = String(new Date().getFullYear());
+        }
+    })();
+</script>
+
+</body>
+</html>

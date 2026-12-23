@@ -1,0 +1,135 @@
+# 🗺️ Source Code Map — 2 Password 1.2.0
+
+This file explains where each part of the application and website source code lives, and what each file does.
+
+## 📍 Project location
+
+```text
+C:\Users\HP\Desktop\2 Password\2-Password-Source-1.2.0
+```
+
+This is the main folder (project root). All the following commands are run from inside it.
+
+## 🧩 Application source code (Electron)
+
+### Background process (Main Process)
+
+| File | Function |
+| --- | --- |
+| `main.js` | Main entry point for the application. Creates the fixed Electron window (760×600), prevents maximizing and resizing, manages the language menu and title, and registers IPC channels with the interface (generate, copy, settings, clear clipboard). |
+| `preload.js` | The secure bridge between the interface and the background process via `contextBridge`, exposing only the allowed functions (`onGenerate`, `onCopy`, `loadSettings`, `saveSettings`, `copyText` …). |
+| `settings-store.js` | Reads and writes the settings file (`settings.json`) inside `userData`, sanitizing invalid values (e.g., unknown language → `ar`). |
+
+### Interface (Renderer)
+
+| File | Function |
+| --- | --- |
+| `src/index.html` | The structure of the interface: the password field, options, strength bar, language menu with globe button, settings, and footer. |
+| `src/styles.css` | All styles: dark/light/auto theme, RTL/LTR, language menu, flags, font-size responsiveness, and interface animations. |
+| `src/renderer.js` | Interface logic: events, batch generation, copying, clipboard clear countdown, opening/closing the language menu, keyboard shortcuts, and saving settings. |
+| `src/core.js` | The generation core: secure random passwords (CSPRNG), Diceware passphrases, entropy calculation, strength evaluation, and exclusion of similar characters. |
+| `src/i18n.js` | Complete dictionaries for the ten languages (ar, en, zh, de, tr, fr, ar-TN, es, hi, eo), the `normalize` and `isRtl` functions, and text and title translation. |
+| `src/wordlist.js` | The complete EFF Diceware list (7776 words) used in passphrases. |
+| `src/flags/*.svg` | Flags for the ten languages shown in the globe menu. |
+
+## 🛠️ Build and automation scripts
+
+| File | Function |
+| --- | --- |
+| `scripts/make-icon.ps1` | Generates `assets/icon.ico` (16–128 DIB frames + 256 PNG) and `icon-256/512/1024.png` from the lock logo. |
+| `scripts/make-installer-brand.ps1` | Generates the installer/uninstaller icons and NSIS images: `installerIcon.ico`, `uninstallerIcon.ico`, `installerHeaderIcon.ico`, `installerHeader.bmp`, `installerSidebar.bmp`, `uninstallerSidebar.bmp`. |
+| `scripts/sync-web.mjs` | Copies the application files from `src/` to `website/app/` and generates the PWA web version (`index.html`, `manifest`, `sw.js`, `web.js`). |
+| `scripts/make-download-page.mjs` | Generates `website/download.html` from `website/index.html`, changing the download link to `2 Password.exe`. |
+| `scripts/checksums.mjs` | Computes the SHA-256 and sizes of the files in `website/downloads` and writes `SHA256SUMS.txt` and `downloads.json`. |
+| `scripts/assemble-site.mjs` | Copies the latest build outputs from `dist/` and `dist-linux/` to `website/downloads/` and updates the checksum tables in the two pages. |
+| `scripts/make-portable-zips.mjs` | Compresses the two `win-unpacked` folders (modern and Legacy) into two directly runnable ZIP files (Deflate via built-in zlib). |
+| `scripts/winget-manifests.mjs` | Generates the three WinGet files (version, installer, locale) from `package.json` and the local installer, supports `--installer-url` and `--out`; callable programmatically. |
+| `scripts/winget-install-local.mjs` | Installs the latest version locally via `winget install --manifest` with a local HTTP server on `127.0.0.1`, a temporary manifest, and SHA-256 verification. |
+| `scripts/screenshots.mjs` | Captures the English interface screenshots (desktop and web) used on the website (`website/app-screenshot.png`, PWA screenshots), in `docs/screenshot.png`, and in the `docs/screenshots/` gallery. |
+| `scripts/build-linux-wsl.sh` | Builds Linux packages from inside WSL. |
+
+## ✅ Tests
+
+| File | Covers |
+| --- | --- |
+| `tests/core.test.mjs` | Generation, entropy, strength evaluation, Diceware passphrases. |
+| `tests/i18n.test.mjs` | The ten languages, native names, RTL/LTR, translation, symbol normalization. |
+| `tests/settings-store.test.mjs` | Reading/writing/sanitizing settings. |
+| `tests/installer-brand.test.mjs` | Installer icons, ICO frames (DIB + PNG), NSIS images, generation scripts. |
+| `tests/site.test.mjs` | Website pages, checksums, sizes, download links, and the presence of all assets. |
+| `tests/desktop.e2e.mjs` | Comprehensive test of the real application via Electron: languages, theme, copying, window stability, saving settings. |
+
+## ⚙️ Build configuration
+
+| File | Function |
+| --- | --- |
+| `package.json` | Application name, version 1.2.0, commands (`start`, `test`, `dist:*`), and dependencies. |
+| `package-lock.json` | Exact pinning of dependency versions. |
+| `electron-builder.yml` | Modern build configuration: Windows x64, NSIS, Portable, Linux, icons, installer branding, and publishing. |
+| `electron-builder.legacy.yml` | Windows 7/8/8.1 build on Electron 22.3.27. |
+| `electron-builder.arm64.yml` | Windows ARM64 build. |
+| `electron-builder.linux-arm64.yml` | Linux ARM64 build. |
+| `electron-builder.flatpak.yml` | Flatpak build. |
+| `.github/workflows/build.yml` | Automated build on GitHub Actions for all platforms + site assembly + GitHub Pages + release. |
+| `.gitignore` | Excludes `node_modules`, build outputs, and temporary files. |
+
+## 🌐 Official website
+
+| Path | Function |
+| --- | --- |
+| `website/index.html` | The complete landing page (English LTR) — downloads `2 Password Setup.exe`. |
+| `website/download.html` | A complete copy of the page — downloads `2 Password.exe`. |
+| `website/app/` | The installable web version (PWA) with Service Worker and icons. |
+| `website/downloads/` | Final download files, including the two compressed files `2-Password-Portable.zip` and `2-Password-Legacy-Portable.zip` + `SHA256SUMS.txt` + `downloads.json`. |
+| `website/icon.png`, `website/app-screenshot.png` | Website icon and application screenshot. |
+| `website/README.md` | Explains deploying the website and updating checksums. |
+
+## 🎨 Assets
+
+| Path | Function |
+| --- | --- |
+| `assets/icon.ico` | Application/installer icon (DIB 16–128 + PNG 256). |
+| `assets/icon-256.png`, `icon-512.png`, `icon-1024.png`, `icon.png` | PNG icons for the website, PWA, and documentation. |
+| `assets/installerIcon.ico`, `uninstallerIcon.ico`, `installerHeaderIcon.ico` | NSIS icons. |
+| `assets/installerHeader.bmp`, `installerSidebar.bmp`, `uninstallerSidebar.bmp` | Installer and uninstaller wizard images. |
+| `docs/banner.png` | README hero banner (1600×500, English). |
+| `docs/architecture.svg` / `docs/architecture.png` | Editable architecture diagram source and its rendered PNG used in the README. |
+| `docs/screenshot.png` | English application screenshot (760×600). |
+| `docs/screenshots/` | Documentation gallery: `passphrase-mode.png`, `language-menu.png`, `settings-dark.png`, `website-landing.png`, `website-features.png`, `website-checksums.png`. |
+| `docs/linux-apparmor.md` | AppArmor notes on Ubuntu 24.04. |
+| `LICENSE` | MIT license. |
+| `README.md` | Complete project guide (running, building, publishing, troubleshooting). |
+| `CHANGELOG.md` | Changelog for each version. |
+
+## ▶️ Running the project from source
+
+Requires Node.js 22 or newer (the project was tested on Node 26) and npm.
+
+```bash
+cd "C:\Users\HP\Desktop\2 Password\2-Password-Source-1.2.0"
+npm ci
+npm start          # run the application
+npm test           # unit tests
+npm run test:e2e   # comprehensive Electron test
+```
+
+### Building installers
+
+```bash
+npm run dist:win          # modern Windows 10/11
+npm run dist:legacy       # Windows 7/8/8.1
+npm run dist:portable     # portable version
+npm run dist:linux        # Linux
+npm run assemble:site     # update website files and checksums
+```
+
+## 📦 What does the source archive contain?
+
+The archive `2-Password-Source-1.2.0.zip` contains everything above **except**:
+
+- `node_modules/` — can be restored with `npm ci`.
+- `dist/`, `dist-linux/` — ready build outputs (installers).
+- `website/downloads/*.exe|*.deb|*.rpm|*.AppImage|*.tar.gz|*.pkg.tar.xz` — large download files.
+- Temporary files or logs.
+
+In other words, the archive contains the complete source code + build configuration + tests + website + assets, and any developer can fully rebuild the application from it via `npm ci` and then the build commands above.
