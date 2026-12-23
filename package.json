@@ -3,10 +3,10 @@
   "productName": "2 Password",
   "version": "1.2.0",
   "description": "2 Password — secure offline password generator and strength checker desktop app",
-  "homepage": "https://github.com/GoCraft-sketch/2-password",
+  "homepage": "https://github.com/GoCraft-sketch/2-Password",
   "repository": {
     "type": "git",
-    "url": "https://github.com/GoCraft-sketch/2-password.git"
+    "url": "https://github.com/GoCraft-sketch/2-Password.git"
   },
   "desktopName": "2-password.desktop",
   "main": "main.js",

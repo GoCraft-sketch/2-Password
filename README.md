@@ -264,7 +264,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-installer-brand
      winget validate --manifest winget-manifests\manifests\a\Abdo\TwoPassword\1.2.0
      ```
   3. Copy the folder `winget-manifests/manifests/a/Abdo/TwoPassword/1.2.0` into a fork of the `microsoft/winget-pkgs` repository at the path `manifests/a/Abdo/TwoPassword/1.2.0`, then open a Pull Request (or use `wingetcreate submit`).
-  > The manifests in `winget-manifests/` point to `GoCraft-sketch/2-password`; keep the owner/repository values in sync if the project is forked or renamed.
+  > The manifests in `winget-manifests/` point to `GoCraft-sketch/2-Password`; keep the owner/repository values in sync if the project is forked or renamed.
 
 ### Windows 7 / 8 / 8.1 (Legacy)
 - `2-Password-Legacy-Setup.exe`, `2-Password-Legacy-Portable.exe`, or the compressed `2-Password-Legacy-Portable.zip` file (extract it, then run `2 Password.exe`).
@@ -349,7 +349,7 @@ website/
   the window position is restored only if it is visible on an available display. Generated passwords are never saved to disk.
 - **Updates**: `electron-updater` for **manual** checking only from the application menu, and disabled in the Legacy version
   (Electron 22), in development, and in unpackaged builds. It requires setting `publish.owner/repo` in `electron-builder.yml`
-  to `GoCraft-sketch/2-password` (already configured in `package.json` and `electron-builder.yml`).
+  to `GoCraft-sketch/2-Password` (already configured in `package.json` and `electron-builder.yml`).
 
 ---
 
@@ -451,7 +451,7 @@ The file [`.github/workflows/build.yml`](.github/workflows/build.yml) includes t
 
 - **Signing:** not enabled locally (no certificates); the configuration and documentation are ready to enable it via secrets.
 - **macOS / ARM64 / Flatpak:** not built locally on Windows; the workflow is ready to build them on GitHub.
-- **Auto-update:** `publish` is configured for `GoCraft-sketch/2-password`; update checks are triggered manually from the application menu and are disabled in the Legacy build, in development, and in unpackaged builds. Publishing a release tagged with a higher version (for example `v1.2.1`) provides the update metadata (`latest.yml`).
+- **Auto-update:** `publish` is configured for `GoCraft-sketch/2-Password`; update checks are triggered manually from the application menu and are disabled in the Legacy build, in development, and in unpackaged builds. Publishing a release tagged with a higher version (for example `v1.2.1`) provides the update metadata (`latest.yml`).
 - **WinGet:** local installation via `npm run winget:install` works out of the box (requires enabling `LocalManifestFiles` once). Appearing in the public WinGet catalog (`winget install Abdo.TwoPassword`) requires publishing the installer to the public GitHub Releases page and getting a Pull Request accepted in `microsoft/winget-pkgs`; the manifests are prepared in `winget-manifests/` and validated with `winget validate`.
-- **Repository:** the public source repository is [github.com/GoCraft-sketch/2-password](https://github.com/GoCraft-sketch/2-password). Pushing a `v*` tag triggers the CI job that creates the GitHub Release and attaches the build outputs.
+- **Repository:** the public source repository is [github.com/GoCraft-sketch/2-Password](https://github.com/GoCraft-sketch/2-Password). Pushing a `v*` tag triggers the CI job that creates the GitHub Release and attaches the build outputs.
 - **Linux packages are not digitally signed at the package level** (DEB/RPM/pacman); always verify the checksums.

@@ -59,7 +59,7 @@ function parseArgs(argv) {
     if (args.installerUrl) {
         // When an explicit installer URL is passed, owner/repo are optional, but are still used for informational links when available.
         if (!args.owner) args.owner = "GoCraft-sketch";
-        if (!args.repo) args.repo = "2-password";
+        if (!args.repo) args.repo = "2-Password";
     }
     if (!/^[A-Za-z0-9_.-]+$/.test(args.owner) || !/^[A-Za-z0-9_.-]+$/.test(args.repo)) {
         throw new Error("Provide a valid GitHub owner and repo (--owner and --repo, or --repo-full owner/repo).");
@@ -90,7 +90,7 @@ export function generateManifests(options) {
     const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
     const version = options.version || pkg.version;
     const owner = options.owner || "GoCraft-sketch";
-    const repo = options.repo || "2-password";
+    const repo = options.repo || "2-Password";
     const installer = options.installer || DEFAULT_INSTALLER;
     const out = options.out || path.join(root, "winget-manifests");
     if (!fs.existsSync(installer)) {

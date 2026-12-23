@@ -31,12 +31,12 @@ files:
 
 # ============================================================
 #  Updates: electron-updater reads publishing metadata from app-update.yml.
-#  Repository: GoCraft-sketch/2-password (update checks are manual from the application menu only, and disabled in the Legacy build).
+#  Repository: GoCraft-sketch/2-Password (update checks are manual from the application menu only, and disabled in the Legacy build).
 # ============================================================
 publish:
   provider: github
   owner: GoCraft-sketch
-  repo: 2-password
+  repo: 2-Password
   releaseType: release
 
 # ============================================================

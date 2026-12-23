@@ -8,7 +8,7 @@ All notable changes to the project are documented in this file. The project foll
 - Translated the entire repository to English: source comments, UI shell markup, README, CHANGELOG, docs, scripts, CI workflow, tests, website pages, PWA manifest, and installer branding bitmaps; the app retains its 10-language interface and dictionaries (including Arabic RTL).
 - Regenerated `website/app-screenshot.png`, `website/app/screenshot-wide.png`, and `website/app/screenshot-mobile.png` from the English interface via `npm run screenshots`.
 - Replaced the legacy Arabic `docs/screenshot.png` with an English capture, extended `scripts/screenshots.mjs` to generate the English documentation gallery in `docs/screenshots/`, and added the hero banner (`docs/banner.png`) and architecture diagram (`docs/architecture.svg` + `docs/architecture.png`).
-- Added shields.io badges plus the Screenshots and Architecture sections to `README.md`, updated the project structure, and pointed `package.json`, `electron-builder.yml`, README, and WinGet manifests to `GoCraft-sketch/2-password`.
+- Added shields.io badges plus the Screenshots and Architecture sections to `README.md`, updated the project structure, and pointed `package.json`, `electron-builder.yml`, README, and WinGet manifests to `GoCraft-sketch/2-Password`.
 
 ### WinGet Distribution
 - **Local installation via WinGet**: added `scripts/winget-install-local.mjs` (and the `npm run winget:install` command), which generates a temporary WinGet manifest, serves `2 Password Setup.exe` over a local HTTP server on `127.0.0.1`, then runs `winget install --manifest` with SHA-256 verification. Version 1.2.0 was actually installed this way, and the installed executable matched the `win-unpacked` build (checksum `77152FED…`). Requires enabling `winget settings --enable LocalManifestFiles` once with administrator privileges.
@@ -94,7 +94,7 @@ All notable changes to the project are documented in this file. The project foll
 
 ### Notes and Known Changes
 - The application is not commercially signed by default; actual signing for Windows and macOS requires certificates and an Apple account from the user.
-- The `electron-builder.yml` and `package.json` repository values are set to `GoCraft-sketch/2-password` for publishing and auto-update.
+- The `electron-builder.yml` and `package.json` repository values are set to `GoCraft-sketch/2-Password` for publishing and auto-update.
 - The Legacy version is based on Electron 22.3.27, which is end-of-life (EOL) and receives no security fixes.
 
 ## [1.0.0] — 2026-12-18
