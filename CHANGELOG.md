@@ -9,6 +9,8 @@ All notable changes to the project are documented in this file. The project foll
 - Split the workflow into a `pages` job (GitHub Pages, deployed from `main` only) and a `release` job (creates the public GitHub Release for `v*` tags outside the protected `github-pages` environment).
 - Published the first public GitHub Release [`v1.2.0`](https://github.com/GoCraft-sketch/2-Password/releases/tag/v1.2.0) with English-built Windows installers and portables (x64, ARM64, Legacy), portable ZIPs, Linux x64/ARM64 packages (AppImage, DEB, RPM, pacman, tar.gz, Flatpak), `SHA256SUMS.txt`, `downloads.json`, and `latest.yml`.
 - Synchronized `website/downloads/SHA256SUMS.txt`, `website/downloads/downloads.json`, the landing-page checksum tables and download sizes, and the WinGet installer SHA-256 with the files attached to the `v1.2.0` release.
+- Made the `macos` GitHub Actions job opt-in (`ENABLE_MACOS` repository variable or manual `workflow_dispatch`) so GitHub-hosted macOS arm64 runner capacity cancellations no longer mark every run as failed or delay the Pages and Release jobs; macOS users can use the PWA meanwhile.
+- Added a site test asserting that the WinGet manifest installer URL and SHA-256 stay in sync with `website/downloads/downloads.json` and `SHA256SUMS.txt`.
 
 ### English Repository Release
 - Translated the entire repository to English: source comments, UI shell markup, README, CHANGELOG, docs, scripts, CI workflow, tests, website pages, PWA manifest, and installer branding bitmaps; the app retains its 10-language interface and dictionaries (including Arabic RTL).

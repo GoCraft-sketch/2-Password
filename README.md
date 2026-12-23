@@ -380,12 +380,15 @@ The file [`.github/workflows/build.yml`](.github/workflows/build.yml) includes t
 - `test`: `npm test` + verifying that `website/app` is in sync with `src/` + `npm audit --omit=dev`.
 - `windows`: CDP test + modern and Legacy Windows builds in two separate folders + build attestation.
 - `windows-arm64`: ARM64 build on `windows-11-arm` (public repository, on push to `main` or tags, or manual dispatch).
-- `macos`: DMG/ZIP build for Intel and Apple Silicon with optional signing/notarization + build attestation.
+- `macos`: optional DMG/ZIP build for Intel and Apple Silicon with optional signing/notarization + build attestation.
+  It is opt-in (`workflow_dispatch` or the `ENABLE_MACOS` repository variable set to `true`) because GitHub-hosted
+  macOS arm64 runners are capacity-constrained and can cancel queued jobs; macOS users can use the PWA meanwhile.
 - `linux`: five x64 packages on `ubuntu-latest` + build attestation.
 - `linux-arm64`: ARM64 packages on `ubuntu-24.04-arm` (public repository).
 - `flatpak`: Flatpak bundle build on `ubuntu-latest` with 24.08 runtimes.
-- `publish`: on push to `main` or a `v*` tag (not PRs): download all artifacts, assemble `_site`,
-  optional GPG signing, deploy GitHub Pages, and on tags create a GitHub Release and collect the release files.
+- `pages`: on push to `main` only: download all artifacts, assemble `_site`, optional GPG signing, and deploy GitHub Pages.
+- `release`: on `v*` tag pushes: download all artifacts, assemble checksums, collect the release files, and create the
+  GitHub Release. It runs outside the protected `github-pages` environment so tags are not blocked by Pages rules.
 - All Actions are pinned to commit SHAs, default permissions are `contents: read` and elevated per job as needed,
   and build provenance attestations (Sigstore) via `actions/attest-build-provenance` for the executables.
 

@@ -174,6 +174,13 @@ jobs:
   macos:
     name: macOS (x64 + arm64)
     runs-on: macos-latest
+    # GitHub-hosted macOS arm64 runners are frequently capacity-constrained:
+    # queued jobs are eventually cancelled ("The job was not acquired by
+    # Runner of type hosted even after multiple attempts"), which marks the
+    # whole workflow run as failed and delays Pages/Release. Keep macOS
+    # opt-in via the ENABLE_MACOS repository variable or a manual dispatch;
+    # macOS users can still use the PWA in the meantime.
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.ENABLE_MACOS == 'true' }}
     permissions:
       contents: read
       attestations: write

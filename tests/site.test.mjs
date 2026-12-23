@@ -206,6 +206,26 @@ test("landing pages show the current download sizes and the installer/download i
     assert.ok(downloadHtml.includes(`2 Password.exe • ${modern}`));
 });
 
+test("WinGet manifests match the published installer URL and SHA-256 checksum", () => {
+    const meta = JSON.parse(fs.readFileSync(path.join(downloadsDir, "downloads.json"), "utf8"));
+    const setup = meta.files.find((file) => file.name === "2 Password Setup.exe");
+    assert.ok(setup, "downloads.json is missing 2 Password Setup.exe");
+    const sums = fs.readFileSync(path.join(downloadsDir, "SHA256SUMS.txt"), "utf8");
+    assert.match(sums, new RegExp(`^${setup.sha256}  2 Password Setup\\.exe$`, "m"));
+
+    const manifestDir = path.join(root, "winget-manifests", "manifests", "a", "Abdo", "TwoPassword", pkg.version);
+    const installerYaml = fs.readFileSync(path.join(manifestDir, "Abdo.TwoPassword.installer.yaml"), "utf8");
+    const url = installerYaml.match(/^\s*InstallerUrl:\s*(\S+)\s*$/m);
+    const sha = installerYaml.match(/^\s*InstallerSha256:\s*([0-9A-Fa-f]{64})\s*$/m);
+    assert.ok(url, "InstallerUrl missing from WinGet installer manifest");
+    assert.ok(sha, "InstallerSha256 missing from WinGet installer manifest");
+    assert.equal(url[1], `https://github.com/GoCraft-sketch/2-Password/releases/download/v${pkg.version}/2-Password-Setup-${pkg.version}.exe`);
+    assert.equal(sha[1].toUpperCase(), setup.sha256);
+
+    const versionYaml = fs.readFileSync(path.join(manifestDir, "Abdo.TwoPassword.yaml"), "utf8");
+    assert.match(versionYaml, new RegExp(`^PackageVersion: ${pkg.version.replace(/\./g, "\\.")}$`, "m"));
+});
+
 test("every referenced local asset and download link in the landing pages exists", (t) => {
     const hasDownloads = listDownloadBinaries().length > 0;
     if (!hasDownloads) {
