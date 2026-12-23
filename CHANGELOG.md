@@ -4,6 +4,10 @@ All notable changes to the project are documented in this file. The project foll
 
 ## [Unreleased]
 
+### Build & CI
+- Fixed the `npm test` script to run the five test files explicitly so the suite works on Node.js 22 CI runners (passing a directory argument failed on Node.js 22).
+- Split the workflow into a `pages` job (GitHub Pages, deployed from `main` only) and a `release` job (creates the public GitHub Release for `v*` tags outside the protected `github-pages` environment).
+
 ### English Repository Release
 - Translated the entire repository to English: source comments, UI shell markup, README, CHANGELOG, docs, scripts, CI workflow, tests, website pages, PWA manifest, and installer branding bitmaps; the app retains its 10-language interface and dictionaries (including Arabic RTL).
 - Regenerated `website/app-screenshot.png`, `website/app/screenshot-wide.png`, and `website/app/screenshot-mobile.png` from the English interface via `npm run screenshots`.
