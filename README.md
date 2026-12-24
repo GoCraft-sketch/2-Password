@@ -245,7 +245,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-installer-brand
 ### Windows 10 / 11
 1. Download `2 Password Setup.exe` (or `2 Password.exe` from the direct download page) or `2-Password-Portable.exe`, or download the compressed `2-Password-Portable.zip` file, extract it, and run `2 Password.exe` without installation.
 2. Unsigned by default: on SmartScreen, click **More info** then **Run anyway**.
-3. To uninstall: Settings → Apps → **2 Password** → Uninstall.
+3. To uninstall: open **Settings → Apps**, select **2 Password** (under **Installed apps** on Windows 11 or **Apps & features** on Windows 10), and choose **Uninstall**; on Windows 7/8/8.1 use **Control Panel → Programs and Features → 2 Password → Uninstall**. Portable builds are removed by closing the app and deleting the portable EXE or the extracted ZIP folder. The local `settings.json` is kept by default so reinstalling keeps your preferences; delete the app data folder to remove it too.
 
 #### WinGet
 - **Install the latest version locally via WinGet** (1.2.0 from the installer in `website/downloads/`):
