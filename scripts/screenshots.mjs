@@ -12,7 +12,7 @@
  *   - docs/screenshots/website-features.png   (1280x800)  -> gallery: landing page features section
  *   - docs/screenshots/website-checksums.png  (1280x800)  -> gallery: checksum table section
  *
- * Requirements: Chrome/Chromium/Edge installed (or set the CHROME_PATH environment variable).
+ * Requirements: Chrome/Chromium/Edge installed in a standard location.
  * Usage: node scripts/screenshots.mjs
  */
 import { spawn } from "node:child_process";
@@ -23,10 +23,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const websiteDir = path.join(root, "website");
+const websiteDir = path.resolve(root, "website");
 
 const CHROME_CANDIDATES = [
-    process.env.CHROME_PATH,
     "C:/Program Files/Google/Chrome/Application/chrome.exe",
     "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
     "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
@@ -35,11 +34,11 @@ const CHROME_CANDIDATES = [
     "/usr/bin/chromium",
     "/usr/bin/chromium-browser",
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-].filter(Boolean);
+];
 
 const chromePath = CHROME_CANDIDATES.find((candidate) => fs.existsSync(candidate));
 if (!chromePath) {
-    console.error("Chrome/Chromium not found. Set CHROME_PATH to the browser executable.");
+    console.error("Chrome/Chromium/Edge not found in a standard installation location.");
     process.exit(1);
 }
 
@@ -57,17 +56,38 @@ const MIME = {
 function startServer() {
     return new Promise((resolve) => {
         const server = http.createServer((request, response) => {
-            const urlPath = decodeURIComponent((request.url || "/").split("?")[0]);
-            let filePath = path.join(websiteDir, urlPath === "/" ? "index.html" : urlPath);
-            if (!filePath.startsWith(websiteDir)) {
+            let decodedUrl;
+            try {
+                decodedUrl = decodeURIComponent((request.url || "/").split("?")[0]);
+            } catch {
+                response.writeHead(400);
+                response.end("bad request");
+                return;
+            }
+            if (decodedUrl.includes("\0")) {
+                response.writeHead(400);
+                response.end("bad request");
+                return;
+            }
+
+            const relativePath = decodedUrl.replace(/^[/\\]+/, "") || "index.html";
+            const requestedPath = path.resolve(websiteDir, relativePath);
+            if (!requestedPath.startsWith(websiteDir + path.sep)) {
                 response.writeHead(403);
                 response.end();
                 return;
             }
+
+            let filePath = requestedPath;
             if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
                 filePath = path.join(filePath, "index.html");
+                if (!filePath.startsWith(websiteDir + path.sep)) {
+                    response.writeHead(403);
+                    response.end();
+                    return;
+                }
             }
-            if (!fs.existsSync(filePath)) {
+            if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
                 response.writeHead(404);
                 response.end("not found");
                 return;
