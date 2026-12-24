@@ -167,6 +167,32 @@ test("landing pages contain the checksum section markers and feature copy", () =
     }
 });
 
+test("uninstall FAQ documents accurate removal steps for every install method", () => {
+    const needles = [
+        "How do I uninstall the app later?",
+        "Settings → Apps",
+        "Programs and Features",
+        "delete the portable EXE or the extracted ZIP folder",
+        "sudo apt remove 2-password-desktop",
+        "flatpak uninstall com.abdo.twopassword",
+        "chrome://apps",
+        "edge://apps",
+        "settings.json",
+        "~/Library/Application Support/2 Password"
+    ];
+    for (const [pageName, html] of [["index.html", indexHtml], ["download.html", downloadHtml]]) {
+        for (const needle of needles) {
+            assert.ok(html.includes(needle), `${pageName} uninstall FAQ is missing: ${needle}`);
+        }
+        for (const stale of [
+            "Uninstall from Settings → Apps → <bdi dir=\"ltr\">2 Password</bdi> → Uninstall",
+            "The web app can be removed from your browser settings → Apps."
+        ]) {
+            assert.ok(!html.includes(stale), `${pageName} still has stale uninstall copy: ${stale}`);
+        }
+    }
+});
+
 test("landing pages show the current download sizes and the installer/download icon update", () => {
     const meta = JSON.parse(fs.readFileSync(path.join(downloadsDir, "downloads.json"), "utf8"));
     const size = (name) => {

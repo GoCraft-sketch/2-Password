@@ -4,6 +4,9 @@ All notable changes to the project are documented in this file. The project foll
 
 ## [Unreleased]
 
+### Documentation
+- Corrected the "How do I uninstall the app later?" FAQ on both landing pages (and the README uninstall step) to cover Windows 10/11, Windows 7/8/8.1, portable EXE/ZIP, Linux packages (DEB, RPM, openSUSE, pacman, Flatpak, AppImage, tar.gz), the web app (PWA), macOS, and removal of the local `settings.json` data folder.
+
 ### Build & CI
 - Fixed the `npm test` script to run the five test files explicitly so the suite works on Node.js 22 CI runners (passing a directory argument failed on Node.js 22).
 - Split the workflow into a `pages` job (GitHub Pages, deployed from `main` only) and a `release` job (creates the public GitHub Release for `v*` tags outside the protected `github-pages` environment).
