@@ -88,11 +88,16 @@ if (isDirectRun) {
         console.error(`Downloads directory must stay inside the repository: ${target}`);
         process.exit(1);
     }
-    if (!fs.existsSync(target)) {
-        console.error(`Downloads directory not found: ${target}`);
-        process.exit(1);
+    let list;
+    try {
+        list = await writeChecksumFiles(target);
+    } catch (error) {
+        if (error && error.code === "ENOENT") {
+            console.error(`Downloads directory not found: ${target}`);
+            process.exit(1);
+        }
+        throw error;
     }
-    const list = await writeChecksumFiles(target);
     for (const item of list) {
         console.log(`${item.sha256}  ${item.name}  (${item.size})`);
     }
