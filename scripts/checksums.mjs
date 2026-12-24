@@ -37,14 +37,19 @@ export function formatSize(bytes) {
 }
 
 export async function listDownloads(downloadsDir) {
-    const entries = fs.readdirSync(downloadsDir, { withFileTypes: true })
+    const baseDir = path.resolve(downloadsDir);
+    if (!baseDir.startsWith(root + path.sep)) {
+        throw new Error(`Downloads directory must stay inside the repository: ${baseDir}`);
+    }
+
+    const entries = fs.readdirSync(baseDir, { withFileTypes: true })
         .filter((entry) => entry.isFile() && !CHECKSUM_METADATA_FILES.has(entry.name))
         .map((entry) => entry.name)
         .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
 
     const result = [];
     for (const name of entries) {
-        const filePath = path.join(downloadsDir, name);
+        const filePath = path.join(baseDir, name);
         const bytes = fs.statSync(filePath).size;
         result.push({
             name,
@@ -57,12 +62,17 @@ export async function listDownloads(downloadsDir) {
 }
 
 export async function writeChecksumFiles(downloadsDir) {
-    const list = await listDownloads(downloadsDir);
+    const baseDir = path.resolve(downloadsDir);
+    if (!baseDir.startsWith(root + path.sep)) {
+        throw new Error(`Downloads directory must stay inside the repository: ${baseDir}`);
+    }
+
+    const list = await listDownloads(baseDir);
 
     const sums = list.map((item) => `${item.sha256}  ${item.name}`).join("\n") + (list.length ? "\n" : "");
-    fs.writeFileSync(path.join(downloadsDir, "SHA256SUMS.txt"), sums, "utf8");
+    fs.writeFileSync(path.join(baseDir, "SHA256SUMS.txt"), sums, "utf8");
     fs.writeFileSync(
-        path.join(downloadsDir, "downloads.json"),
+        path.join(baseDir, "downloads.json"),
         JSON.stringify({ generatedBy: "scripts/checksums.mjs", files: list }, null, 2) + "\n",
         "utf8"
     );
@@ -74,6 +84,10 @@ const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURL
 
 if (isDirectRun) {
     const target = path.resolve(process.argv[2] || path.join(root, "website", "downloads"));
+    if (!target.startsWith(root + path.sep)) {
+        console.error(`Downloads directory must stay inside the repository: ${target}`);
+        process.exit(1);
+    }
     if (!fs.existsSync(target)) {
         console.error(`Downloads directory not found: ${target}`);
         process.exit(1);

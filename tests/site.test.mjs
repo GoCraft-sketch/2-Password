@@ -211,7 +211,10 @@ test("WinGet manifests match the published installer URL and SHA-256 checksum", 
     const setup = meta.files.find((file) => file.name === "2 Password Setup.exe");
     assert.ok(setup, "downloads.json is missing 2 Password Setup.exe");
     const sums = fs.readFileSync(path.join(downloadsDir, "SHA256SUMS.txt"), "utf8");
-    assert.match(sums, new RegExp(`^${setup.sha256}  2 Password Setup\\.exe$`, "m"));
+    assert.ok(
+        sums.split(/\r?\n/).includes(`${setup.sha256}  2 Password Setup.exe`),
+        "SHA256SUMS.txt does not contain the published installer checksum"
+    );
 
     const manifestDir = path.join(root, "winget-manifests", "manifests", "a", "Abdo", "TwoPassword", pkg.version);
     const installerYaml = fs.readFileSync(path.join(manifestDir, "Abdo.TwoPassword.installer.yaml"), "utf8");
@@ -223,7 +226,10 @@ test("WinGet manifests match the published installer URL and SHA-256 checksum", 
     assert.equal(sha[1].toUpperCase(), setup.sha256);
 
     const versionYaml = fs.readFileSync(path.join(manifestDir, "Abdo.TwoPassword.yaml"), "utf8");
-    assert.match(versionYaml, new RegExp(`^PackageVersion: ${pkg.version.replace(/\./g, "\\.")}$`, "m"));
+    assert.ok(
+        versionYaml.split(/\r?\n/).includes(`PackageVersion: ${pkg.version}`),
+        "WinGet version manifest does not match package.json"
+    );
 });
 
 test("every referenced local asset and download link in the landing pages exists", (t) => {

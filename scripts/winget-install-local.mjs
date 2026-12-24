@@ -49,12 +49,6 @@ function parseArgs(argv) {
     return args;
 }
 
-function findWinget() {
-    const shim = path.join(process.env.LOCALAPPDATA || "", "Microsoft", "WindowsApps", "winget.exe");
-    if (fs.existsSync(shim)) return shim;
-    return "winget";
-}
-
 /** Tiny HTTP server that serves only the installer and supports Range requests (which WinGet may use). */
 function startInstallerServer(filePath) {
     const stat = fs.statSync(filePath);
@@ -145,7 +139,7 @@ async function main() {
         console.log(`SHA-256:   ${manifest.installerSha}`);
         console.log("Running: winget install --manifest ...");
 
-        const winget = findWinget();
+        const winget = "winget";
         const wingetArgs = [
             "install",
             "--manifest", manifest.dir,

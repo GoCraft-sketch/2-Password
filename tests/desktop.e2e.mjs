@@ -166,7 +166,7 @@ async function main() {
         })`);
         const s = JSON.parse(initial);
         check("loads in Arabic RTL", s.lang === "ar" && s.dir === "rtl" && /2 Password/.test(s.title));
-        check("generates a 16-char password on startup", typeof s.output === "string" && s.output.length === 16, s.output);
+        check("generates a 16-char password on startup", typeof s.output === "string" && s.output.length === 16, `length=${typeof s.output === "string" ? s.output.length : typeof s.output}`);
         check("shows entropy badge", /104/.test(s.entropy), s.entropy);
         check("shows strength evaluation", /\(/.test(s.strength), s.strength);
         check("shows auto-clear hint", s.copyHint.length > 0, s.copyHint);
@@ -260,13 +260,13 @@ async function main() {
         })()`);
         const r = JSON.parse(interaction);
         const passphraseParts = r.passphrase.split("-");
-        check("passphrase mode generates 6 EFF words", passphraseParts.length === 6 && passphraseParts.every((w) => /^[a-z-]+$/.test(w)), r.passphrase);
+        check("passphrase mode generates 6 EFF words", passphraseParts.length === 6 && passphraseParts.every((w) => /^[a-z-]+$/.test(w)), "checked generated passphrase format");
         check("passphrase mode toggles option panels", r.passHidden === false && r.pwdHidden === true);
         check("passphrase entropy is 78 bits", /78/.test(r.passEntropy), r.passEntropy);
-        check("batch generation returns 5 results", Array.isArray(r.rows) && r.rows.length === 5 && r.rows.every((p) => p.length === 12), JSON.stringify(r.rows));
-        check("exclude similar removes similar characters", r.rows.every((p) => !/[lI1O0o5S8B2Z6G]/.test(p)), JSON.stringify(r.rows));
+        check("batch generation returns 5 results", Array.isArray(r.rows) && r.rows.length === 5 && r.rows.every((p) => p.length === 12), `count=${Array.isArray(r.rows) ? r.rows.length : typeof r.rows}`);
+        check("exclude similar removes similar characters", r.rows.every((p) => !/[lI1O0o5S8B2Z6G]/.test(p)), "checked generated batch rows");
         check("batch results match primary output", r.rows[0] === r.primary);
-        check("masking hides primary and batch", r.masked === "••••••••••••" && r.maskedBatch === "••••••••••••", r.masked);
+        check("masking hides primary and batch", r.masked === "••••••••••••" && r.maskedBatch === "••••••••••••", `masked=${r.masked === "••••••••••••"}/${r.maskedBatch === "••••••••••••"}`);
         check("unmasking restores output", r.unmasked === r.primary);
         check("weak password is rated very weak", r.weakScore === "0" && r.weakLevel === "veryWeak", `${r.weakScore}/${r.weakLevel}`);
         check("settings panel opens", r.settingsOpen === true);
@@ -418,10 +418,10 @@ async function main() {
             await cdp.evaluate(`window.passwordGenerator.copyText(${JSON.stringify(copiedToken)}, 5000)`);
             await sleep(150);
             const afterCopy = readClipboard();
-            check("desktop copy writes to system clipboard", afterCopy === copiedToken, afterCopy);
+            check("desktop copy writes to system clipboard", afterCopy === copiedToken, afterCopy === copiedToken ? "match" : "mismatch");
             await sleep(5200);
             const afterClear = readClipboard();
-            check("auto-clear empties clipboard after timeout", afterClear === "", JSON.stringify(afterClear));
+            check("auto-clear empties clipboard after timeout", afterClear === "", afterClear === "" ? "empty" : "not empty");
 
             await cdp.evaluate(`window.passwordGenerator.copyText('token-2', 2500)`);
             await sleep(200);
@@ -434,10 +434,10 @@ async function main() {
             // what matters is that the app did not clear the replacement content (it must not become empty or 'token-2').
             const untouched = finalClip === replacement;
             const externallyChanged = !untouched && finalClip !== "" && finalClip !== "token-2";
-            if (externallyChanged) console.log("NOTE  clipboard was changed by another program during the wait:", JSON.stringify(finalClip));
+            if (externallyChanged) console.log("NOTE  clipboard was changed by another program during the wait");
             check("auto-clear does not wipe user-replaced clipboard",
                 afterReplacement === replacement && (untouched || externallyChanged),
-                `wrote=${JSON.stringify(afterReplacement)} final=${JSON.stringify(finalClip)}`);
+                `replacementWritten=${afterReplacement === replacement} untouched=${untouched} externallyChanged=${externallyChanged}`);
         } else {
             console.log("SKIP  system clipboard assertions (non-Windows host)");
         }

@@ -15,6 +15,9 @@
     var AUTO_CLEAR_MS = Core.AUTO_CLEAR_SECONDS * 1000;
     var HISTORY_LIMIT = 5;
     var WEB_STORAGE_KEY = "twoPasswordSettings";
+    // Keep in sync with I18N.LANGUAGES. Validation stays independent from the translation
+    // object so persisted preferences never carry UI/translation data into storage.
+    var SUPPORTED_LANGUAGES = ["ar", "en", "zh", "de", "tr", "fr", "ar-TN", "es", "hi", "eo"];
     var BATCH_OPTIONS = [1, 5, 10, 20];
     var THEMES = ["system", "light", "dark"];
     var SEPARATORS = ["-", " ", ".", "_"];
@@ -103,6 +106,11 @@
     }
 
     /* ---------- Sanitize local settings ---------- */
+    function normalizeLanguage(lang) {
+        if (lang === "tn" || lang === "aeb") return "ar-TN";
+        return SUPPORTED_LANGUAGES.indexOf(lang) !== -1 ? lang : DEFAULT_SETTINGS.language;
+    }
+
     function clampInt(value, min, max, fallback) {
         var parsed = parseInt(value, 10);
         if (!isFinite(parsed)) parsed = fallback;
@@ -113,7 +121,7 @@
         var src = raw && typeof raw === "object" ? raw : {};
         var out = Object.assign({}, DEFAULT_SETTINGS);
 
-        out.language = I18N.normalize(src.language);
+        out.language = normalizeLanguage(src.language);
         out.theme = THEMES.indexOf(src.theme) !== -1 ? src.theme : "system";
         out.mode = src.mode === "passphrase" ? "passphrase" : "password";
         out.length = clampInt(src.length, Core.LIMITS.minLength, Core.LIMITS.maxLength, DEFAULT_SETTINGS.length);
@@ -266,7 +274,7 @@
     }
 
     function selectLanguage(code) {
-        var next = I18N.normalize(code);
+        var next = normalizeLanguage(code);
         var changed = state.settings.language !== next;
         state.settings.language = next;
         applyLanguage(next);
@@ -305,7 +313,7 @@
     }
 
     function applyLanguage(lang) {
-        state.lang = I18N.normalize(lang);
+        state.lang = normalizeLanguage(lang);
         I18N.apply(state.lang, document);
         document.title = t("pageTitle");
         renderLanguageMenu();
