@@ -45,5 +45,16 @@
   },
   "dependencies": {
     "electron-updater": "6.8.11"
+  },
+  "overrides": {
+    "tar": "8.2.0",
+    "electron-updater": {
+      "semver": "7.8.6"
+    },
+    "app-builder-lib": {
+      "semver": "7.8.6",
+      "minimatch": "11.0.22"
+    },
+    "minimatch@^9.0.3": "11.0.22"
   }
 }
