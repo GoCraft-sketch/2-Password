@@ -453,14 +453,3 @@ The file [`.github/workflows/build.yml`](.github/workflows/build.yml) includes t
 ├── CHANGELOG.md
 └── README.md
 ```
-
----
-
-## ⚠️ Notes and Known Limitations
-
-- **Signing:** not enabled locally (no certificates); the configuration and documentation are ready to enable it via secrets.
-- **macOS / ARM64 / Flatpak:** not built locally on Windows; the workflow is ready to build them on GitHub.
-- **Auto-update:** `publish` is configured for `GoCraft-sketch/2-Password`; update checks are triggered manually from the application menu and are disabled in the Legacy build, in development, and in unpackaged builds. Publishing a release tagged with a higher version (for example `v1.2.1`) provides the update metadata (`latest.yml`).
-- **WinGet:** local installation via `npm run winget:install` works out of the box (requires enabling `LocalManifestFiles` once). Appearing in the public WinGet catalog (`winget install Abdo.TwoPassword`) requires publishing the installer to the public GitHub Releases page and getting a Pull Request accepted in `microsoft/winget-pkgs`; the manifests are prepared in `winget-manifests/` and validated with `winget validate`.
-- **Repository:** the public source repository is [github.com/GoCraft-sketch/2-Password](https://github.com/GoCraft-sketch/2-Password). Pushing a `v*` tag triggers the CI job that creates the GitHub Release and attaches the build outputs.
-- **Linux packages are not digitally signed at the package level** (DEB/RPM/pacman); always verify the checksums.
