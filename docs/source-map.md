@@ -5,10 +5,11 @@ This file explains where each part of the application and website source code li
 ## 📍 Project location
 
 ```text
-C:\Users\HP\Desktop\2 Password\2-Password-Source-1.2.0
+2-Password/
 ```
 
-This is the main folder (project root). All the following commands are run from inside it.
+This is the repository root (the folder that contains `package.json`). All the following commands are run from
+inside it, regardless of where you cloned or extracted the project on your machine.
 
 ## 🧩 Application source code (Electron)
 
@@ -41,7 +42,7 @@ This is the main folder (project root). All the following commands are run from 
 | `scripts/sync-web.mjs` | Copies the application files from `src/` to `website/app/` and generates the PWA web version (`index.html`, `manifest`, `sw.js`, `web.js`). |
 | `scripts/make-download-page.mjs` | Generates `website/download.html` from `website/index.html`, changing the download link to `2 Password.exe`. |
 | `scripts/checksums.mjs` | Computes the SHA-256 and sizes of the files in `website/downloads` and writes `SHA256SUMS.txt` and `downloads.json`. |
-| `scripts/assemble-site.mjs` | Copies the latest build outputs from `dist/` and `dist-linux/` to `website/downloads/` and updates the checksum tables in the two pages. |
+| `scripts/assemble-site.mjs` | Copies the latest build outputs from `dist/` and `dist-linux/` to `website/downloads/`, updates the checksum tables, and refreshes every download size label (buttons, platform cards, FAQ copy, and the `PROFILES` data) in the two pages so they match the assembled files. |
 | `scripts/make-portable-zips.mjs` | Compresses the two `win-unpacked` folders (modern and Legacy) into two directly runnable ZIP files (Deflate via built-in zlib). |
 | `scripts/winget-manifests.mjs` | Generates the three WinGet files (version, installer, locale) from `package.json` and the local installer, supports `--installer-url` and `--out`; callable programmatically. |
 | `scripts/winget-install-local.mjs` | Installs the latest version locally via `winget install --manifest` with a local HTTP server on `127.0.0.1`, a temporary manifest, and SHA-256 verification. |
@@ -56,7 +57,7 @@ This is the main folder (project root). All the following commands are run from 
 | `tests/i18n.test.mjs` | The ten languages, native names, RTL/LTR, translation, symbol normalization. |
 | `tests/settings-store.test.mjs` | Reading/writing/sanitizing settings. |
 | `tests/installer-brand.test.mjs` | Installer icons, ICO frames (DIB + PNG), NSIS images, generation scripts. |
-| `tests/site.test.mjs` | Website pages, checksums, sizes, download links, and the presence of all assets. |
+| `tests/site.test.mjs` | Website pages, checksums, deploy-time size refresh, download links, and the presence of all assets. |
 | `tests/desktop.e2e.mjs` | Comprehensive test of the real application via Electron: languages, theme, copying, window stability, saving settings. |
 
 ## ⚙️ Build configuration
@@ -98,6 +99,7 @@ This is the main folder (project root). All the following commands are run from 
 | `docs/screenshots/` | Documentation gallery: `passphrase-mode.png`, `language-menu.png`, `settings-dark.png`, `website-landing.png`, `website-features.png`, `website-checksums.png`. |
 | `docs/linux-apparmor.md` | AppArmor notes on Ubuntu 24.04. |
 | `LICENSE` | MIT license. |
+| `SECURITY.md` | Security policy: supported versions, private vulnerability reporting, scope, and security model summary. |
 | `README.md` | Complete project guide (running, building, publishing, troubleshooting). |
 | `CHANGELOG.md` | Changelog for each version. |
 
@@ -106,7 +108,7 @@ This is the main folder (project root). All the following commands are run from 
 Requires Node.js 22 or newer (the project was tested on Node 26) and npm.
 
 ```bash
-cd "C:\Users\HP\Desktop\2 Password\2-Password-Source-1.2.0"
+cd 2-Password   # the repository root that contains package.json
 npm ci
 npm start          # run the application
 npm test           # unit tests

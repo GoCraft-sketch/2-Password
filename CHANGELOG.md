@@ -6,8 +6,13 @@ All notable changes to the project are documented in this file. The project foll
 
 ### Documentation
 - Corrected the "How do I uninstall the app later?" FAQ on both landing pages (and the README uninstall step) to cover Windows 10/11, Windows 7/8/8.1, portable EXE/ZIP, Linux packages (DEB, RPM, openSUSE, pacman, Flatpak, AppImage, tar.gz), the web app (PWA), macOS, and removal of the local `settings.json` data folder.
+- Added [`SECURITY.md`](SECURITY.md) with supported versions, private vulnerability reporting through GitHub Security Advisories, scope, and a security model summary, and linked it from the README.
+- Clarified on the landing pages and in the README that checksums and sizes are regenerated on every site build from the files served by that build, while tagged GitHub Release assets ship their own `SHA256SUMS.txt`.
+- Updated `website/README.md` (download sizes are now refreshed automatically; PWA manifest `lang: en`, `dir: ltr`) and removed the local machine path from `docs/source-map.md`.
 
 ### Build & CI
+- `scripts/assemble-site.mjs` now refreshes every download size label on `index.html` and `download.html` (hero button, platform cards, FAQ copy, call-to-action, and the `PROFILES` script data) from the assembled artifacts, fixing the drift where the live Pages build showed 109 MB / 89 MB in static labels while its checksum table showed 110 MB / 88 MB; added a regression test in `tests/site.test.mjs`.
+- Pinned the `actions/checkout` and `github/codeql-action` steps in the disabled `.github/workflows/codeql.yml` to commit SHAs, matching the rest of the workflows.
 - Fixed the `npm test` script to run the five test files explicitly so the suite works on Node.js 22 CI runners (passing a directory argument failed on Node.js 22).
 - Split the workflow into a `pages` job (GitHub Pages, deployed from `main` only) and a `release` job (creates the public GitHub Release for `v*` tags outside the protected `github-pages` environment).
 - Published the first public GitHub Release [`v1.2.0`](https://github.com/GoCraft-sketch/2-Password/releases/tag/v1.2.0) with English-built Windows installers and portables (x64, ARM64, Legacy), portable ZIPs, Linux x64/ARM64 packages (AppImage, DEB, RPM, pacman, tar.gz, Flatpak), `SHA256SUMS.txt`, `downloads.json`, and `latest.yml`.

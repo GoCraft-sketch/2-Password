@@ -95,13 +95,17 @@ What does `scripts/assemble-site.mjs` do?
 3. Deletes any unknown old download files, then generates `SHA256SUMS.txt` and `downloads.json`.
 4. Replaces the content of the checksum table between the `<!-- CHECKSUMS:START -->` and `<!-- CHECKSUMS:END -->` markers
    in `index.html` and `download.html` (the same table on both pages).
+5. Refreshes every human-readable download size on both pages (hero button, platform cards, FAQ copy, call-to-action, and
+   the `PROFILES` object in the inline script) from the assembled files, so the deployed pages always match the files
+   actually served by that build. The checksum table and sizes are therefore regenerated on every CI build and can differ
+   from the tagged GitHub Release assets, which ship their own `SHA256SUMS.txt`.
 
-### Manually adjust hardcoded sizes when needed
+### Download sizes
 
-The hardcoded texts in `index.html` (such as `110 MB`, `99 MB`, `67 MB`, `62 MB`, and the Linux package sizes in the platform
-cards and the `PROFILES` object) are not changed by the assembly script; check `website/downloads/downloads.json` after building
-and update them if they changed, then rerun `npm run make:download` and `npm run assemble:site` (the `tests/site.test.mjs` test
-fails automatically if stale sizes such as `108 MB` remain on the pages).
+Download sizes are no longer maintained by hand. `scripts/assemble-site.mjs` exports `syncSizeLabels(html, files)` and
+runs it on both pages after updating the checksum table; `tests/site.test.mjs` covers the refresh with a regression test
+using the sizes observed on the live Pages build. If you edit the size labels in `index.html` manually, keep the
+`<file name> • <size>` format so the refresh can find them, then run `npm run make:download`.
 
 ## Syncing with the application code
 
@@ -118,7 +122,7 @@ npm run screenshots       # update app-screenshot.png + screenshot-wide.png + sc
 ## PWA
 
 - **Manifest** (`app/manifest.webmanifest`): `id: "./"`, `start_url`, `scope`, `display: standalone`,
-  `display_override: ["standalone", "minimal-ui"]`, `lang: ar`, `dir: rtl`, 192/512 icons (any + maskable),
+  `display_override: ["standalone", "minimal-ui"]`, `lang: en`, `dir: ltr`, 192/512 icons (any + maskable),
   two screenshots (`screenshot-wide.png` 1280×720 `wide`, `screenshot-mobile.png` 720×1280 `narrow`),
   and two shortcuts: «Generate password» (`?mode=password`) and «Passphrase (Diceware)» (`?mode=passphrase`).
 - **Service Worker** (`app/sw.js`): cache `twopassword-web-v3` and cache-first storage for all application files
@@ -147,3 +151,4 @@ npm run screenshots       # update app-screenshot.png + screenshot-wide.png + sc
   and there is no link to `2 Password Setup.exe`.
 - That every local link and referenced asset exists (when download files are present locally).
 - That `SHA256SUMS.txt`, `downloads.json`, and the checksum table on both pages match the files actually present.
+- That `syncSizeLabels` refreshes every download size label (static HTML and the `PROFILES` script data) on both pages and is idempotent.
