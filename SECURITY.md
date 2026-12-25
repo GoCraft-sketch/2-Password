@@ -59,6 +59,10 @@ Out of scope:
 - The web app is a static PWA that only loads its own files; it makes no third-party requests.
 - Downloads are verified with SHA-256 checksums published in the landing page checksum table and in the
   `SHA256SUMS.txt` attached to each GitHub Release. CI builds also publish Sigstore build provenance attestations.
+- Clipboard auto-clear is verified and best-effort: the clipboard is cleared only when it still holds the copied
+  item, and content copied later by the user from another app is not cleared. Reading and clearing are separate
+  platform calls, so a very small race remains if another program writes between them; in the PWA, verification
+  depends on browser clipboard-read permission.
 
 ## Related
 

@@ -4,6 +4,13 @@ All notable changes to the project are documented in this file. The project foll
 
 ## [Unreleased]
 
+### Security
+- Hardened clipboard auto-clear with a shared policy module (`src/clipboard-policy.js`): the clipboard is read first and cleared only when its text exactly matches the item copied by the app. Replaced or unverifiable content is left untouched.
+- Desktop: the 60-second timer and graceful quit (`before-quit`) now verify the current clipboard before clearing; quitting while a clear is pending is deferred briefly for the check instead of clearing blindly, and disabling auto-clear cancels a pending clear.
+- PWA: the timer calls `navigator.clipboard.readText()` before writing an empty string. If the API is unavailable, the page is unfocused, or permission is denied, nothing is written and the interface reports that auto-clear could not be completed.
+- Updated the copy hints in all ten languages (`copyAutoClearNote`, new `copyWebAutoClearNote` and `copyClipboardNotClearedNote`) and the landing-page/README wording to describe verified auto-clear accurately.
+- Added `tests/clipboard-policy.test.mjs` (including checks that production code never clears the desktop clipboard or writes an empty PWA clipboard outside the policy), plus desktop E2E scenarios for user-replaced clipboard and graceful quit. Bumped the Service Worker cache to `twopassword-web-v4` to ship `clipboard-policy.js`.
+
 ### Documentation
 - Corrected the "How do I uninstall the app later?" FAQ on both landing pages (and the README uninstall step) to cover Windows 10/11, Windows 7/8/8.1, portable EXE/ZIP, Linux packages (DEB, RPM, openSUSE, pacman, Flatpak, AppImage, tar.gz), the web app (PWA), macOS, and removal of the local `settings.json` data folder.
 - Added [`SECURITY.md`](SECURITY.md) with supported versions, private vulnerability reporting through GitHub Security Advisories, scope, and a security model summary, and linked it from the README.

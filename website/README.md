@@ -11,11 +11,11 @@ website/
 ├── app-screenshot.png         # Application interface screenshot (760×600) — generated via npm run screenshots
 ├── app/                       # Installable web version (PWA)
 │   ├── index.html             # Generated from src/index.html via scripts/sync-web.mjs
-│   ├── styles.css, renderer.js, core.js, i18n.js, wordlist.js   # Copied from src/
+│   ├── styles.css, renderer.js, core.js, clipboard-policy.js, i18n.js, wordlist.js   # Copied from src/
 │   ├── flags/                 # Flags of the ten languages (SVG) copied from src/flags/
 │   ├── web.js                 # Install button and Service Worker registration
 │   ├── manifest.webmanifest   # id, display_override, icons, wide/narrow screenshots, shortcuts
-│   ├── sw.js                  # Service Worker (cache twopassword-web-v3)
+│   ├── sw.js                  # Service Worker (cache twopassword-web-v4)
 │   ├── icon-192.png, icon-512.png, apple-touch-icon.png
 │   ├── screenshot-wide.png    # 1280×720 (form_factor: wide)
 │   └── screenshot-mobile.png  # 720×1280 (form_factor: narrow)
@@ -110,7 +110,7 @@ using the sizes observed on the live Pages build. If you edit the size labels in
 ## Syncing with the application code
 
 ```bash
-npm run sync:web          # copy core.js/i18n.js/wordlist.js/renderer.js/styles.css + flags/ + generate app/index.html
+npm run sync:web          # copy core.js/clipboard-policy.js/i18n.js/wordlist.js/renderer.js/styles.css + flags/ + generate app/index.html
 npm run screenshots       # update app-screenshot.png + screenshot-wide.png + screenshot-mobile.png (headless Chrome)
 ```
 
@@ -125,13 +125,15 @@ npm run screenshots       # update app-screenshot.png + screenshot-wide.png + sc
   `display_override: ["standalone", "minimal-ui"]`, `lang: en`, `dir: ltr`, 192/512 icons (any + maskable),
   two screenshots (`screenshot-wide.png` 1280×720 `wide`, `screenshot-mobile.png` 720×1280 `narrow`),
   and two shortcuts: «Generate password» (`?mode=password`) and «Passphrase (Diceware)» (`?mode=passphrase`).
-- **Service Worker** (`app/sw.js`): cache `twopassword-web-v3` and cache-first storage for all application files
-  including `core.js`, `i18n.js`, `wordlist.js` and the ten `flags/*.svg` flags, and deletion of old caches on activation. It works only on HTTPS or
+- **Service Worker** (`app/sw.js`): cache `twopassword-web-v4` and cache-first storage for all application files
+  including `core.js`, `clipboard-policy.js`, `i18n.js`, `wordlist.js` and the ten `flags/*.svg` flags, and deletion of old caches on activation. It works only on HTTPS or
   localhost (on `file://` the application still works without caching).
 - **Installation**: `web.js` shows an «Install app» button when the `beforeinstallprompt` event fires in Chrome/Edge.
 - **Appearance**: The interface supports light, dark, and system (`prefers-color-scheme`) with settings saved in
-  `localStorage` under the key `twoPasswordSettings` (the web version has no access to the system clipboard except
-  via the Clipboard API with a fallback; automatic clearing is performed by an in-page timer if the browser allows it).
+  `localStorage` under the key `twoPasswordSettings`. The web version copies through the Clipboard API (with a legacy fallback);
+  its 60-second auto-clear reads the clipboard first and writes an empty string only when the browser allows `readText()` and
+  the clipboard still matches the copied item. If verification is unavailable or denied, the clipboard is left untouched and
+  the interface says so.
 
 ## Deploying to GitHub Pages
 
@@ -145,7 +147,7 @@ npm run screenshots       # update app-screenshot.png + screenshot-wide.png + sc
 
 `npm test` runs `tests/site.test.mjs`, which verifies:
 
-- That `src/` matches the `website/app/` copy and that `app/index.html` matches the `sync-web` output.
+- That `src/` matches the `website/app/` copy (including `clipboard-policy.js` and `flags/`) and that `app/index.html` matches the `sync-web` output.
 - That the manifest, icons, and screenshots are valid with their actual dimensions (PNG header) and that every file exists in `APP_SHELL`.
 - That `download.html` is the output of `make-download-page` from `index.html` and that the `2 Password.exe` link exists
   and there is no link to `2 Password Setup.exe`.

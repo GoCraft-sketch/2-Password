@@ -16,7 +16,7 @@
   "scripts": {
     "start": "electron .",
     "dev": "electron . --dev",
-    "test": "node --test tests/core.test.mjs tests/i18n.test.mjs tests/installer-brand.test.mjs tests/settings-store.test.mjs tests/site.test.mjs",
+    "test": "node --test tests/core.test.mjs tests/clipboard-policy.test.mjs tests/i18n.test.mjs tests/installer-brand.test.mjs tests/settings-store.test.mjs tests/site.test.mjs",
     "test:e2e": "node tests/desktop.e2e.mjs",
     "sync:web": "node scripts/sync-web.mjs",
     "screenshots": "node scripts/screenshots.mjs",
