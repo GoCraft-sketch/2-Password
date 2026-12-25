@@ -6,6 +6,8 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { buildWebIndex, SHARED_FILES, SHARED_DIRS, WEB_INDEX_MARKERS } from "../scripts/sync-web.mjs";
 import { buildDownloadPage } from "../scripts/make-download-page.mjs";
+import { syncSizeLabels } from "../scripts/assemble-site.mjs";
+import { formatSize } from "../scripts/checksums.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const appDir = path.join(root, "website", "app");
@@ -230,6 +232,62 @@ test("landing pages show the current download sizes and the installer/download i
     }
     assert.ok(indexHtml.includes(`2 Password Setup.exe • ${modern}`));
     assert.ok(downloadHtml.includes(`2 Password.exe • ${modern}`));
+});
+
+test("deploy-time size labels follow the rebuilt artifacts on both landing pages", () => {
+    // Sizes observed on the live Pages build, which rebuilds artifacts from main
+    // and can differ from the tagged v1.2.0 Release assets checked into downloads.json.
+    const files = [
+        ["2 Password Setup.exe", 114823099],
+        ["2 Password.exe", 114823099],
+        ["2-Password-Portable.exe", 104304445],
+        ["2-Password-Portable.zip", 151487097],
+        ["2-Password-Legacy-Setup.exe", 70677874],
+        ["2-Password-Legacy-Portable.exe", 64525580],
+        ["2-Password-Legacy-Portable.zip", 93500686],
+        ["2-Password-Linux-amd64.deb", 100629540],
+        ["2-Password-Linux-x86_64.AppImage", 99974297],
+        ["2-Password-Linux-x86_64.rpm", 89583777],
+        ["2-Password-Linux-x64.pkg.tar.xz", 92576280],
+        ["2-Password-Linux-x64.tar.gz", 119136877]
+    ].map(([name, bytes]) => ({ name, size: formatSize(bytes) }));
+    const sizeOf = (name) => files.find((file) => file.name === name).size;
+    const setup = sizeOf("2 Password Setup.exe");
+    const portable = sizeOf("2-Password-Portable.exe");
+    const arch = sizeOf("2-Password-Linux-x64.pkg.tar.xz");
+    assert.equal(setup, "110 MB");
+    assert.equal(arch, "88 MB");
+
+    for (const [pageName, html] of [["index.html", indexHtml], ["download.html", downloadHtml]]) {
+        const synced = syncSizeLabels(html, files);
+        const setupName = pageName === "download.html" ? "2 Password.exe" : "2 Password Setup.exe";
+        for (const needle of [
+            `${setupName} • ${setup}`,
+            `2-Password-Portable.exe • ${portable}`,
+            `Arch Linux • ${arch}`,
+            `General package • ${sizeOf("2-Password-Linux-x64.tar.gz")}`,
+            `<strong id="cardSize" dir="ltr">${setup}</strong>`,
+            `Direct download • ${setup}`,
+            `The installer is about <bdi dir="ltr">${setup}</bdi>, the portable build about <bdi dir="ltr">${portable}</bdi>`,
+            `heroSub: "${setupName} • ${setup}"`,
+            `cardSize: "${setup}"`,
+            `cardBtnSub: "Direct download • ${setup}"`,
+            `ctaSub: "${setupName} • ${setup}"`
+        ]) {
+            assert.ok(synced.includes(needle), `${pageName}: size label was not refreshed: ${needle}`);
+        }
+        for (const stale of [
+            "• 109 MB",
+            ">109 MB</strong>",
+            "about <bdi dir=\"ltr\">109 MB</bdi>",
+            "\"109 MB\"",
+            "Arch Linux • 89 MB"
+        ]) {
+            assert.ok(!synced.includes(stale), `${pageName}: stale size label survived the refresh: ${stale}`);
+        }
+        assert.equal(syncSizeLabels(synced, files), synced, `${pageName}: size refresh must be idempotent`);
+        assert.equal(syncSizeLabels(html, []), html, `${pageName}: empty file list must leave the page unchanged`);
+    }
 });
 
 test("WinGet manifests match the published installer URL and SHA-256 checksum", () => {

@@ -157,6 +157,10 @@ All downloadable files are collected in `website/downloads/` under **fixed names
 
 > The download binaries are large (> 100 MB) and excluded from Git via `.gitignore`; they are built and collected in CI
 > or locally via `npm run assemble:site`. The `SHA256SUMS.txt` and `downloads.json` files are kept in the repository.
+>
+> The files served by GitHub Pages are rebuilt from `main` on every deploy, so their checksums and sizes are regenerated
+> for that build and may differ from the assets attached to the tagged `v1.2.0` GitHub Release. Each build publishes its
+> own `SHA256SUMS.txt` and `downloads.json`; always compare a download with the checksum file published alongside it.
 
 ---
 
@@ -350,6 +354,8 @@ website/
 - **Updates**: `electron-updater` for **manual** checking only from the application menu, and disabled in the Legacy version
   (Electron 22), in development, and in unpackaged builds. It requires setting `publish.owner/repo` in `electron-builder.yml`
   to `GoCraft-sketch/2-Password` (already configured in `package.json` and `electron-builder.yml`).
+- **Reporting a vulnerability**: see [`SECURITY.md`](SECURITY.md) for supported versions, scope, and private reporting
+  through GitHub Security Advisories. Please do not open public issues for security reports.
 
 ---
 
@@ -404,7 +410,7 @@ The file [`.github/workflows/build.yml`](.github/workflows/build.yml) includes t
 | `tests/core.test.mjs` | EFF wordlist, unbiased selection, Fisher–Yates, character-set guarantee, broad exclusion, limits and entropy, Diceware, evaluator, character-set size |
 | `tests/settings-store.test.mjs` | Settings sanitization and limits, acceptance of the ten languages, saving/restoring/resetting `settings.json`, deferred write and `flush`, corrupted file |
 | `tests/i18n.test.mjs` | The ten languages in display order with their native names and flags, normalization and aliases (`tn`/`aeb` → `ar-TN`), RTL/LTR direction, dictionary completeness and absence of missing strings or mismatched placeholders, font checks, and applying translations to the DOM |
-| `tests/site.test.mjs` | Version 1.2.0, `src` matching `website/app` (including `flags/`), presence of the ten flags, PWA manifest and screenshot/icon dimensions, Service Worker v3, `download.html` matching, presence of links and assets, validity of SHA-256 and `downloads.json` and the checksum table |
+| `tests/site.test.mjs` | Version 1.2.0, `src` matching `website/app` (including `flags/`), presence of the ten flags, PWA manifest and screenshot/icon dimensions, Service Worker v3, `download.html` matching, presence of links and assets, validity of SHA-256 and `downloads.json` and the checksum table, and deploy-time refresh of every download size label |
 | `tests/desktop.e2e.mjs` | Running Electron via CDP: generation, passphrase, batches, hiding, evaluation, settings, the ten-language menu with flags and native names and its keyboard navigation and RTL/LTR direction for each language, dark theme, saving, copying and automatic clipboard clearing, shortcuts |
 
 `npm test` runs only the `*.test.mjs` tests; the desktop test is run via `npm run test:e2e`.

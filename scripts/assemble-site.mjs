@@ -159,6 +159,68 @@ function updateChecksumBlock(htmlPath, files) {
     return true;
 }
 
+const SIZE_VALUE_RE = "\\d+ (?:MB|KB|B)";
+
+function escapeRegExp(text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Refreshes every human-readable download size on a landing page (buttons, platform
+ * cards, FAQ copy and the PROFILES object) so the deployed pages stay consistent with
+ * the artifacts rebuilt and served by the current site build.
+ */
+export function syncSizeLabels(html, files) {
+    const sizes = new Map((files || []).map((file) => [file.name, file.size]));
+    const sizeOf = (name) => (sizes.has(name) ? sizes.get(name) : null);
+    let output = html;
+
+    // JS PROFILES entries: update the size suffix of heroSub/cardSize/cardBtnSub/ctaSub using the profile's `file`.
+    output = output.replace(/\{[^{}]*\bfile:\s*"([^"]*)"[^{}]*\}/g, (block, file) => {
+        const size = sizeOf(file);
+        if (!size) return block;
+        return block.replace(/^([ \t]*(?:heroSub|cardSize|cardBtnSub|ctaSub):\s*"[^"]*?)\d+ (?:MB|KB|B)(")/gm, (line, prefix, quote) => `${prefix}${size}${quote}`);
+    });
+
+    const setupSize = sizeOf("2 Password Setup.exe");
+    const portableSize = sizeOf("2-Password-Portable.exe");
+    if (setupSize) {
+        output = output.replace(/(<strong id="cardSize"[^>]*>)\d+ (?:MB|KB|B)(<\/strong>)/g, (match, open, close) => `${open}${setupSize}${close}`);
+        output = output.replace(/(Direct download • )\d+ (?:MB|KB|B)/g, (match, prefix) => `${prefix}${setupSize}`);
+    }
+    if (setupSize && portableSize) {
+        output = output.replace(
+            /(The installer is about <bdi dir="ltr">)\d+ (?:MB|KB|B)(<\/bdi>, the portable build about <bdi dir="ltr">)\d+ (?:MB|KB|B)(<\/bdi>)/g,
+            (match, before, middle, after) => `${before}${setupSize}${middle}${portableSize}${after}`
+        );
+    }
+
+    // Platform-card labels that do not print the file name next to the size.
+    const labelFiles = [
+        ["Crostini", "2-Password-Linux-amd64.deb"],
+        ["Most distributions", "2-Password-Linux-x86_64.AppImage"],
+        ["Ubuntu / Debian", "2-Password-Linux-amd64.deb"],
+        ["Fedora / openSUSE", "2-Password-Linux-x86_64.rpm"],
+        ["Arch Linux", "2-Password-Linux-x64.pkg.tar.xz"],
+        ["General package", "2-Password-Linux-x64.tar.gz"]
+    ];
+    for (const [label, file] of labelFiles) {
+        const size = sizeOf(file);
+        if (!size) continue;
+        const pattern = new RegExp(`(${escapeRegExp(label)} • )${SIZE_VALUE_RE}`, "g");
+        output = output.replace(pattern, (match, prefix) => `${prefix}${size}`);
+    }
+
+    // File-name labels (buttons, cards, CTA, JS strings and the FAQ copy).
+    for (const name of [...sizes.keys()].sort((a, b) => b.length - a.length)) {
+        const size = sizes.get(name);
+        const pattern = new RegExp(`(${escapeRegExp(name)} • )${SIZE_VALUE_RE}`, "g");
+        output = output.replace(pattern, (match, prefix) => `${prefix}${size}`);
+    }
+
+    return output;
+}
+
 async function main() {
     const args = parseArgs(process.argv);
 
@@ -236,13 +298,23 @@ async function main() {
     const files = await writeChecksumFiles(downloadsDir);
 
     let updatedPages = 0;
+    let sizeUpdatedPages = 0;
     for (const page of ["index.html", "download.html"]) {
-        if (updateChecksumBlock(path.join(siteRoot, page), files)) updatedPages++;
+        const pagePath = path.join(siteRoot, page);
+        if (updateChecksumBlock(pagePath, files)) {
+            updatedPages++;
+            const html = fs.readFileSync(pagePath, "utf8");
+            const updated = syncSizeLabels(html, files);
+            if (updated !== html) {
+                fs.writeFileSync(pagePath, updated, "utf8");
+                sizeUpdatedPages++;
+            }
+        }
     }
 
     console.log(`Artifacts: ${args.artifacts.join(", ")}`);
     console.log(`Site:      ${siteRoot}`);
-    console.log(`Downloaded files: ${files.length} (checksum table updated in ${updatedPages} pages)`);
+    console.log(`Downloaded files: ${files.length} (checksum table updated in ${updatedPages} pages, size labels updated in ${sizeUpdatedPages} pages)`);
     for (const item of files) {
         console.log(`  ${item.name}  ${item.size}  ${item.sha256}`);
     }
@@ -251,7 +323,11 @@ async function main() {
     }
 }
 
-main().catch((error) => {
-    console.error(`assemble-site failed: ${error.message}`);
-    process.exit(1);
-});
+const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectRun) {
+    main().catch((error) => {
+        console.error(`assemble-site failed: ${error.message}`);
+        process.exit(1);
+    });
+}
