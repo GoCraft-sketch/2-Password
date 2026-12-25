@@ -82,7 +82,7 @@ All screenshots show the English interface.
 - **Desktop app** (`main.js`, `preload.js`, `src/`): a fixed 760×600 window, sandboxed renderer, strict Content Security Policy, a narrow validated IPC surface, and fully offline operation.
 - **Shared core** (`src/core.js`, `src/i18n.js`, `src/wordlist.js`): one generation, evaluation, and localization layer used directly by the desktop renderer and synchronized into `website/app/` for the PWA by `scripts/sync-web.mjs` (parity is enforced by `tests/site.test.mjs`).
 - **Website and PWA** (`website/`): self-contained English landing page, generated direct-download page, SHA-256 integrity tables, an installable offline PWA with Service Worker v3, and fixed-name downloadable builds.
-- **Automation** (`.github/workflows/build.yml` + npm scripts): unit/site/desktop tests, multi-platform electron-builder targets, site assembly, checksum generation, WinGet manifest validation, GitHub Pages deployment, and tagged GitHub Releases.
+- **Automation** (`.github/workflows/` + npm scripts): unit/site/desktop tests, multi-platform electron-builder targets, site assembly, checksum generation, WinGet manifest validation, GitHub Pages deployment, and tagged GitHub Releases.
 
 The editable diagram source is [`docs/architecture.svg`](docs/architecture.svg).
 
@@ -381,25 +381,23 @@ Add the following secrets in the GitHub repository (Settings → Secrets and var
 
 ## 🚀 GitHub Actions
 
-The file [`.github/workflows/build.yml`](.github/workflows/build.yml) includes the following jobs:
+The CI/CD is split across focused workflows so each run only lists jobs that actually execute (no conditionally skipped jobs):
 
-- `test`: `npm test` + verifying that `website/app` is in sync with `src/` + `npm audit --omit=dev`.
-- `windows`: CDP test + Windows 10/11 x64 build + portable ZIP package + build attestation.
-- `windows-arm64`: ARM64 build on `windows-11-arm` (public repository, on push to `main` or tags, or manual dispatch).
-- `macos`: optional DMG/ZIP build for Intel and Apple Silicon with optional signing/notarization + build attestation.
-  It is opt-in (`workflow_dispatch` or the `ENABLE_MACOS` repository variable set to `true`) because GitHub-hosted
-  macOS arm64 runners are capacity-constrained and can cancel queued jobs; macOS users can use the PWA meanwhile.
-- `linux`: five x64 packages on `ubuntu-latest` + build attestation.
-- `linux-arm64`: ARM64 packages on `ubuntu-24.04-arm` (public repository).
-- `flatpak`: Flatpak bundle build on `ubuntu-latest` with 24.08 runtimes.
-- `pages`: on push to `main` only: download all artifacts, assemble `_site`, optional GPG signing, and deploy GitHub Pages.
-- `release`: on `v*` tag pushes: download all artifacts, assemble checksums, collect the release files, and create the
-  GitHub Release. It runs outside the protected `github-pages` environment so tags are not blocked by Pages rules.
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — on pull requests to `main`: calls the reusable core workflow (unit/site tests, PWA sync check, dependency audit, Windows x64 E2E/build/portable ZIP, Linux x64 packages).
+- [`.github/workflows/build.yml`](.github/workflows/build.yml) — on pushes to `main` and manual dispatch from `main`: calls the same core workflow, builds Windows ARM64, Linux ARM64, and Flatpak, then assembles `_site` and deploys GitHub Pages (with optional GPG signing).
+- [`.github/workflows/release.yml`](.github/workflows/release.yml) — on `v*` tag pushes: calls the core workflow, builds Windows ARM64, Linux ARM64, and Flatpak, assembles checksums, and creates the GitHub Release outside the protected `github-pages` environment.
+- [`.github/workflows/macos.yml`](.github/workflows/macos.yml) — manual `workflow_dispatch` only: macOS DMG/ZIP build for Intel and Apple Silicon with optional signing/notarization and build attestation. Kept separate because GitHub-hosted macOS arm64 runners are capacity-constrained; macOS users can use the PWA meanwhile.
+- [`.github/workflows/core.yml`](.github/workflows/core.yml) — reusable `workflow_call` workflow defining the `test`, `windows`, and `linux` jobs used by the three workflows above:
+  - `test`: `npm test` + verifying that `website/app` is in sync with `src/` + `npm audit --omit=dev`.
+  - `windows`: CDP test + Windows 10/11 x64 build + portable ZIP package + build attestation.
+  - `linux`: five x64 packages on `ubuntu-latest` + build attestation.
 - All Actions are pinned to commit SHAs, default permissions are `contents: read` and elevated per job as needed,
-  and build provenance attestations (Sigstore) via `actions/attest-build-provenance` for the executables.
+  and build provenance attestations (Sigstore) via `actions/attest-build-provenance` for the executables. Each run
+  consists only of jobs that run unconditionally for its event, so a successful run shows green checks rather than
+  gray "skipped" entries.
 
-> Names such as `windows-11-arm` and `ubuntu-24.04-arm` are official runners for public repositories; in private
-> repositories, ARM64 jobs are skipped automatically. Build attestations also require a public repository.
+> Names such as `windows-11-arm` and `ubuntu-24.04-arm` are official runners for public repositories (this repository
+> is public). Build attestations also require a public repository.
 
 ---
 
@@ -412,6 +410,7 @@ The file [`.github/workflows/build.yml`](.github/workflows/build.yml) includes t
 | `tests/i18n.test.mjs` | The ten languages in display order with their native names and flags, normalization and aliases (`tn`/`aeb` → `ar-TN`), RTL/LTR direction, dictionary completeness and absence of missing strings or mismatched placeholders, font checks, and applying translations to the DOM |
 | `tests/site.test.mjs` | Version 1.2.0, `src` matching `website/app` (including `flags/`), presence of the ten flags, PWA manifest and screenshot/icon dimensions, Service Worker v3, `download.html` matching, presence of links and assets, validity of SHA-256 and `downloads.json` and the checksum table, and deploy-time refresh of every download size label |
 | `tests/legacy-retirement.test.mjs` | Retired Electron 22 Legacy build is absent from CI, npm scripts, ZIP/site assembly, runtime code, all 10 translations, landing pages, OS profiles, download metadata, and support docs |
+| `tests/workflow-layout.test.mjs` | Split CI workflows: pull-request CI calls the reusable core workflow, `main` publishes Pages, `v*` tags create releases, macOS is manual, and no workflow keeps job-level conditions that would display gray skipped checks |
 | `tests/desktop.e2e.mjs` | Running Electron via CDP: generation, passphrase, batches, hiding, evaluation, settings, the ten-language menu with flags and native names and its keyboard navigation and RTL/LTR direction for each language, dark theme, saving, copying and automatic clipboard clearing, shortcuts |
 
 `npm test` runs only the `*.test.mjs` tests; the desktop test is run via `npm run test:e2e`.
@@ -449,7 +448,7 @@ The file [`.github/workflows/build.yml`](.github/workflows/build.yml) includes t
 ├── electron-builder.flatpak.yml # Flatpak x86_64
 ├── electron-builder.arm64.yml   # Windows ARM64
 ├── electron-builder.linux-arm64.yml  # Linux ARM64
-├── .github/workflows/build.yml  # Full CI/CD
+├── .github/workflows/           # ci.yml, core.yml, build.yml, release.yml, macos.yml, codeql.yml
 ├── .github/dependabot.yml       # Weekly npm and GitHub Actions updates
 ├── CHANGELOG.md
 └── README.md

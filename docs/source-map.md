@@ -58,6 +58,7 @@ inside it, regardless of where you cloned or extracted the project on your machi
 | `tests/settings-store.test.mjs` | Reading/writing/sanitizing settings. |
 | `tests/installer-brand.test.mjs` | Installer icons, ICO frames (DIB + PNG), NSIS images, generation scripts. |
 | `tests/legacy-retirement.test.mjs` | Confirms the retired Electron 22 Legacy build is absent from CI, build scripts, portable ZIPs, site assembly, runtime code, translations, landing pages, download metadata, and support docs. |
+| `tests/workflow-layout.test.mjs` | Confirms the split workflows only contain jobs that run for their trigger (PR CI calls the reusable core workflow, `main` publishes Pages, `v*` tags create releases, macOS is manual) and have no job-level `if` conditions that would show gray skipped checks. |
 | `tests/site.test.mjs` | Website pages, checksums, deploy-time size refresh, download links, and the presence of all assets. |
 | `tests/desktop.e2e.mjs` | Comprehensive test of the real application via Electron: languages, theme, copying, window stability, saving settings. |
 
@@ -72,7 +73,12 @@ inside it, regardless of where you cloned or extracted the project on your machi
 | `electron-builder.arm64.yml` | Windows ARM64 build. |
 | `electron-builder.linux-arm64.yml` | Linux ARM64 build. |
 | `electron-builder.flatpak.yml` | Flatpak build. |
-| `.github/workflows/build.yml` | Automated build on GitHub Actions for all platforms + site assembly + GitHub Pages + release. |
+| `.github/workflows/core.yml` | Reusable workflow with the `test`, `windows`, and `linux` jobs called by the PR, main, and release workflows. |
+| `.github/workflows/ci.yml` | Pull-request checks only: calls the reusable core workflow (no conditionally skipped jobs). |
+| `.github/workflows/build.yml` | Pushes to `main` and manual dispatch from `main`: core checks + Windows ARM64 + Linux ARM64 + Flatpak + site assembly + GitHub Pages. |
+| `.github/workflows/release.yml` | `v*` tag pushes: core checks + Windows ARM64 + Linux ARM64 + Flatpak + checksums + GitHub Release. |
+| `.github/workflows/macos.yml` | Manual `workflow_dispatch` macOS DMG/ZIP build with optional signing/notarization and attestation. |
+| `.github/workflows/codeql.yml` | CodeQL analysis for GitHub Actions and JavaScript/TypeScript. |
 | `.gitignore` | Excludes `node_modules`, build outputs, and temporary files. |
 
 ## 🌐 Official website

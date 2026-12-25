@@ -134,9 +134,11 @@ npm run screenshots       # update app-screenshot.png + screenshot-wide.png + sc
 
 1. Push the project to a GitHub repository and replace `owner`/`repo` in `electron-builder.yml` with its real details.
 2. From Settings ← Pages, choose **Source: GitHub Actions**.
-3. On pushing to `main` (or creating a `v*` tag), the `.github/workflows/build.yml` workflow will:
+3. On pushing to `main` (or manually dispatching the main workflow from `main`), `.github/workflows/build.yml` will:
    download all build outputs, run `scripts/assemble-site.mjs --out _site`, sign `SHA256SUMS.txt`
-   with GPG if the secret exists, then deploy `_site` via `actions/deploy-pages`.
+   with GPG if the secret exists, then deploy `_site` via `actions/deploy-pages`. Pull requests run
+   `.github/workflows/ci.yml`; `v*` tags run `.github/workflows/release.yml`; macOS builds run through
+   the manual `.github/workflows/macos.yml` workflow.
 
 ## Website tests
 

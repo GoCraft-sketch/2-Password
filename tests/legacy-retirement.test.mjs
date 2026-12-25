@@ -8,7 +8,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (...parts) => fs.readFileSync(path.join(root, ...parts), "utf8");
 const pkg = JSON.parse(read("package.json"));
 
-const workflow = read(".github", "workflows", "build.yml");
+const workflowsDir = path.join(root, ".github", "workflows");
+const workflowFiles = fs.readdirSync(workflowsDir).filter((name) => /\.ya?ml$/.test(name));
+const workflows = Object.fromEntries(workflowFiles.map((name) => [name, fs.readFileSync(path.join(workflowsDir, name), "utf8")]));
 const mainJs = read("main.js");
 const i18nJs = read("src", "i18n.js");
 const webI18nJs = read("website", "app", "i18n.js");
@@ -35,9 +37,12 @@ const FORBIDDEN_ARTIFACT_TOKENS = [
 ];
 
 test("retired Legacy Electron 22 build is not part of CI or npm scripts", () => {
-    assert.doesNotMatch(workflow, /legacy/i, "CI workflow must not build or upload the retired Legacy build");
-    assert.doesNotMatch(workflow, /dist\/win-legacy/);
-    assert.doesNotMatch(workflow, /electron-builder\.legacy\.yml/);
+    assert.ok(workflowFiles.length >= 5, "expected the split CI workflows to be present");
+    for (const [name, workflow] of Object.entries(workflows)) {
+        assert.doesNotMatch(workflow, /legacy/i, `workflow ${name} must not build or upload the retired Legacy build`);
+        assert.doesNotMatch(workflow, /dist\/win-legacy/, `workflow ${name} must not reference dist/win-legacy`);
+        assert.doesNotMatch(workflow, /electron-builder\.legacy\.yml/, `workflow ${name} must not reference the retired builder config`);
+    }
 
     assert.equal(pkg.scripts["dist:legacy"], undefined, "dist:legacy script must be removed");
     for (const [name, command] of Object.entries(pkg.scripts)) {
