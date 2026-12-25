@@ -26,10 +26,7 @@ const RULES = [
     { dest: "2 Password.exe", required: true, from: "2 Password Setup.exe" },
     { dest: "2-Password-Portable.exe", required: true, test: (n) => new RegExp(`^2-Password-Portable-${VERSION_RE}\\.exe$`).test(n) },
     { dest: "2-Password-Portable.zip", required: true, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-win-x64\\.zip$`).test(n) },
-    // Windows 7/8/8.1 (Legacy)
-    { dest: "2-Password-Legacy-Setup.exe", required: true, test: (n) => new RegExp(`^2-Password-Legacy-Setup-${VERSION_RE}\\.exe$`).test(n) },
-    { dest: "2-Password-Legacy-Portable.exe", required: true, test: (n) => new RegExp(`^2-Password-Legacy-Portable-${VERSION_RE}\\.exe$`).test(n) },
-    { dest: "2-Password-Legacy-Portable.zip", required: true, test: (n) => new RegExp(`^2-Password-Legacy-${VERSION_RE}-win-x64\\.zip$`).test(n) },
+    // Retired Electron 22 Legacy artifacts for Windows 7/8/8.1 are intentionally never collected.
     // Linux x64
     { dest: "2-Password-Linux-x86_64.AppImage", required: true, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-x86_64\\.AppImage$`).test(n) },
     { dest: "2-Password-Linux-amd64.deb", required: true, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-amd64\\.deb$`).test(n) },
@@ -246,7 +243,7 @@ async function main() {
     const downloadsDir = path.join(siteRoot, "downloads");
     fs.mkdirSync(downloadsDir, { recursive: true });
 
-    // Remove unknown legacy files so previous-version copies do not linger.
+    // Remove unknown files so previous-version or retired-artifact copies do not linger.
     const managedNames = new Set(RULES.map((rule) => rule.dest));
     const keepFiles = new Set(["SHA256SUMS.txt", "SHA256SUMS.txt.asc", "downloads.json", ".gitkeep"]);
     for (const entry of fs.readdirSync(downloadsDir, { withFileTypes: true })) {

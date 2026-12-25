@@ -14,24 +14,6 @@
       "sha256": "6D850BE1C21691A726B4664011C07ACA1EFB50F2D784E33150245F4D798E3A34"
     },
     {
-      "name": "2-Password-Legacy-Portable.exe",
-      "bytes": 64517753,
-      "size": "62 MB",
-      "sha256": "7DB93FB44A577631C79EA95D3C9EAB247C070FF973D910FD81FD516CBA1F38EB"
-    },
-    {
-      "name": "2-Password-Legacy-Portable.zip",
-      "bytes": 93494958,
-      "size": "89 MB",
-      "sha256": "21E9A4F099846FA14408C726012CB0E73AC3A5737AD7982853CC9F3D36C4E528"
-    },
-    {
-      "name": "2-Password-Legacy-Setup.exe",
-      "bytes": 70673694,
-      "size": "67 MB",
-      "sha256": "2F54E302B2FDE5994B37431B23A94DCF4A56B7F10B6F8B4B776B5137C040BB14"
-    },
-    {
       "name": "2-Password-Linux-aarch64.rpm",
       "bytes": 84525197,
       "size": "81 MB",

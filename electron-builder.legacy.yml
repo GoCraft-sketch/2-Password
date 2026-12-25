@@ -1,8 +1,11 @@
 # ============================================================
-#  Build for Windows 7 SP1 and Windows 8 / 8.1
-#  Uses Electron 22.3.27, the last release that supports these systems.
-#  Warning: Electron 22 is end-of-life (EOL) and no longer receives
-#  security updates. Use this build only when necessary.
+#  HISTORICAL REFERENCE ONLY - NOT USED FOR NEW RELEASES
+#  The Windows 7 SP1 / 8 / 8.1 Legacy build on Electron 22.3.27 is retired.
+#  It is no longer built in CI, exposed through npm scripts, collected by
+#  site assembly, or offered for download in new releases. Electron 22 is
+#  end-of-life and receives no security updates. Historical v1.2.0 release
+#  assets remain unchanged and unsupported.
+#  This file is kept only to document how the old build was configured.
 # ============================================================
 extends: ./electron-builder.yml
 

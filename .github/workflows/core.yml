@@ -1,0 +1,154 @@
+name: Core builds
+
+# Reusable workflow called by ci.yml (pull requests), build.yml (main) and
+# release.yml (tags). Every job here runs unconditionally so each caller only
+# displays jobs that actually execute and succeed.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "22"
+
+jobs:
+  # ============================================================
+  #  Tests + PWA sync check + dependency audit
+  # ============================================================
+  test:
+    name: Tests & static checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit & site tests
+        run: npm test
+
+      - name: Verify PWA files are in sync with src/
+        run: |
+          npm run sync:web
+          git diff --exit-code -- website/app
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+  # ============================================================
+  #  Windows 10/11 (x64)
+  # ============================================================
+  windows:
+    name: Windows x64
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      attestations: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Desktop smoke test (CDP)
+        run: npm run test:e2e
+
+      - name: Build Windows 10/11 (x64)
+        shell: pwsh
+        env:
+          # Optional Windows signing: when WIN_CSC_LINK / WIN_CSC_KEY_PASSWORD are set, electron-builder signs the files.
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --win --publish never --config.directories.output=dist/win-modern
+
+      - name: Build portable ZIP package
+        shell: pwsh
+        run: npm run zip:win
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: 2password-windows
+          if-no-files-found: error
+          path: |
+            dist/win-modern/*.exe
+            dist/win-modern/*.exe.blockmap
+            dist/win-modern/*.zip
+            dist/win-modern/latest.yml
+
+      - name: Attest Windows build provenance
+        if: ${{ github.event_name != 'pull_request' && success() }}
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: |
+            dist/win-modern/*.exe
+            dist/win-modern/*.zip
+
+  # ============================================================
+  #  Linux x64 (AppImage / DEB / RPM / pacman / tar.gz)
+  # ============================================================
+  linux:
+    name: Linux x64 packages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      attestations: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm libarchive-tools
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Linux x64 packages
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --linux --publish never --config.directories.output=dist/linux-x64
+
+      - name: Upload Linux x64 artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: 2password-linux-x64
+          if-no-files-found: error
+          path: |
+            dist/linux-x64/*.AppImage
+            dist/linux-x64/*.deb
+            dist/linux-x64/*.rpm
+            dist/linux-x64/*.pkg.tar.xz
+            dist/linux-x64/*.tar.gz
+            dist/linux-x64/latest-linux.yml
+
+      - name: Attest Linux x64 build provenance
+        if: ${{ github.event_name != 'pull_request' && success() }}
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: |
+            dist/linux-x64/*.AppImage
+            dist/linux-x64/*.deb
+            dist/linux-x64/*.rpm
+            dist/linux-x64/*.pkg.tar.xz
+            dist/linux-x64/*.tar.gz
