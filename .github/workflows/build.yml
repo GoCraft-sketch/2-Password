@@ -49,10 +49,10 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
   # ============================================================
-  #  Modern Windows 10/11 (x64) + Windows 7/8/8.1 (Legacy)
+  #  Windows 10/11 (x64)
   # ============================================================
   windows:
-    name: Windows x64 (modern + legacy)
+    name: Windows x64
     runs-on: windows-latest
     permissions:
       contents: read
@@ -72,7 +72,7 @@ jobs:
       - name: Desktop smoke test (CDP)
         run: npm run test:e2e
 
-      - name: Build modern Windows (10/11)
+      - name: Build Windows 10/11 (x64)
         shell: pwsh
         env:
           # Optional Windows signing: when WIN_CSC_LINK / WIN_CSC_KEY_PASSWORD are set, electron-builder signs the files.
@@ -81,15 +81,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: npx electron-builder --win --publish never --config.directories.output=dist/win-modern
 
-      - name: Build legacy Windows (7/8/8.1, Electron 22)
-        shell: pwsh
-        env:
-          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
-          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: npx electron-builder --config electron-builder.legacy.yml --win --publish never --config.directories.output=dist/win-legacy
-
-      - name: Build portable ZIP packages (Windows 10/11 + Legacy)
+      - name: Build portable ZIP package
         shell: pwsh
         run: npm run zip:win
 
@@ -103,10 +95,6 @@ jobs:
             dist/win-modern/*.exe.blockmap
             dist/win-modern/*.zip
             dist/win-modern/latest.yml
-            dist/win-legacy/*.exe
-            dist/win-legacy/*.exe.blockmap
-            dist/win-legacy/*.zip
-            dist/win-legacy/latest.yml
 
       - name: Attest Windows build provenance
         if: ${{ github.event_name != 'pull_request' && success() }}
@@ -115,8 +103,6 @@ jobs:
           subject-path: |
             dist/win-modern/*.exe
             dist/win-modern/*.zip
-            dist/win-legacy/*.exe
-            dist/win-legacy/*.zip
 
   # ============================================================
   #  Windows ARM64 (Windows 11 on ARM) — for public repositories

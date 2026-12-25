@@ -1,0 +1,113 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (...parts) => fs.readFileSync(path.join(root, ...parts), "utf8");
+const pkg = JSON.parse(read("package.json"));
+
+const workflow = read(".github", "workflows", "build.yml");
+const mainJs = read("main.js");
+const i18nJs = read("src", "i18n.js");
+const webI18nJs = read("website", "app", "i18n.js");
+const legacyConfig = read("electron-builder.legacy.yml");
+const assembleSite = read("scripts", "assemble-site.mjs");
+const portableZips = read("scripts", "make-portable-zips.mjs");
+const indexHtml = read("website", "index.html");
+const downloadHtml = read("website", "download.html");
+const downloads = JSON.parse(read("website", "downloads", "downloads.json"));
+const sums = read("website", "downloads", "SHA256SUMS.txt");
+const readme = read("README.md");
+const security = read("SECURITY.md");
+const websiteReadme = read("website", "README.md");
+const sourceMap = read("docs", "source-map.md");
+
+const FORBIDDEN_ARTIFACT_TOKENS = [
+    "2-Password-Legacy",
+    "win-legacy",
+    "cardLegacy",
+    "Legacy Setup",
+    "Legacy Portable",
+    "dist:legacy",
+    "electron-builder.legacy.yml --win"
+];
+
+test("retired Legacy Electron 22 build is not part of CI or npm scripts", () => {
+    assert.doesNotMatch(workflow, /legacy/i, "CI workflow must not build or upload the retired Legacy build");
+    assert.doesNotMatch(workflow, /dist\/win-legacy/);
+    assert.doesNotMatch(workflow, /electron-builder\.legacy\.yml/);
+
+    assert.equal(pkg.scripts["dist:legacy"], undefined, "dist:legacy script must be removed");
+    for (const [name, command] of Object.entries(pkg.scripts)) {
+        assert.doesNotMatch(command, /electron-builder\.legacy\.yml|win-legacy/, `script ${name} must not reference the retired Legacy build`);
+    }
+});
+
+test("Legacy electron-builder config is retained only as a marked historical reference", () => {
+    assert.match(legacyConfig, /HISTORICAL REFERENCE ONLY - NOT USED FOR NEW RELEASES/);
+    assert.match(legacyConfig, /Electron 22\.3\.27 is retired/);
+    assert.match(legacyConfig, /kept only to document how the old build was configured/);
+});
+
+test("portable ZIP and site assembly scripts never collect Legacy artifacts", () => {
+    assert.doesNotMatch(portableZips, /legacy/i, "portable ZIP script must only target the modern Windows build");
+    assert.doesNotMatch(portableZips, /2-Password-Legacy|win-legacy/);
+
+    for (const token of ["2-Password-Legacy", "win-legacy", "electron-builder.legacy.yml"]) {
+        assert.ok(!assembleSite.includes(token), `site assembly must not reference ${token}`);
+    }
+    assert.match(assembleSite, /Retired Electron 22 Legacy artifacts[\s\S]*intentionally never collected/);
+});
+
+test("desktop runtime and all 10 translations contain no Legacy Electron 22 branches or strings", () => {
+    assert.doesNotMatch(mainJs, /isLegacy|electronMajor|updateLegacy|aboutDetailLegacy|Electron 22/i);
+    assert.match(mainJs, /const updatesSupported = !isDev;/);
+
+    for (const key of ["aboutDetailLegacy", "updateLegacyTitle", "updateLegacyDetail"]) {
+        assert.ok(!i18nJs.includes(key), `src/i18n.js must not contain ${key}`);
+    }
+    assert.equal(i18nJs, webI18nJs, "website/app/i18n.js must stay in sync with src/i18n.js");
+    assert.doesNotMatch(i18nJs, /Legacy|Electron 22/i, "translation dictionaries must not describe the retired Legacy build");
+
+    const menuUpdates = [...i18nJs.matchAll(/^\s*menuUpdatesUnavailable:\s*"([^"]+)"/gm)].map((m) => m[1]);
+    assert.equal(menuUpdates.length, 10, "menuUpdatesUnavailable must be present in all 10 dictionaries");
+    for (const value of menuUpdates) {
+        assert.doesNotMatch(value, /legacy|electron 22/i);
+    }
+});
+
+test("landing/download pages, OS profiles, and checksum metadata contain no Legacy offer", () => {
+    for (const [name, html] of [["index.html", indexHtml], ["download.html", downloadHtml]]) {
+        for (const token of FORBIDDEN_ARTIFACT_TOKENS) {
+            assert.ok(!html.includes(token), `${name} must not contain ${token}`);
+        }
+        assert.doesNotMatch(html, /href="downloads\/2-Password-Legacy/);
+        assert.doesNotMatch(html, /data-rec-for="win-legacy"/);
+        assert.doesNotMatch(html, /Electron 22\.3\.27/);
+        assert.match(html, /no longer supported\. The former Legacy build used <bdi>Electron 22<\/bdi>, which is end-of-life/);
+        assert.match(html, /The Electron 22 Legacy build for Windows 7\/8\/8\.1 has been retired/);
+    }
+
+    assert.ok(Array.isArray(downloads.files) && downloads.files.length > 0);
+    for (const file of downloads.files) {
+        assert.ok(!/legacy/i.test(file.name), `downloads.json still lists ${file.name}`);
+    }
+    assert.doesNotMatch(sums, /legacy/i, "SHA256SUMS.txt must not list Legacy artifacts");
+});
+
+test("README, SECURITY, website README, and source map state the Legacy retirement", () => {
+    assert.match(readme, /Retired platform:/);
+    assert.match(readme, /Windows 7 \/ 8 \/ 8\.1 \(retired\)/);
+    assert.match(security, /It has been retired/);
+    assert.match(websiteReadme, /Windows 7\/8\/8\.1 is directed to the web app/);
+    assert.match(sourceMap, /Historical reference only: retired Windows 7\/8\/8\.1 Electron 22\.3\.27 build/);
+
+    for (const token of ["2-Password-Legacy", "win-legacy", "dist:legacy", "dist/win-legacy"]) {
+        assert.ok(!readme.includes(token), `README must not advertise ${token}`);
+        assert.ok(!websiteReadme.includes(token), `website/README.md must not advertise ${token}`);
+        assert.ok(!security.includes(token), `SECURITY.md must not advertise ${token}`);
+        assert.ok(!sourceMap.includes(token), `docs/source-map.md must not advertise ${token}`);
+    }
+});

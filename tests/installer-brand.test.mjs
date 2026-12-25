@@ -7,7 +7,6 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const assetsDir = path.join(root, "assets");
 const builderConfig = fs.readFileSync(path.join(root, "electron-builder.yml"), "utf8");
-const legacyConfig = fs.readFileSync(path.join(root, "electron-builder.legacy.yml"), "utf8");
 const brandScript = fs.readFileSync(path.join(root, "scripts", "make-installer-brand.ps1"), "utf8");
 
 function readBmp(filePath) {
@@ -82,9 +81,6 @@ test("electron-builder references dedicated installer branding resources", () =>
         );
         assert.ok(fs.existsSync(path.join(root, value)), `missing installer branding asset: ${value}`);
     }
-
-    // The Legacy build inherits the nsis section from the main config, so it uses the same branding automatically.
-    assert.match(legacyConfig, /^extends:\s*\.\/electron-builder\.yml\s*$/m);
 
     for (const name of ["installerIcon.ico", "uninstallerIcon.ico", "installerHeaderIcon.ico", "installerSidebar.bmp", "uninstallerSidebar.bmp", "installerHeader.bmp"]) {
         assert.ok(brandScript.includes(name), `scripts/make-installer-brand.ps1 must generate ${name}`);

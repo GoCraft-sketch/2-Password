@@ -4,6 +4,10 @@ All notable changes to the project are documented in this file. The project foll
 
 ## [Unreleased]
 
+### Security
+- Retired the Legacy Windows 7/8/8.1 build based on end-of-life Electron 22.3.27: removed it from the Windows CI build, artifact upload, and provenance attestation; dropped the `dist:legacy` script, the Legacy portable ZIP target, Legacy site-assembly rules, Legacy manifest and checksum rows, the landing/download page card, links, OS profile and FAQ claims, Legacy runtime update/about branches, and the three Legacy strings from all 10 language dictionaries (`menuUpdatesUnavailable` now describes packaged-build-only updates). `electron-builder.legacy.yml` is retained only as a clearly marked historical reference; historical `v1.2.0` release assets are unchanged.
+- Updated `README.md`, `SECURITY.md`, `docs/source-map.md`, and `website/README.md` to document that Windows 7/8/8.1 is retired and unsupported, and added `tests/legacy-retirement.test.mjs` to guard against Legacy artifacts, links, profiles, runtime branches, or translations returning.
+
 ### Documentation
 - Corrected the "How do I uninstall the app later?" FAQ on both landing pages (and the README uninstall step) to cover Windows 10/11, Windows 7/8/8.1, portable EXE/ZIP, Linux packages (DEB, RPM, openSUSE, pacman, Flatpak, AppImage, tar.gz), the web app (PWA), macOS, and removal of the local `settings.json` data folder.
 - Added [`SECURITY.md`](SECURITY.md) with supported versions, private vulnerability reporting through GitHub Security Advisories, scope, and a security model summary, and linked it from the README.
