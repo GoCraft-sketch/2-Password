@@ -7,10 +7,26 @@
     if (typeof module === "object" && module.exports) {
         module.exports = factory();
     } else {
-        root.PasswordCore = factory();
+        /** @type {any} */ (root).PasswordCore = factory();
     }
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
     "use strict";
+
+    /**
+     * @typedef {import("../types/shared/core").CryptoSource} CryptoSource
+     * @typedef {import("../types/shared/core").CharacterOptions} CharacterOptions
+     * @typedef {import("../types/shared/core").PasswordGeneratorOptions} PasswordGeneratorOptions
+     * @typedef {import("../types/shared/core").PassphraseGeneratorOptions} PassphraseGeneratorOptions
+     * @typedef {import("../types/shared/core").GenerateOptions} GenerateOptions
+     * @typedef {import("../types/shared/core").StrengthOptions} StrengthOptions
+     * @typedef {import("../types/shared/core").StrengthLevelKey} StrengthLevelKey
+     * @typedef {import("../types/shared/core").EnabledCharsetGroup} EnabledCharsetGroup
+     * @typedef {import("../types/shared/core").PasswordResult} PasswordResult
+     * @typedef {import("../types/shared/core").PassphraseResult} PassphraseResult
+     * @typedef {import("../types/shared/core").GenerationFailure} GenerationFailure
+     * @typedef {import("../types/shared/core").GenerationResult} GenerationResult
+     * @typedef {import("../types/shared/core").StrengthResult} StrengthResult
+     */
 
     var CHARS = Object.freeze({
         upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
@@ -199,18 +215,28 @@
         "zaq12wsx"
     ]);
 
+    /**
+     * @param {unknown} value
+     * @param {number} min
+     * @param {number} max
+     * @param {number} fallback
+     * @returns {number}
+     */
     function clampInt(value, min, max, fallback) {
-        var parsed = parseInt(value, 10);
+        var parsed = parseInt(/** @type {string} */ (value), 10);
         if (!isFinite(parsed)) parsed = fallback;
         return Math.max(min, Math.min(max, parsed));
     }
 
     /* ---------- Unbiased secure random selection ---------- */
     class SecureRandom {
+        /** @param {CryptoSource | null | undefined} [cryptoImpl] */
         constructor(cryptoImpl) {
+            /** @type {CryptoSource | null} */
             this.cryptoImpl = cryptoImpl || null;
         }
 
+        /** @returns {CryptoSource | null} */
         #resolveCrypto() {
             if (this.cryptoImpl) return this.cryptoImpl;
             if (typeof globalThis !== "undefined" && globalThis.crypto) return globalThis.crypto;
@@ -220,6 +246,9 @@
         /**
          * Returns an unbiased integer in [0, max). Rejects values beyond the
          * largest multiple of max within 2^32 so every value is equally likely.
+         *
+         * @param {number} max
+         * @returns {number}
          */
         nextIndex(max) {
             if (typeof max !== "number" || !Number.isInteger(max) || max < 0 || max > MAX_RANDOM) {
@@ -244,7 +273,13 @@
             return value % max;
         }
 
-        /** In-place Fisher-Yates shuffle using the unbiased random source. */
+        /**
+         * In-place Fisher-Yates shuffle using the unbiased random source.
+         *
+         * @template T
+         * @param {T[]} list
+         * @returns {T[]}
+         */
         shuffle(list) {
             for (var i = list.length - 1; i > 0; i--) {
                 var j = this.nextIndex(i + 1);
@@ -256,16 +291,31 @@
         }
     }
 
+    /**
+     * @param {number} max
+     * @param {CryptoSource | null} [cryptoImpl]
+     * @returns {number}
+     */
     function secureRandomIndex(max, cryptoImpl) {
         return new SecureRandom(cryptoImpl).nextIndex(max);
     }
 
+    /**
+     * @template T
+     * @param {T[]} list
+     * @param {CryptoSource | null} [cryptoImpl]
+     * @returns {T[]}
+     */
     function shuffle(list, cryptoImpl) {
         return new SecureRandom(cryptoImpl).shuffle(list);
     }
 
     /* ---------- Character set policy ---------- */
     class CharsetPolicy {
+        /**
+         * @param {string} chars
+         * @returns {string}
+         */
         static filterSimilar(chars) {
             var result = "";
             for (var i = 0; i < chars.length; i++) {
@@ -274,10 +324,16 @@
             return result;
         }
 
+        /**
+         * @param {CharacterOptions | null | undefined} [options]
+         * @returns {EnabledCharsetGroup[]}
+         */
         static enabledGroups(options) {
             var opts = options || {};
+            /** @type {EnabledCharsetGroup[]} */
             var groups = [];
             var exclude = Boolean(opts.excludeSimilar);
+            /** @type {Array<keyof typeof CHARS>} */
             var names = ["upper", "lower", "numbers", "symbols"];
 
             for (var i = 0; i < names.length; i++) {
@@ -290,6 +346,10 @@
             return groups;
         }
 
+        /**
+         * @param {CharacterOptions | null | undefined} [options]
+         * @returns {string}
+         */
         static buildPool(options) {
             var groups = CharsetPolicy.enabledGroups(options);
             var pool = "";
@@ -298,24 +358,46 @@
         }
     }
 
+    /**
+     * @param {CharacterOptions | null | undefined} [options]
+     * @returns {EnabledCharsetGroup[]}
+     */
     function getEnabledGroups(options) {
         return CharsetPolicy.enabledGroups(options);
     }
 
+    /**
+     * @param {CharacterOptions | null | undefined} [options]
+     * @returns {string}
+     */
     function buildPool(options) {
         return CharsetPolicy.buildPool(options);
     }
 
     /* ---------- Entropy ---------- */
     class EntropyCalculator {
+        /**
+         * @param {number} length
+         * @param {number} poolSize
+         * @returns {number}
+         */
         static forPassword(length, poolSize) {
             return Math.round(length * Math.log2(poolSize));
         }
 
+        /**
+         * @param {number} wordCount
+         * @param {number} wordlistSize
+         * @returns {number}
+         */
         static forPassphrase(wordCount, wordlistSize) {
             return Math.round(wordCount * Math.log2(wordlistSize));
         }
 
+        /**
+         * @param {string} pwd
+         * @returns {number}
+         */
         static estimatePoolSize(pwd) {
             var pool = 0;
             if (/[a-z]/.test(pwd)) pool += 26;
@@ -330,10 +412,15 @@
 
     /* ---------- Password generation ---------- */
     class PasswordGenerator {
+        /** @param {CryptoSource | null} [cryptoImpl] */
         constructor(cryptoImpl) {
             this.random = new SecureRandom(cryptoImpl);
         }
 
+        /**
+         * @param {PasswordGeneratorOptions | null | undefined} [options]
+         * @returns {PasswordResult | GenerationFailure}
+         */
         generate(options) {
             var opts = options || {};
             var length = clampInt(opts.length, LIMITS.minLength, LIMITS.maxLength, LIMITS.defaultLength);
@@ -344,6 +431,7 @@
             }
 
             var pool = CharsetPolicy.buildPool(opts);
+            /** @type {string[]} */
             var chars = [];
 
             // Ensure at least one character from every enabled set (as far as the length allows).
@@ -370,26 +458,41 @@
         }
     }
 
+    /**
+     * @param {PasswordGeneratorOptions | null | undefined} [options]
+     * @param {CryptoSource | null} [cryptoImpl]
+     * @returns {PasswordResult | GenerationFailure}
+     */
     function generatePassword(options, cryptoImpl) {
         return new PasswordGenerator(cryptoImpl).generate(options);
     }
 
     /* ---------- Passphrase generation (Diceware) ---------- */
     class PassphraseGenerator {
+        /** @param {CryptoSource | null} [cryptoImpl] */
         constructor(cryptoImpl) {
             this.random = new SecureRandom(cryptoImpl);
         }
 
+        /**
+         * @param {PassphraseGeneratorOptions | null | undefined} [options]
+         * @returns {readonly string[] | null}
+         */
         static resolveWordlist(options) {
             if (options && Array.isArray(options.wordlist) && options.wordlist.length > 0) {
                 return options.wordlist;
             }
-            if (typeof globalThis !== "undefined" && Array.isArray(globalThis.TWO_PASSWORD_WORDS)) {
-                return globalThis.TWO_PASSWORD_WORDS;
+            var globalWords = /** @type {any} */ (globalThis).TWO_PASSWORD_WORDS;
+            if (Array.isArray(globalWords)) {
+                return /** @type {readonly string[]} */ (globalWords);
             }
             return null;
         }
 
+        /**
+         * @param {PassphraseGeneratorOptions | null | undefined} [options]
+         * @returns {PassphraseResult | GenerationFailure}
+         */
         generate(options) {
             var opts = options || {};
             var wordCount = clampInt(opts.wordCount, LIMITS.minWords, LIMITS.maxWords, LIMITS.defaultWords);
@@ -400,6 +503,7 @@
             }
 
             var separator = typeof opts.separator === "string" && opts.separator.length > 0 ? opts.separator : "-";
+            /** @type {string[]} */
             var words = [];
             for (var i = 0; i < wordCount; i++) {
                 words.push(list[this.random.nextIndex(list.length)]);
@@ -414,14 +518,28 @@
         }
     }
 
+    /**
+     * @param {PassphraseGeneratorOptions | null | undefined} [options]
+     * @returns {readonly string[] | null}
+     */
     function getWordlist(options) {
         return PassphraseGenerator.resolveWordlist(options);
     }
 
+    /**
+     * @param {PassphraseGeneratorOptions | null | undefined} [options]
+     * @param {CryptoSource | null} [cryptoImpl]
+     * @returns {PassphraseResult | GenerationFailure}
+     */
     function generatePassphrase(options, cryptoImpl) {
         return new PassphraseGenerator(cryptoImpl).generate(options);
     }
 
+    /**
+     * @param {GenerateOptions | null | undefined} [options]
+     * @param {CryptoSource | null} [cryptoImpl]
+     * @returns {GenerationResult}
+     */
     function generate(options, cryptoImpl) {
         var opts = options || {};
         return opts.mode === "passphrase" ? generatePassphrase(opts, cryptoImpl) : generatePassword(opts, cryptoImpl);
@@ -429,6 +547,10 @@
 
     /* ---------- Strength evaluation ---------- */
     class StrengthEstimator {
+        /**
+         * @param {string} pwd
+         * @returns {boolean}
+         */
         static hasSequenceRun(pwd) {
             var lower = pwd.toLowerCase();
             for (var s = 0; s < SEQUENCES.length; s++) {
@@ -442,6 +564,11 @@
             return false;
         }
 
+        /**
+         * @param {unknown} pwd
+         * @param {StrengthOptions | null | undefined} [options]
+         * @returns {StrengthResult | null}
+         */
         evaluate(pwd, options) {
             if (typeof pwd !== "string" || pwd.length === 0) return null;
 
@@ -496,7 +623,9 @@
 
             score = Math.max(0, Math.min(100, Math.round(score)));
 
+            /** @type {number} */
             var level;
+            /** @type {StrengthLevelKey} */
             var levelKey;
             if (score < 30) {
                 level = 0;
@@ -515,8 +644,9 @@
                 levelKey = "veryStrong";
             }
 
+            /** @type {number} */
             var bits;
-            if (Number.isFinite(opts.bits)) {
+            if (typeof opts.bits === "number" && Number.isFinite(opts.bits)) {
                 bits = Math.max(0, Math.round(opts.bits));
             } else {
                 bits = Math.round(len * Math.log2(EntropyCalculator.estimatePoolSize(pwd)));
@@ -532,10 +662,19 @@
         }
     }
 
+    /**
+     * @param {string} pwd
+     * @returns {number}
+     */
     function estimatePoolSize(pwd) {
         return EntropyCalculator.estimatePoolSize(pwd);
     }
 
+    /**
+     * @param {unknown} pwd
+     * @param {StrengthOptions | null | undefined} [options]
+     * @returns {StrengthResult | null}
+     */
     function evaluateStrength(pwd, options) {
         return new StrengthEstimator().evaluate(pwd, options);
     }
