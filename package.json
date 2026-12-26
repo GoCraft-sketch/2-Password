@@ -13,11 +13,18 @@
   "author": "Abdo",
   "license": "MIT",
   "private": true,
+  "packageManager": "npm@11.21.3",
+  "engines": {
+    "node": ">=24.0.0",
+    "npm": ">=11.0.0"
+  },
   "scripts": {
     "start": "electron .",
     "dev": "electron . --dev",
-    "test": "node --test tests/core.test.mjs tests/legacy-retirement.test.mjs tests/workflow-layout.test.mjs tests/i18n.test.mjs tests/installer-brand.test.mjs tests/settings-store.test.mjs tests/site.test.mjs",
+    "test": "node --test tests/core.test.mjs tests/core-fuzz.test.mjs tests/hardening.test.mjs tests/legacy-retirement.test.mjs tests/workflow-layout.test.mjs tests/workflow-security.test.mjs tests/i18n.test.mjs tests/installer-brand.test.mjs tests/settings-store.test.mjs tests/site.test.mjs",
     "test:e2e": "node tests/desktop.e2e.mjs",
+    "lint": "eslint .",
+    "sbom": "node scripts/make-sbom.mjs",
     "sync:web": "node scripts/sync-web.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "make:download": "node scripts/make-download-page.mjs",
@@ -39,8 +46,12 @@
     "dist:all": "electron-builder --mac --win --linux --publish never"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "electron": "45.8.2",
-    "electron-builder": "26.18.0"
+    "electron-builder": "26.18.0",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "js-yaml": "4.3.3"
   },
   "dependencies": {
     "electron-updater": "6.8.11"

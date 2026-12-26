@@ -20,7 +20,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { generateManifests, PACKAGE_IDENTIFIER, DEFAULT_INSTALLER } from "./winget-manifests.mjs";
+import { generateManifests, DEFAULT_INSTALLER } from "./winget-manifests.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));

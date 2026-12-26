@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  NODE_VERSION: "22"
+  NODE_VERSION: "26"
 
 jobs:
   # ============================================================
@@ -21,7 +21,9 @@ jobs:
     name: Tests & static checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -31,7 +33,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Unit & site tests
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit, security & site tests
         run: npm test
 
       - name: Verify PWA files are in sync with src/
@@ -39,8 +44,18 @@ jobs:
           npm run sync:web
           git diff --exit-code -- website/app
 
-      - name: Audit production dependencies
-        run: npm audit --omit=dev --audit-level=high
+      - name: Audit all dependencies
+        run: npm audit --audit-level=high
+
+      - name: Generate CycloneDX SBOM
+        run: npm run sbom
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-cyclonedx
+          if-no-files-found: error
+          path: sbom.cdx.json
 
   # ============================================================
   #  Windows 10/11 (x64)
@@ -53,7 +68,9 @@ jobs:
       attestations: write
       id-token: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -80,7 +97,7 @@ jobs:
         run: npm run zip:win
 
       - name: Upload Windows artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: 2password-windows
           if-no-files-found: error
@@ -92,7 +109,7 @@ jobs:
 
       - name: Attest Windows build provenance
         if: ${{ github.event_name != 'pull_request' && success() }}
-        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             dist/win-modern/*.exe
@@ -109,7 +126,9 @@ jobs:
       attestations: write
       id-token: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -130,7 +149,7 @@ jobs:
         run: npx electron-builder --linux --publish never --config.directories.output=dist/linux-x64
 
       - name: Upload Linux x64 artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: 2password-linux-x64
           if-no-files-found: error
@@ -144,7 +163,7 @@ jobs:
 
       - name: Attest Linux x64 build provenance
         if: ${{ github.event_name != 'pull_request' && success() }}
-        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             dist/linux-x64/*.AppImage

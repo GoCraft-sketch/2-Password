@@ -4,6 +4,23 @@ copyright: "Copyright © 2026 Abdo"
 compression: maximum
 asar: true
 
+# Electron fuses are flipped into the packaged runtime at build time.
+# - runAsNode / NODE_OPTIONS / --inspect are disabled so the bundled binary
+#   cannot be abused as a general-purpose Node.js runtime.
+# - onlyLoadAppFromAsar + enableEmbeddedAsarIntegrityValidation ensure the
+#   packaged app loads only the integrity-checked app.asar archive.
+# grantFileProtocolExtraPrivileges is intentionally left enabled because the
+# renderer is still loaded from file://; migrating to a custom app:// protocol
+# is tracked as a separate follow-up before that fuse can be disabled.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  loadBrowserProcessSpecificV8Snapshot: false
+
 # Trim Chromium locale packs to the supported languages to reduce size
 # (Chromium has no separate Tunisian Arabic or Esperanto packs; Arabic covers Tunisian Arabic).
 electronLanguages:

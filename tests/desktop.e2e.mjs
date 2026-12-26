@@ -198,12 +198,26 @@ async function main() {
             out.primary = $('output').textContent;
             out.entropy = $('entropyBadge').textContent;
 
-            // Hide and reveal
+            // Larger batch, then reduce it again: visible rows must never exceed the selected size
+            $('batchSelect').value = '20';
+            $('batchSelect').dispatchEvent(new Event('change', { bubbles: true }));
+            $('generateBtn').click();
+            out.rows20 = [...document.querySelectorAll('#batchList .batch-value')].map((el) => el.textContent);
+            $('batchSelect').value = '5';
+            $('batchSelect').dispatchEvent(new Event('change', { bubbles: true }));
+            out.trimmedRows = [...document.querySelectorAll('#batchList .batch-value')].map((el) => el.textContent);
+            out.primaryAfterTrim = $('output').textContent;
+
+            // Hide and reveal (the strength input mirrors the generated password and must mask too)
+            out.checkTypeBeforeHide = $('checkInput').type;
             $('revealBtn').click();
             out.masked = $('output').textContent;
             out.maskedBatch = document.querySelector('#batchList .batch-value').textContent;
+            out.maskedCheckType = $('checkInput').type;
+            out.maskedCheckValue = $('checkInput').value;
             $('revealBtn').click();
             out.unmasked = $('output').textContent;
+            out.unmaskedCheckType = $('checkInput').type;
 
             // Strength evaluation
             $('checkInput').value = 'password';
@@ -267,7 +281,10 @@ async function main() {
         check("exclude similar removes similar characters", r.rows.every((p) => !/[lI1O0o5S8B2Z6G]/.test(p)), "checked generated batch rows");
         check("batch results match primary output", r.rows[0] === r.primary);
         check("masking hides primary and batch", r.masked === "••••••••••••" && r.maskedBatch === "••••••••••••", `masked=${r.masked === "••••••••••••"}/${r.maskedBatch === "••••••••••••"}`);
-        check("unmasking restores output", r.unmasked === r.primary);
+        check("batch generation returns 20 results", Array.isArray(r.rows20) && r.rows20.length === 20, `count=${Array.isArray(r.rows20) ? r.rows20.length : typeof r.rows20}`);
+        check("reducing the batch size trims visible results", Array.isArray(r.trimmedRows) && r.trimmedRows.length === 5 && r.trimmedRows[0] === r.primaryAfterTrim && JSON.stringify(r.trimmedRows) === JSON.stringify(r.rows20.slice(0, 5)), `count=${Array.isArray(r.trimmedRows) ? r.trimmedRows.length : typeof r.trimmedRows}`);
+        check("masking also masks the strength input", r.checkTypeBeforeHide === "text" && r.maskedCheckType === "password" && r.maskedCheckValue === r.primaryAfterTrim, `${r.checkTypeBeforeHide}/${r.maskedCheckType}`);
+        check("unmasking restores output and strength input type", r.unmasked === r.primaryAfterTrim && r.unmaskedCheckType === "text", `${r.unmasked === r.primaryAfterTrim}/${r.unmaskedCheckType}`);
         check("weak password is rated very weak", r.weakScore === "0" && r.weakLevel === "veryWeak", `${r.weakScore}/${r.weakLevel}`);
         check("settings panel opens", r.settingsOpen === true);
         check("history tracks generated passwords", r.historyCount === 1, String(r.historyCount));

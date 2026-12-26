@@ -19,7 +19,7 @@ inside it, regardless of where you cloned or extracted the project on your machi
 | --- | --- |
 | `main.js` | Main entry point for the application. Creates the fixed Electron window (760×600), prevents maximizing and resizing, manages the language menu and title, and registers IPC channels with the interface (generate, copy, settings, clear clipboard). |
 | `preload.js` | The secure bridge between the interface and the background process via `contextBridge`, exposing only the allowed functions (`onGenerate`, `onCopy`, `loadSettings`, `saveSettings`, `copyText` …). |
-| `settings-store.js` | Reads and writes the settings file (`settings.json`) inside `userData`, sanitizing invalid values (e.g., unknown language → `ar`). |
+| `settings-store.js` | `SettingsStore` class (plus the compatible `createSettingsStore` factory): reads and atomically writes `settings.json` inside `userData`, sanitizes invalid values (e.g., unknown language -> `ar`), caps the file at 64 KB, drops unknown/prototype-pollution keys, returns defensive copies, and uses owner-only temp-file permissions on POSIX. |
 
 ### Interface (Renderer)
 
@@ -28,7 +28,7 @@ inside it, regardless of where you cloned or extracted the project on your machi
 | `src/index.html` | The structure of the interface: the password field, options, strength bar, language menu with globe button, settings, and footer. |
 | `src/styles.css` | All styles: dark/light/auto theme, RTL/LTR, language menu, flags, font-size responsiveness, and interface animations. |
 | `src/renderer.js` | Interface logic: events, batch generation, copying, clipboard clear countdown, opening/closing the language menu, keyboard shortcuts, and saving settings. |
-| `src/core.js` | The generation core: secure random passwords (CSPRNG), Diceware passphrases, entropy calculation, strength evaluation, and exclusion of similar characters. |
+| `src/core.js` | The generation core as OOP classes (`SecureRandom`, `CharsetPolicy`, `EntropyCalculator`, `PasswordGenerator`, `PassphraseGenerator`, `StrengthEstimator`) with a compatible functional facade: CSPRNG passwords, Diceware passphrases, entropy calculation, strength evaluation, and similar-character exclusion. `secureRandomIndex` rejects non-integer, negative, and `> 2^32` bounds. |
 | `src/i18n.js` | Complete dictionaries for the ten languages (ar, en, zh, de, tr, fr, ar-TN, es, hi, eo), the `normalize` and `isRtl` functions, and text and title translation. |
 | `src/wordlist.js` | The complete EFF Diceware list (7776 words) used in passphrases. |
 | `src/flags/*.svg` | Flags for the ten languages shown in the globe menu. |
@@ -39,6 +39,7 @@ inside it, regardless of where you cloned or extracted the project on your machi
 | --- | --- |
 | `scripts/make-icon.ps1` | Generates `assets/icon.ico` (16–128 DIB frames + 256 PNG) and `icon-256/512/1024.png` from the lock logo. |
 | `scripts/make-installer-brand.ps1` | Generates the installer/uninstaller icons and NSIS images: `installerIcon.ico`, `uninstallerIcon.ico`, `installerHeaderIcon.ico`, `installerHeader.bmp`, `installerSidebar.bmp`, `uninstallerSidebar.bmp`. |
+| `scripts/make-sbom.mjs` | `CycloneDxSbomBuilder` class: runs npm's built-in `npm sbom --sbom-format=cyclonedx` through the current Node binary (no shell) and writes a validated CycloneDX JSON SBOM. |
 | `scripts/sync-web.mjs` | Copies the application files from `src/` to `website/app/` and generates the PWA web version (`index.html`, `manifest`, `sw.js`, `web.js`). |
 | `scripts/make-download-page.mjs` | Generates `website/download.html` from `website/index.html`, changing the download link to `2 Password.exe`. |
 | `scripts/checksums.mjs` | Computes the SHA-256 and sizes of the files in `website/downloads` and writes `SHA256SUMS.txt` and `downloads.json`. |
@@ -54,8 +55,11 @@ inside it, regardless of where you cloned or extracted the project on your machi
 | File | Covers |
 | --- | --- |
 | `tests/core.test.mjs` | Generation, entropy, strength evaluation, Diceware passphrases. |
+| `tests/core-fuzz.test.mjs` | OOP core classes and facade compatibility, `secureRandomIndex` validation, deterministic property/fuzz tests for shuffle, passwords, passphrases, strength evaluation, and pool estimation. |
+| `tests/hardening.test.mjs` | Electron fuses, hardened `webPreferences`, navigation/popup/webview/DevTools blocking, permissions and local-only requests, IPC sender checks, frozen preload API, CSP/maxlength in desktop and web HTML, packaged-build `--dev` and remote-debugging handling. |
+| `tests/workflow-security.test.mjs` | Action SHA pinning + version comments, read-only top-level permissions, concurrency/safe triggers, `persist-credentials: false`, Dependabot config, Dependency Review workflow, toolchain metadata and CI steps. |
 | `tests/i18n.test.mjs` | The ten languages, native names, RTL/LTR, translation, symbol normalization. |
-| `tests/settings-store.test.mjs` | Reading/writing/sanitizing settings. |
+| `tests/settings-store.test.mjs` | `SettingsStore` class/factory API, sanitization and limits, hostile types, prototype-pollution resistance, defensive copies, 64 KB cap, atomic writes, reading/writing/resetting settings, POSIX permissions. |
 | `tests/installer-brand.test.mjs` | Installer icons, ICO frames (DIB + PNG), NSIS images, generation scripts. |
 | `tests/legacy-retirement.test.mjs` | Confirms the retired Electron 22 Legacy build is absent from CI, build scripts, portable ZIPs, site assembly, runtime code, translations, landing pages, download metadata, and support docs. |
 | `tests/workflow-layout.test.mjs` | Confirms the split workflows only contain jobs that run for their trigger (PR CI calls the reusable core workflow, `main` publishes Pages, `v*` tags create releases, macOS is manual) and have no job-level `if` conditions that would show gray skipped checks. |
@@ -66,9 +70,11 @@ inside it, regardless of where you cloned or extracted the project on your machi
 
 | File | Function |
 | --- | --- |
-| `package.json` | Application name, version 1.2.0, commands (`start`, `test`, `dist:*`), and dependencies. |
+| `package.json` | Application name, version 1.2.0, Node/npm engines, `packageManager`, commands (`start`, `lint`, `test`, `sbom`, `dist:*`), and dependencies. |
 | `package-lock.json` | Exact pinning of dependency versions. |
-| `electron-builder.yml` | Modern build configuration: Windows x64, NSIS, Portable, Linux, icons, installer branding, and publishing. |
+| `.nvmrc` | Pins Node.js 26 for local development. |
+| `eslint.config.mjs` | ESLint flat config covering the Electron main/preload files, shared/browser scripts, website scripts, and Node scripts/tests. |
+| `electron-builder.yml` | Modern build configuration: Windows x64, NSIS, Portable, Linux, icons, installer branding, publishing, and `electronFuses` hardening. |
 | `electron-builder.legacy.yml` | Historical reference only: retired Windows 7/8/8.1 Electron 22.3.27 build (not used for new releases). |
 | `electron-builder.arm64.yml` | Windows ARM64 build. |
 | `electron-builder.linux-arm64.yml` | Linux ARM64 build. |
@@ -79,7 +85,9 @@ inside it, regardless of where you cloned or extracted the project on your machi
 | `.github/workflows/release.yml` | `v*` tag pushes: core checks + Windows ARM64 + Linux ARM64 + Flatpak + checksums + GitHub Release. |
 | `.github/workflows/macos.yml` | Manual `workflow_dispatch` macOS DMG/ZIP build with optional signing/notarization and attestation. |
 | `.github/workflows/codeql.yml` | CodeQL analysis for GitHub Actions and JavaScript/TypeScript. |
-| `.gitignore` | Excludes `node_modules`, build outputs, and temporary files. |
+| `.github/workflows/dependency-review.yml` | Pull-request-only Dependency Review at high severity with read-only permissions. |
+| `.github/dependabot.yml` | Weekly grouped npm (minor/patch) and GitHub Actions update PRs. |
+| `.gitignore` | Excludes `node_modules`, build outputs, generated `sbom.cdx.json`, and temporary files. |
 
 ## 🌐 Official website
 
@@ -112,14 +120,16 @@ inside it, regardless of where you cloned or extracted the project on your machi
 
 ## ▶️ Running the project from source
 
-Requires Node.js 22 or newer (the project was tested on Node 26) and npm.
+Requires Node.js 24 or newer and npm 11 or newer; CI and `.nvmrc` use Node.js 26 and `packageManager` pins npm 11.21.3.
 
 ```bash
 cd 2-Password   # the repository root that contains package.json
 npm ci
 npm start          # run the application
-npm test           # unit tests
+npm run lint       # ESLint
+npm test           # unit, security, fuzz, and site tests
 npm run test:e2e   # comprehensive Electron test
+npm run sbom       # generate sbom.cdx.json (CycloneDX)
 ```
 
 ### Building installers

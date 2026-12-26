@@ -3,6 +3,7 @@ dist/
 dist-linux/
 _site/
 artifacts/
+sbom.cdx.json
 npm-debug.log*
 *.log
 .DS_Store
