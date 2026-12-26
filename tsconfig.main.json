@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2024"],
+    "types": ["node"],
+    "typeRoots": ["./node_modules/@types"]
+  },
+  "include": [
+    "main.js",
+    "preload.js",
+    "settings-store.js",
+    "src/i18n.js",
+    "src/clipboard-policy.js",
+    "types/shared/**/*.d.ts",
+    "types/main/**/*.d.ts"
+  ],
+  "exclude": ["node_modules", "dist", "dist-linux", "_site", "website", "release", "artifacts"]
+}

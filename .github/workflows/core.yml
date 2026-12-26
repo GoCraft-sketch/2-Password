@@ -39,6 +39,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Type-check Electron main and renderer
+        run: npm run typecheck
+
       - name: Lint GitHub Actions workflows
         env:
           ACTIONLINT_VERSION: "1.7.12"

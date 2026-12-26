@@ -8,10 +8,16 @@
     if (typeof module === "object" && module.exports) {
         module.exports = factory();
     } else {
-        root.ClipboardPolicy = factory();
+        /** @type {any} */ (root).ClipboardPolicy = factory();
     }
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
     "use strict";
+
+    /**
+     * @typedef {"cleared" | "changed" | "unverified" | "unsupported" | "invalid" | "clear-failed"} ClipboardClearStatus
+     * @typedef {{ status: ClipboardClearStatus }} ClipboardClearResult
+     * @typedef {{ readText?: () => unknown, clear?: () => unknown, writeText?: (text: string) => unknown } | null | undefined} ClipboardAdapter
+     */
 
     var STATUS = Object.freeze({
         CLEARED: "cleared",
@@ -22,16 +28,29 @@
         CLEAR_FAILED: "clear-failed"
     });
 
+    /**
+     * @param {unknown} value
+     * @returns {boolean}
+     */
     function isNonEmptyString(value) {
         return typeof value === "string" && value.length > 0;
     }
 
+    /**
+     * @param {unknown} expectedText
+     * @param {unknown} currentText
+     * @returns {boolean}
+     */
     function shouldClearClipboard(expectedText, currentText) {
         return isNonEmptyString(expectedText) && currentText === expectedText;
     }
 
+    /**
+     * @param {unknown} value
+     * @returns {Promise<unknown>}
+     */
     async function settle(value) {
-        return value && typeof value.then === "function" ? await value : value;
+        return value && typeof (/** @type {any} */ (value).then) === "function" ? await value : value;
     }
 
     /**
@@ -42,9 +61,9 @@
      * Supports asynchronous APIs (Electron, modern browsers) and synchronous
      * clipboard adapters through the same shape.
      *
-     * @param {{ readText?: Function, clear?: Function, writeText?: Function } | null | undefined} clipboard
+     * @param {ClipboardAdapter} clipboard
      * @param {string} expectedText
-     * @returns {Promise<{ status: string }>}
+     * @returns {Promise<ClipboardClearResult>}
      */
     async function clearIfUnchanged(clipboard, expectedText) {
         if (!isNonEmptyString(expectedText)) {

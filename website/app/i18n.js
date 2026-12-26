@@ -6,11 +6,20 @@
     if (typeof module === "object" && module.exports) {
         module.exports = factory();
     } else {
-        root.PasswordI18N = factory();
+        /** @type {any} */ (root).PasswordI18N = factory();
     }
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
     "use strict";
 
+    /**
+     * @typedef {import("../types/shared/settings").LanguageCode} LanguageCode
+     * @typedef {{ code: LanguageCode, label: string, flag: string, rtl: boolean }} LanguageEntry
+     * @typedef {Record<string, string>} StringDictionary
+     * @typedef {{ textContent: string | null, getAttribute(name: string): string | null, setAttribute(name: string, value: string): void }} I18nElement
+     * @typedef {{ documentElement: { lang: string, dir: string }, querySelectorAll(selector: string): ArrayLike<I18nElement> }} I18nDocument
+     */
+
+    /** @type {LanguageEntry[]} */
     var LANGUAGES = [
         { code: "ar", label: "عربي", flag: "flags/eg.svg", rtl: true },
         { code: "en", label: "English", flag: "flags/us.svg", rtl: false },
@@ -24,6 +33,7 @@
         { code: "eo", label: "Esperanto", flag: "flags/eo.svg", rtl: false }
     ];
 
+    /** @type {Record<LanguageCode, StringDictionary>} */
     var STRINGS = {
         ar: {
             pageTitle: "2 Password — مولّد ومقيّم كلمات المرور",
@@ -1358,14 +1368,22 @@
         /* MORE_LANGUAGES */
     };
 
+    /**
+     * @param {string} [lang]
+     * @returns {LanguageCode}
+     */
     function normalize(lang) {
         if (lang === "tn" || lang === "aeb") return "ar-TN";
         for (var i = 0; i < LANGUAGES.length; i++) {
-            if (LANGUAGES[i].code === lang) return lang;
+            if (LANGUAGES[i].code === lang) return /** @type {LanguageCode} */ (lang);
         }
         return "ar";
     }
 
+    /**
+     * @param {string} lang
+     * @returns {LanguageEntry}
+     */
     function getLanguage(lang) {
         var code = normalize(lang);
         for (var i = 0; i < LANGUAGES.length; i++) {
@@ -1374,13 +1392,24 @@
         return LANGUAGES[0];
     }
 
+    /**
+     * @param {string} lang
+     * @returns {boolean}
+     */
     function isRtl(lang) {
         return Boolean(getLanguage(lang).rtl);
     }
 
+    /**
+     * @param {string} lang
+     * @param {string} key
+     * @param {Record<string, string | number>} [vars]
+     * @returns {string}
+     */
     function t(lang, key, vars) {
         var code = normalize(lang);
         var dict = STRINGS[code] || STRINGS.en;
+        /** @type {string} */
         var value;
         if (Object.prototype.hasOwnProperty.call(dict, key)) {
             value = dict[key];
@@ -1397,8 +1426,14 @@
         return value;
     }
 
+    /**
+     * @param {string} lang
+     * @param {I18nDocument} [doc]
+     * @returns {string}
+     */
     function apply(lang, doc) {
-        var documentRef = doc || (typeof document !== "undefined" ? document : null);
+        /** @type {I18nDocument | null} */
+        var documentRef = doc || (typeof document !== "undefined" ? /** @type {I18nDocument} */ (document) : null);
         var lng = normalize(lang);
         if (!documentRef) return lng;
 
@@ -1408,22 +1443,22 @@
 
         var textNodes = documentRef.querySelectorAll("[data-i18n]");
         for (var i = 0; i < textNodes.length; i++) {
-            textNodes[i].textContent = t(lng, textNodes[i].getAttribute("data-i18n"));
+            textNodes[i].textContent = t(lng, /** @type {string} */ (textNodes[i].getAttribute("data-i18n")));
         }
 
         var placeholderNodes = documentRef.querySelectorAll("[data-i18n-placeholder]");
         for (var p = 0; p < placeholderNodes.length; p++) {
-            placeholderNodes[p].setAttribute("placeholder", t(lng, placeholderNodes[p].getAttribute("data-i18n-placeholder")));
+            placeholderNodes[p].setAttribute("placeholder", t(lng, /** @type {string} */ (placeholderNodes[p].getAttribute("data-i18n-placeholder"))));
         }
 
         var ariaNodes = documentRef.querySelectorAll("[data-i18n-aria-label]");
         for (var a = 0; a < ariaNodes.length; a++) {
-            ariaNodes[a].setAttribute("aria-label", t(lng, ariaNodes[a].getAttribute("data-i18n-aria-label")));
+            ariaNodes[a].setAttribute("aria-label", t(lng, /** @type {string} */ (ariaNodes[a].getAttribute("data-i18n-aria-label"))));
         }
 
         var titleNodes = documentRef.querySelectorAll("[data-i18n-title]");
         for (var ti = 0; ti < titleNodes.length; ti++) {
-            titleNodes[ti].setAttribute("title", t(lng, titleNodes[ti].getAttribute("data-i18n-title")));
+            titleNodes[ti].setAttribute("title", t(lng, /** @type {string} */ (titleNodes[ti].getAttribute("data-i18n-title"))));
         }
 
         return lng;

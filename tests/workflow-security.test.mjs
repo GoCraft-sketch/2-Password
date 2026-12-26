@@ -178,3 +178,78 @@ test("formatting and workflow-lint tooling are pinned and enforced in CI", () =>
         assert.match(doc, /actionlint/);
     }
 });
+
+test("TypeScript foundation is strict, boundary-scoped, and enforced in CI", () => {
+    assert.match(pkg.scripts.typecheck, /\btsc -p tsconfig\.main\.json\b/);
+    assert.match(pkg.scripts.typecheck, /\btsc -p tsconfig\.renderer\.json\b/);
+    assert.match(pkg.devDependencies.typescript, /^\d+\.\d+\.\d+$/);
+
+    const readJson = (name) => JSON.parse(fs.readFileSync(path.join(root, name), "utf8"));
+    const base = readJson("tsconfig.base.json");
+    const baseOptions = base.compilerOptions;
+    for (const option of ["strict", "noImplicitAny", "strictNullChecks", "allowJs", "checkJs", "noEmit"]) {
+        assert.equal(baseOptions[option], true, `tsconfig.base.json: compilerOptions.${option} must be true`);
+    }
+
+    const main = readJson("tsconfig.main.json");
+    const mainOptions = main.compilerOptions;
+    assert.equal(main.extends, "./tsconfig.base.json");
+    assert.equal(mainOptions.module, "NodeNext");
+    assert.equal(mainOptions.moduleResolution, "NodeNext");
+    assert.deepEqual(mainOptions.lib, ["ES2024"]);
+    assert.ok(mainOptions.types.includes("node"), "Electron main scope must include Node.js types");
+    for (const entry of ["main.js", "preload.js", "settings-store.js", "types/shared/**/*.d.ts", "types/main/**/*.d.ts"]) {
+        assert.ok(main.include.includes(entry), `tsconfig.main.json must include ${entry}`);
+    }
+    assert.ok(!main.include.some((entry) => entry.includes("renderer")), "Electron main config must not include renderer files");
+
+    const renderer = readJson("tsconfig.renderer.json");
+    const rendererOptions = renderer.compilerOptions;
+    assert.equal(renderer.extends, "./tsconfig.base.json");
+    assert.equal(rendererOptions.module, "preserve");
+    assert.ok(rendererOptions.lib.includes("DOM"), "renderer scope must include DOM types");
+    assert.deepEqual(rendererOptions.types, [], "renderer scope must not include Node.js types");
+    for (const entry of [
+        "src/core.js",
+        "src/clipboard-policy.js",
+        "src/i18n.js",
+        "src/renderer.js",
+        "types/shared/**/*.d.ts",
+        "types/renderer/**/*.d.ts"
+    ]) {
+        assert.ok(renderer.include.includes(entry), `tsconfig.renderer.json must include ${entry}`);
+    }
+    for (const forbidden of ["main.js", "preload.js", "settings-store.js"]) {
+        assert.ok(!renderer.include.includes(forbidden), `renderer config must not include ${forbidden}`);
+    }
+
+    for (const declaration of [
+        "types/shared/ipc.d.ts",
+        "types/shared/settings.d.ts",
+        "types/shared/core.d.ts",
+        "types/main/globals.d.ts",
+        "types/renderer/globals.d.ts"
+    ]) {
+        assert.ok(fs.existsSync(path.join(root, declaration)), `${declaration} must exist`);
+    }
+
+    const ipc = fs.readFileSync(path.join(root, "types/shared/ipc.d.ts"), "utf8");
+    const preload = fs.readFileSync(path.join(root, "preload.js"), "utf8");
+    for (const channel of ["clipboard:write-text", "settings:load", "settings:save"]) {
+        assert.ok(ipc.includes(`"${channel}"`), `shared IPC contract must declare ${channel}`);
+        assert.ok(preload.includes(`"${channel}"`), `preload.js must invoke ${channel}`);
+    }
+    for (const channel of ["clipboard:cleared", "menu:generate", "menu:copy", "menu:settings"]) {
+        assert.ok(ipc.includes(`"${channel}"`), `shared IPC contract must declare ${channel}`);
+    }
+
+    const core = workflows["core.yml"];
+    assert.match(core, /run: npm run typecheck/);
+
+    const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
+    const sourceMap = fs.readFileSync(path.join(root, "docs", "source-map.md"), "utf8");
+    for (const doc of [readme, sourceMap]) {
+        assert.match(doc, /TypeScript 7\.1\.2/);
+        assert.match(doc, /npm run typecheck/);
+    }
+});
