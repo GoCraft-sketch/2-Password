@@ -27,7 +27,10 @@ function placeholders(text) {
 }
 
 test("exposes exactly the 10 supported languages in display order", () => {
-    assert.deepEqual(I18N.LANGUAGES.map((entry) => ({ ...entry })), EXPECTED);
+    assert.deepEqual(
+        I18N.LANGUAGES.map((entry) => ({ ...entry })),
+        EXPECTED
+    );
 });
 
 test("normalize maps aliases and falls back to Arabic for unknown input", () => {
@@ -154,8 +157,12 @@ test("apply() sets lang/dir and translates DOM attributes", () => {
     const makeNode = (attrs) => ({
         attrs: { ...attrs },
         textContent: "",
-        getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null; },
-        setAttribute(name, value) { this.attrs[name] = String(value); }
+        getAttribute(name) {
+            return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null;
+        },
+        setAttribute(name, value) {
+            this.attrs[name] = String(value);
+        }
     });
     const textNode = makeNode({ "data-i18n": "generateBtn" });
     const placeholderNode = makeNode({ "data-i18n-placeholder": "checkPlaceholder" });

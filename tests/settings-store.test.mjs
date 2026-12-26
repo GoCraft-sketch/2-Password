@@ -6,7 +6,15 @@ import path from "node:path";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { LIMITS, DEFAULT_SETTINGS, MAX_SETTINGS_BYTES, sanitizeSettings, sanitizeBounds, SettingsStore, createSettingsStore } = require("../settings-store.js");
+const {
+    LIMITS,
+    DEFAULT_SETTINGS,
+    MAX_SETTINGS_BYTES,
+    sanitizeSettings,
+    sanitizeBounds,
+    SettingsStore,
+    createSettingsStore
+} = require("../settings-store.js");
 
 function tempDir() {
     return fs.mkdtempSync(path.join(os.tmpdir(), "twopassword-settings-"));
@@ -79,7 +87,11 @@ test("sanitizeBounds rejects off-screen or too-small rectangles", () => {
     assert.equal(sanitizeBounds({ x: 0, y: 0, width: 100, height: 100 }), null);
     assert.equal(sanitizeBounds({ x: "a", y: 0, width: 800, height: 700 }), null);
     assert.deepEqual(sanitizeBounds({ x: 10.4, y: 20.6, width: 800, height: 700 }), {
-        x: 10, y: 21, width: 800, height: 700, maximized: false
+        x: 10,
+        y: 21,
+        width: 800,
+        height: 700,
+        maximized: false
     });
 });
 
@@ -90,7 +102,16 @@ test("settings store persists and reloads sanitized settings", () => {
         assert.equal(store.filePath, path.join(dir, "settings.json"));
         assert.deepEqual(store.get(), { ...DEFAULT_SETTINGS });
 
-        const saved = store.set({ length: 24, theme: "dark", batchCount: 5, language: "en", windowBounds: { x: 50, y: 60, width: 900, height: 700, maximized: false } }, { immediate: true });
+        const saved = store.set(
+            {
+                length: 24,
+                theme: "dark",
+                batchCount: 5,
+                language: "en",
+                windowBounds: { x: 50, y: 60, width: 900, height: 700, maximized: false }
+            },
+            { immediate: true }
+        );
         assert.equal(saved.length, 24);
         assert.equal(saved.theme, "dark");
 
@@ -153,9 +174,7 @@ test("SettingsStore is a class with a validating constructor and factory-compati
 });
 
 test("sanitizeSettings drops unknown keys and resists prototype pollution", () => {
-    const polluted = JSON.parse(
-        '{"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}},"length":20,"evil":"x"}'
-    );
+    const polluted = JSON.parse('{"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}},"length":20,"evil":"x"}');
     const clean = sanitizeSettings(polluted);
 
     assert.equal(clean.evil, undefined);
@@ -227,7 +246,10 @@ test("settings store rejects oversized or non-object files and creates missing d
         assert.equal(createSettingsStore(nested).get().autoClear, false);
 
         // Atomic writes leave no temporary files behind.
-        assert.deepEqual(fs.readdirSync(dir).filter((name) => name.endsWith(".tmp")), []);
+        assert.deepEqual(
+            fs.readdirSync(dir).filter((name) => name.endsWith(".tmp")),
+            []
+        );
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });
     }

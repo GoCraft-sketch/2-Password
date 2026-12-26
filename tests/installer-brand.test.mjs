@@ -20,7 +20,7 @@ function readBmp(filePath) {
         height: Math.abs(buffer.readInt32LE(22)),
         planes: buffer.readUInt16LE(26),
         bitsPerPixel: buffer.readUInt16LE(28),
-        compression: buffer.readUInt32LE(30),
+        compression: buffer.readUInt32LE(30)
     };
 }
 
@@ -58,7 +58,7 @@ function readIcoFrames(filePath) {
             dibWidth: data.readInt32LE(4),
             dibHeight: data.readInt32LE(8),
             dibBitCount: data.readUInt16LE(14),
-            dibCompression: data.readUInt32LE(16),
+            dibCompression: data.readUInt32LE(16)
         });
     }
     return frames;
@@ -71,7 +71,7 @@ test("electron-builder references dedicated installer branding resources", () =>
         installerHeaderIcon: "assets/installerHeaderIcon.ico",
         installerSidebar: "assets/installerSidebar.bmp",
         uninstallerSidebar: "assets/uninstallerSidebar.bmp",
-        installerHeader: "assets/installerHeader.bmp",
+        installerHeader: "assets/installerHeader.bmp"
     };
     for (const [key, value] of Object.entries(expected)) {
         assert.match(
@@ -82,7 +82,14 @@ test("electron-builder references dedicated installer branding resources", () =>
         assert.ok(fs.existsSync(path.join(root, value)), `missing installer branding asset: ${value}`);
     }
 
-    for (const name of ["installerIcon.ico", "uninstallerIcon.ico", "installerHeaderIcon.ico", "installerSidebar.bmp", "uninstallerSidebar.bmp", "installerHeader.bmp"]) {
+    for (const name of [
+        "installerIcon.ico",
+        "uninstallerIcon.ico",
+        "installerHeaderIcon.ico",
+        "installerSidebar.bmp",
+        "uninstallerSidebar.bmp",
+        "installerHeader.bmp"
+    ]) {
         assert.ok(brandScript.includes(name), `scripts/make-installer-brand.ps1 must generate ${name}`);
     }
 });
@@ -94,15 +101,22 @@ test("installer icons are the exact application logo (multi-size ICO)", () => {
         assert.ok(icon.equals(appIcon), `${name} must match assets/icon.ico byte-for-byte`);
     }
     assert.deepEqual(readIcoSizes(path.join(assetsDir, "installerIcon.ico")), [
-        "16x16", "24x24", "32x32", "48x48", "64x64", "128x128", "256x256",
+        "16x16",
+        "24x24",
+        "32x32",
+        "48x48",
+        "64x64",
+        "128x128",
+        "256x256"
     ]);
 });
 
 test("icon frames use uncompressed DIB below 256px so Chromium download UI shows the padlock", () => {
     const frames = readIcoFrames(path.join(assetsDir, "icon.ico"));
-    assert.deepEqual(frames.map((frame) => frame.width + "x" + frame.height), [
-        "16x16", "24x24", "32x32", "48x48", "64x64", "128x128", "256x256",
-    ]);
+    assert.deepEqual(
+        frames.map((frame) => frame.width + "x" + frame.height),
+        ["16x16", "24x24", "32x32", "48x48", "64x64", "128x128", "256x256"]
+    );
     for (const frame of frames) {
         assert.equal(frame.bpp, 32, `${frame.width}px frame must be 32bpp`);
         if (frame.width === 256) {

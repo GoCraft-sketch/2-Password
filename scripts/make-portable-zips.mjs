@@ -157,12 +157,7 @@ async function addFile(fd, entry, startOffset, mtimeMs) {
         }
     });
 
-    await pipeline(
-        fs.createReadStream(entry.full, { highWaterMark: 1 << 20 }),
-        meter,
-        zlib.createDeflateRaw({ level: 6 }),
-        sink
-    );
+    await pipeline(fs.createReadStream(entry.full, { highWaterMark: 1 << 20 }), meter, zlib.createDeflateRaw({ level: 6 }), sink);
 
     const compSize = position - dataStart;
     if (uncompSize > 0xffffffff || compSize > 0xffffffff) {

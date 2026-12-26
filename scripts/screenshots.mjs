@@ -141,7 +141,10 @@ class CDP {
             const listener = (params) => {
                 clearTimeout(timer);
                 const list = this.listeners.get(method) || [];
-                this.listeners.set(method, list.filter((item) => item !== listener));
+                this.listeners.set(
+                    method,
+                    list.filter((item) => item !== listener)
+                );
                 resolve(params);
             };
             this.listeners.set(method, [...(this.listeners.get(method) || []), listener]);
@@ -149,7 +152,11 @@ class CDP {
     }
 
     close() {
-        try { this.ws.close(); } catch { /* ignore */ }
+        try {
+            this.ws.close();
+        } catch {
+            /* ignore */
+        }
     }
 }
 
@@ -160,13 +167,19 @@ async function waitForTarget(port, timeoutMs = 20000) {
             const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
             const page = list.find((target) => target.type === "page");
             if (page) return page;
-        } catch { /* starting */ }
+        } catch {
+            /* starting */
+        }
         await sleep(200);
     }
     throw new Error("Timed out waiting for the browser page target");
 }
 
-async function capture(cdp, baseUrl, { url, width, height, output, hideWebChrome = false, language = null, settings = null, prepare = null, waitMs = 500 }) {
+async function capture(
+    cdp,
+    baseUrl,
+    { url, width, height, output, hideWebChrome = false, language = null, settings = null, prepare = null, waitMs = 500 }
+) {
     await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     const loaded = cdp.once("Page.loadEventFired");
     await cdp.send("Page.navigate", { url: baseUrl + url });
@@ -182,7 +195,7 @@ async function capture(cdp, baseUrl, { url, width, height, output, hideWebChrome
         await cdp.send("Page.reload");
         await reloaded;
     }
-    await cdp.send("Runtime.evaluate", { expression: "document.fonts && document.fonts.ready" , awaitPromise: true });
+    await cdp.send("Runtime.evaluate", { expression: "document.fonts && document.fonts.ready", awaitPromise: true });
     if (hideWebChrome) {
         await cdp.send("Runtime.evaluate", {
             expression: `(() => {
@@ -217,16 +230,20 @@ async function main() {
     const cdpPort = Number(process.env.SHOT_CDP_PORT || 9435);
     const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), "twopassword-shots-"));
 
-    const chrome = spawn(chromePath, [
-        "--headless=new",
-        "--disable-gpu",
-        "--hide-scrollbars",
-        "--no-first-run",
-        "--no-default-browser-check",
-        `--remote-debugging-port=${cdpPort}`,
-        `--user-data-dir=${profileDir}`,
-        "about:blank"
-    ], { stdio: "ignore" });
+    const chrome = spawn(
+        chromePath,
+        [
+            "--headless=new",
+            "--disable-gpu",
+            "--hide-scrollbars",
+            "--no-first-run",
+            "--no-default-browser-check",
+            `--remote-debugging-port=${cdpPort}`,
+            `--user-data-dir=${profileDir}`,
+            "about:blank"
+        ],
+        { stdio: "ignore" }
+    );
 
     let cdp = null;
     try {
@@ -330,10 +347,18 @@ async function main() {
         });
     } finally {
         if (cdp) cdp.close();
-        try { chrome.kill(); } catch { /* ignore */ }
+        try {
+            chrome.kill();
+        } catch {
+            /* ignore */
+        }
         server.close();
         await sleep(400);
-        try { fs.rmSync(profileDir, { recursive: true, force: true }); } catch { /* ignore */ }
+        try {
+            fs.rmSync(profileDir, { recursive: true, force: true });
+        } catch {
+            /* ignore */
+        }
     }
 }
 

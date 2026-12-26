@@ -11,15 +11,7 @@ const path = require("node:path");
 
 const MAX_SETTINGS_BYTES = 64 * 1024;
 const WRITE_DEBOUNCE_MS = 250;
-const BOOLEAN_KEYS = Object.freeze([
-    "upper",
-    "lower",
-    "numbers",
-    "symbols",
-    "excludeSimilar",
-    "autoClear",
-    "history"
-]);
+const BOOLEAN_KEYS = Object.freeze(["upper", "lower", "numbers", "symbols", "excludeSimilar", "autoClear", "history"]);
 
 const LIMITS = Object.freeze({
     minLength: 1,
@@ -101,14 +93,11 @@ function sanitizeSettings(input, defaults = DEFAULT_SETTINGS) {
         if (typeof src[key] === "boolean") result[key] = src[key];
     }
 
-    const batch = typeof src.batchCount === "number" || typeof src.batchCount === "string"
-        ? Number.parseInt(src.batchCount, 10)
-        : Number.NaN;
+    const batch =
+        typeof src.batchCount === "number" || typeof src.batchCount === "string" ? Number.parseInt(src.batchCount, 10) : Number.NaN;
     result.batchCount = LIMITS.batchOptions.includes(batch) ? batch : defaults.batchCount;
 
-    result.windowBounds = hasOwn(src, "windowBounds")
-        ? sanitizeBounds(src.windowBounds)
-        : defaults.windowBounds;
+    result.windowBounds = hasOwn(src, "windowBounds") ? sanitizeBounds(src.windowBounds) : defaults.windowBounds;
 
     return result;
 }

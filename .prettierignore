@@ -1,0 +1,21 @@
+# Dependencies and build outputs
+node_modules/
+dist/
+dist-linux/
+release/
+_site/
+artifacts/
+sbom.cdx.json
+
+# Generated, synced, or npm-owned files
+package-lock.json
+src/wordlist.js
+winget-manifests/
+website/app/
+website/downloads/
+website/download.html
+
+# Static HTML/CSS (including the landing pages with inline scripts) stay outside
+# the JavaScript/config/docs Prettier pass.
+*.html
+*.css

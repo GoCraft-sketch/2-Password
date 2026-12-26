@@ -35,10 +35,7 @@ test("CycloneDxSbomBuilder writes a validated SBOM through the supplied npm CLI"
                 { type: "library", name: "example", version: "2.0.0" }
             ]
         };
-        const cliPath = writeFakeNpmCli(
-            dir,
-            `process.stdout.write(${JSON.stringify(JSON.stringify(sbom))});\n`
-        );
+        const cliPath = writeFakeNpmCli(dir, `process.stdout.write(${JSON.stringify(JSON.stringify(sbom))});\n`);
 
         const builder = new CycloneDxSbomBuilder({
             rootDir: dir,

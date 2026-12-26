@@ -42,7 +42,8 @@ export async function listDownloads(downloadsDir) {
         throw new Error(`Downloads directory must stay inside the repository: ${baseDir}`);
     }
 
-    const entries = fs.readdirSync(baseDir, { withFileTypes: true })
+    const entries = fs
+        .readdirSync(baseDir, { withFileTypes: true })
         .filter((entry) => entry.isFile() && !CHECKSUM_METADATA_FILES.has(entry.name))
         .map((entry) => entry.name)
         .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));

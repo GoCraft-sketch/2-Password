@@ -28,20 +28,64 @@ const RULES = [
     { dest: "2-Password-Portable.zip", required: true, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-win-x64\\.zip$`).test(n) },
     // Retired Electron 22 Legacy artifacts for Windows 7/8/8.1 are intentionally never collected.
     // Linux x64
-    { dest: "2-Password-Linux-x86_64.AppImage", required: true, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-x86_64\\.AppImage$`).test(n) },
+    {
+        dest: "2-Password-Linux-x86_64.AppImage",
+        required: true,
+        test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-x86_64\\.AppImage$`).test(n)
+    },
     { dest: "2-Password-Linux-amd64.deb", required: true, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-amd64\\.deb$`).test(n) },
-    { dest: "2-Password-Linux-x86_64.rpm", required: true, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-x86_64\\.rpm$`).test(n) },
-    { dest: "2-Password-Linux-x64.pkg.tar.xz", required: true, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-x64\\.pkg\\.tar\\.xz$`).test(n) },
-    { dest: "2-Password-Linux-x64.tar.gz", required: true, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-x64\\.tar\\.gz$`).test(n) },
-    { dest: "2-Password-Linux-x86_64.flatpak", required: false, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-(x86_64|x64)\\.flatpak$`).test(n) },
+    {
+        dest: "2-Password-Linux-x86_64.rpm",
+        required: true,
+        test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-x86_64\\.rpm$`).test(n)
+    },
+    {
+        dest: "2-Password-Linux-x64.pkg.tar.xz",
+        required: true,
+        test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-x64\\.pkg\\.tar\\.xz$`).test(n)
+    },
+    {
+        dest: "2-Password-Linux-x64.tar.gz",
+        required: true,
+        test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-x64\\.tar\\.gz$`).test(n)
+    },
+    {
+        dest: "2-Password-Linux-x86_64.flatpak",
+        required: false,
+        test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-(x86_64|x64)\\.flatpak$`).test(n)
+    },
     // Windows ARM64
-    { dest: "2-Password-Setup-arm64.exe", required: false, test: (n) => new RegExp(`^2-Password-Setup-arm64-${VERSION_RE}\\.exe$`).test(n) },
-    { dest: "2-Password-Portable-arm64.exe", required: false, test: (n) => new RegExp(`^2-Password-Portable-arm64-${VERSION_RE}\\.exe$`).test(n) },
+    {
+        dest: "2-Password-Setup-arm64.exe",
+        required: false,
+        test: (n) => new RegExp(`^2-Password-Setup-arm64-${VERSION_RE}\\.exe$`).test(n)
+    },
+    {
+        dest: "2-Password-Portable-arm64.exe",
+        required: false,
+        test: (n) => new RegExp(`^2-Password-Portable-arm64-${VERSION_RE}\\.exe$`).test(n)
+    },
     // Linux ARM64
-    { dest: "2-Password-Linux-arm64.AppImage", required: false, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-(arm64|aarch64)\\.AppImage$`).test(n) },
-    { dest: "2-Password-Linux-arm64.deb", required: false, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-arm64\\.deb$`).test(n) },
-    { dest: "2-Password-Linux-aarch64.rpm", required: false, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-aarch64\\.rpm$`).test(n) },
-    { dest: "2-Password-Linux-arm64.tar.gz", required: false, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-arm64\\.tar\\.gz$`).test(n) },
+    {
+        dest: "2-Password-Linux-arm64.AppImage",
+        required: false,
+        test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-(arm64|aarch64)\\.AppImage$`).test(n)
+    },
+    {
+        dest: "2-Password-Linux-arm64.deb",
+        required: false,
+        test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-arm64\\.deb$`).test(n)
+    },
+    {
+        dest: "2-Password-Linux-aarch64.rpm",
+        required: false,
+        test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-aarch64\\.rpm$`).test(n)
+    },
+    {
+        dest: "2-Password-Linux-arm64.tar.gz",
+        required: false,
+        test: (n) => new RegExp(`^2-Password-${VERSION_RE}-linux-arm64\\.tar\\.gz$`).test(n)
+    },
     // macOS (x64 + arm64)
     { dest: "2-Password-mac-x64.dmg", required: false, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-mac-x64\\.dmg$`).test(n) },
     { dest: "2-Password-mac-arm64.dmg", required: false, test: (n) => new RegExp(`^2-Password-${VERSION_RE}-mac-arm64\\.dmg$`).test(n) },
@@ -118,19 +162,17 @@ function copySite(siteDir, outDir) {
 }
 
 function escapeHtml(text) {
-    return String(text)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 function renderChecksumRows(files) {
-    const rows = files.map((file) => `                <div class="checksum-row" role="row">
+    const rows = files.map(
+        (file) => `                <div class="checksum-row" role="row">
                     <span class="checksum-name" role="cell"><bdi dir="ltr">${escapeHtml(file.name)}</bdi></span>
                     <span class="checksum-size" role="cell"><bdi dir="ltr">${escapeHtml(file.size)}</bdi></span>
                     <code class="checksum-hash" role="cell" dir="ltr">${escapeHtml(file.sha256)}</code>
-                </div>`);
+                </div>`
+    );
 
     return `\n            <div class="checksum-list" role="table" aria-label="File SHA-256 checksums">
                 <div class="checksum-row checksum-head" role="row" aria-hidden="true">
@@ -176,13 +218,19 @@ export function syncSizeLabels(html, files) {
     output = output.replace(/\{[^{}]*\bfile:\s*"([^"]*)"[^{}]*\}/g, (block, file) => {
         const size = sizeOf(file);
         if (!size) return block;
-        return block.replace(/^([ \t]*(?:heroSub|cardSize|cardBtnSub|ctaSub):\s*"[^"]*?)\d+ (?:MB|KB|B)(")/gm, (line, prefix, quote) => `${prefix}${size}${quote}`);
+        return block.replace(
+            /^([ \t]*(?:heroSub|cardSize|cardBtnSub|ctaSub):\s*"[^"]*?)\d+ (?:MB|KB|B)(")/gm,
+            (line, prefix, quote) => `${prefix}${size}${quote}`
+        );
     });
 
     const setupSize = sizeOf("2 Password Setup.exe");
     const portableSize = sizeOf("2-Password-Portable.exe");
     if (setupSize) {
-        output = output.replace(/(<strong id="cardSize"[^>]*>)\d+ (?:MB|KB|B)(<\/strong>)/g, (match, open, close) => `${open}${setupSize}${close}`);
+        output = output.replace(
+            /(<strong id="cardSize"[^>]*>)\d+ (?:MB|KB|B)(<\/strong>)/g,
+            (match, open, close) => `${open}${setupSize}${close}`
+        );
         output = output.replace(/(Direct download • )\d+ (?:MB|KB|B)/g, (match, prefix) => `${prefix}${setupSize}`);
     }
     if (setupSize && portableSize) {
@@ -260,9 +308,7 @@ async function main() {
     for (const rule of RULES) {
         if (rule.from) continue;
 
-        const matches = candidates
-            .filter((file) => rule.test(file.name))
-            .sort(compareCandidates);
+        const matches = candidates.filter((file) => rule.test(file.name)).sort(compareCandidates);
 
         if (matches.length === 0) {
             if (rule.required || args.strict) {
@@ -311,7 +357,9 @@ async function main() {
 
     console.log(`Artifacts: ${args.artifacts.join(", ")}`);
     console.log(`Site:      ${siteRoot}`);
-    console.log(`Downloaded files: ${files.length} (checksum table updated in ${updatedPages} pages, size labels updated in ${sizeUpdatedPages} pages)`);
+    console.log(
+        `Downloaded files: ${files.length} (checksum table updated in ${updatedPages} pages, size labels updated in ${sizeUpdatedPages} pages)`
+    );
     for (const item of files) {
         console.log(`  ${item.name}  ${item.size}  ${item.sha256}`);
     }

@@ -24,7 +24,9 @@ function pngSize(filePath) {
 
 function listDownloadBinaries() {
     if (!fs.existsSync(downloadsDir)) return [];
-    return fs.readdirSync(downloadsDir).filter((name) => !["SHA256SUMS.txt", "SHA256SUMS.txt.asc", "downloads.json", ".gitkeep"].includes(name));
+    return fs
+        .readdirSync(downloadsDir)
+        .filter((name) => !["SHA256SUMS.txt", "SHA256SUMS.txt.asc", "downloads.json", ".gitkeep"].includes(name));
 }
 
 test("package version is 1.2.0 and shown on both landing pages", () => {
@@ -58,9 +60,9 @@ test("desktop and web sources share the exact same core files", () => {
     }
 
     const i18n = fs.readFileSync(path.join(root, "src", "i18n.js"), "utf8");
-    const languageEntries = [...i18n.matchAll(
-        /\{\s*code:\s*"([^"]+)",\s*label:\s*"([^"]+)",\s*flag:\s*"(flags\/[a-z]+\.svg)",\s*rtl:\s*(true|false)\s*\}/g
-    )];
+    const languageEntries = [
+        ...i18n.matchAll(/\{\s*code:\s*"([^"]+)",\s*label:\s*"([^"]+)",\s*flag:\s*"(flags\/[a-z]+\.svg)",\s*rtl:\s*(true|false)\s*\}/g)
+    ];
     assert.equal(languageEntries.length, 10, "expected exactly 10 language definitions");
     for (const [, code, label, flag, rtl] of languageEntries) {
         assert.ok(label.length > 0, `empty native label for ${code}`);
@@ -137,7 +139,16 @@ test("service worker cache shell lists existing files and new shared modules", (
     const shellMatch = sw.match(/var APP_SHELL = \[([\s\S]*?)\];/);
     assert.ok(shellMatch, "APP_SHELL array not found");
     const entries = [...shellMatch[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-    for (const required of ["./index.html", "./core.js", "./clipboard-policy.js", "./i18n.js", "./wordlist.js", "./renderer.js", "./web.js", "./manifest.webmanifest"]) {
+    for (const required of [
+        "./index.html",
+        "./core.js",
+        "./clipboard-policy.js",
+        "./i18n.js",
+        "./wordlist.js",
+        "./renderer.js",
+        "./web.js",
+        "./manifest.webmanifest"
+    ]) {
         assert.ok(entries.includes(required), `APP_SHELL is missing ${required}`);
     }
     for (const entry of entries) {
@@ -154,7 +165,7 @@ test("website/download.html is a full replica of index.html with direct Windows 
     assert.ok(indexHtml.includes("downloads/2%20Password%20Setup.exe"));
     assert.ok(downloadHtml.includes("downloads/2%20Password.exe"));
     assert.ok(indexHtml.includes("downloads/2%20Password%20Setup.exe"));
-    assert.ok(!downloadHtml.includes('downloads/2%20Password%20Setup.exe'));
+    assert.ok(!downloadHtml.includes("downloads/2%20Password%20Setup.exe"));
     // About the same size: the only difference is the replaced filename
     assert.ok(Math.abs(indexHtml.length - downloadHtml.length) < 1000);
 });
@@ -183,12 +194,15 @@ test("uninstall FAQ documents accurate removal steps for every install method", 
         "settings.json",
         "~/Library/Application Support/2 Password"
     ];
-    for (const [pageName, html] of [["index.html", indexHtml], ["download.html", downloadHtml]]) {
+    for (const [pageName, html] of [
+        ["index.html", indexHtml],
+        ["download.html", downloadHtml]
+    ]) {
         for (const needle of needles) {
             assert.ok(html.includes(needle), `${pageName} uninstall FAQ is missing: ${needle}`);
         }
         for (const stale of [
-            "Uninstall from Settings → Apps → <bdi dir=\"ltr\">2 Password</bdi> → Uninstall",
+            'Uninstall from Settings → Apps → <bdi dir="ltr">2 Password</bdi> → Uninstall',
             "The web app can be removed from your browser settings → Apps."
         ]) {
             assert.ok(!html.includes(stale), `${pageName} still has stale uninstall copy: ${stale}`);
@@ -209,7 +223,7 @@ test("landing pages show the current download sizes and the installer/download i
         `• ${modern}`,
         `2-Password-Portable.exe • ${size("2-Password-Portable.exe")}`,
         `2-Password-Portable.zip • ${size("2-Password-Portable.zip")}`,
-        `General package • ${size("2-Password-Linux-x64.tar.gz")}`,
+        `General package • ${size("2-Password-Linux-x64.tar.gz")}`
     ];
     for (const html of [indexHtml, downloadHtml]) {
         assert.ok(html.includes('href="downloads/2-Password-Portable.zip"'), "missing modern Windows ZIP download link");
@@ -254,7 +268,10 @@ test("deploy-time size labels follow the rebuilt artifacts on both landing pages
     assert.equal(setup, "110 MB");
     assert.equal(arch, "88 MB");
 
-    for (const [pageName, html] of [["index.html", indexHtml], ["download.html", downloadHtml]]) {
+    for (const [pageName, html] of [
+        ["index.html", indexHtml],
+        ["download.html", downloadHtml]
+    ]) {
         const synced = syncSizeLabels(html, files);
         const setupName = pageName === "download.html" ? "2 Password.exe" : "2 Password Setup.exe";
         for (const needle of [
@@ -272,13 +289,7 @@ test("deploy-time size labels follow the rebuilt artifacts on both landing pages
         ]) {
             assert.ok(synced.includes(needle), `${pageName}: size label was not refreshed: ${needle}`);
         }
-        for (const stale of [
-            "• 109 MB",
-            ">109 MB</strong>",
-            "about <bdi dir=\"ltr\">109 MB</bdi>",
-            "\"109 MB\"",
-            "Arch Linux • 89 MB"
-        ]) {
+        for (const stale of ["• 109 MB", ">109 MB</strong>", 'about <bdi dir="ltr">109 MB</bdi>', '"109 MB"', "Arch Linux • 89 MB"]) {
             assert.ok(!synced.includes(stale), `${pageName}: stale size label survived the refresh: ${stale}`);
         }
         assert.equal(syncSizeLabels(synced, files), synced, `${pageName}: size refresh must be idempotent`);
@@ -302,14 +313,14 @@ test("WinGet manifests match the published installer URL and SHA-256 checksum", 
     const sha = installerYaml.match(/^\s*InstallerSha256:\s*([0-9A-Fa-f]{64})\s*$/m);
     assert.ok(url, "InstallerUrl missing from WinGet installer manifest");
     assert.ok(sha, "InstallerSha256 missing from WinGet installer manifest");
-    assert.equal(url[1], `https://github.com/GoCraft-sketch/2-Password/releases/download/v${pkg.version}/2-Password-Setup-${pkg.version}.exe`);
+    assert.equal(
+        url[1],
+        `https://github.com/GoCraft-sketch/2-Password/releases/download/v${pkg.version}/2-Password-Setup-${pkg.version}.exe`
+    );
     assert.equal(sha[1].toUpperCase(), setup.sha256);
 
     const versionYaml = fs.readFileSync(path.join(manifestDir, "Abdo.TwoPassword.yaml"), "utf8");
-    assert.ok(
-        versionYaml.split(/\r?\n/).includes(`PackageVersion: ${pkg.version}`),
-        "WinGet version manifest does not match package.json"
-    );
+    assert.ok(versionYaml.split(/\r?\n/).includes(`PackageVersion: ${pkg.version}`), "WinGet version manifest does not match package.json");
 });
 
 test("every referenced local asset and download link in the landing pages exists", (t) => {
@@ -318,7 +329,10 @@ test("every referenced local asset and download link in the landing pages exists
         return t.skip("download binaries are not present locally (gitignored; supplied by CI build or npm run assemble:site)");
     }
 
-    for (const [pageName, html] of [["index.html", indexHtml], ["download.html", downloadHtml]]) {
+    for (const [pageName, html] of [
+        ["index.html", indexHtml],
+        ["download.html", downloadHtml]
+    ]) {
         const hrefs = new Set([...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]));
         for (const href of hrefs) {
             if (/^(https?:|#|mailto:|data:)/.test(href)) continue;

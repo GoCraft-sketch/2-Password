@@ -36,35 +36,35 @@ website/
   `2 Password Setup.exe`) instead of `2 Password Setup.exe`.
 - `download.html` is generated automatically:
 
-  ```bash
-  npm run make:download
-  # or: node scripts/make-download-page.mjs
-  ```
+    ```bash
+    npm run make:download
+    # or: node scripts/make-download-page.mjs
+    ```
 
-  The script replaces `2%20Password%20Setup.exe` → `2%20Password.exe` and `2 Password Setup.exe` →
-  `2 Password.exe` throughout the page **except** for the block between
-  `<!-- CHECKSUMS:START -->` and `<!-- CHECKSUMS:END -->` so that the checksum table remains identical on both pages.
-  Do not edit `download.html` manually; edit `index.html` then regenerate.
+    The script replaces `2%20Password%20Setup.exe` → `2%20Password.exe` and `2 Password Setup.exe` →
+    `2 Password.exe` throughout the page **except** for the block between
+    `<!-- CHECKSUMS:START -->` and `<!-- CHECKSUMS:END -->` so that the checksum table remains identical on both pages.
+    Do not edit `download.html` manually; edit `index.html` then regenerate.
 
 ## Stable download filenames
 
 All links on both pages use stable names independent of the version number:
 
-| Link | File | Platform |
-| --- | --- | --- |
-| `downloads/2%20Password%20Setup.exe` | `2 Password Setup.exe` | Windows 10/11 — Setup |
-| `downloads/2%20Password.exe` | `2 Password.exe` | Windows 10/11 — same installer for the `download.html` page |
-| `downloads/2-Password-Portable.exe` | `2-Password-Portable.exe` | Windows 10/11 — Portable |
-| `downloads/2-Password-Portable.zip` | `2-Password-Portable.zip` | Windows 10/11 — compressed ZIP (unzip then run `2 Password.exe`) |
-| `downloads/2-Password-Linux-x86_64.AppImage` | AppImage | Linux x64 |
-| `downloads/2-Password-Linux-amd64.deb` | DEB | Ubuntu/Debian |
-| `downloads/2-Password-Linux-x86_64.rpm` | RPM | Fedora/openSUSE |
-| `downloads/2-Password-Linux-x64.pkg.tar.xz` | pacman | Arch |
-| `downloads/2-Password-Linux-x64.tar.gz` | tar.gz | Generic Linux |
-| `downloads/2-Password-Linux-x86_64.flatpak` | Flatpak | Linux (from CI) |
-| `downloads/2-Password-Setup-arm64.exe` / `2-Password-Portable-arm64.exe` | Windows ARM64 | from CI |
-| `downloads/2-Password-Linux-arm64.AppImage` / `-arm64.deb` / `-aarch64.rpm` / `-arm64.tar.gz` | Linux ARM64 | from CI |
-| `downloads/2-Password-mac-x64.dmg` / `2-Password-mac-arm64.dmg` (and `.zip`) | macOS | from CI |
+| Link                                                                                          | File                      | Platform                                                         |
+| --------------------------------------------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------- |
+| `downloads/2%20Password%20Setup.exe`                                                          | `2 Password Setup.exe`    | Windows 10/11 — Setup                                            |
+| `downloads/2%20Password.exe`                                                                  | `2 Password.exe`          | Windows 10/11 — same installer for the `download.html` page      |
+| `downloads/2-Password-Portable.exe`                                                           | `2-Password-Portable.exe` | Windows 10/11 — Portable                                         |
+| `downloads/2-Password-Portable.zip`                                                           | `2-Password-Portable.zip` | Windows 10/11 — compressed ZIP (unzip then run `2 Password.exe`) |
+| `downloads/2-Password-Linux-x86_64.AppImage`                                                  | AppImage                  | Linux x64                                                        |
+| `downloads/2-Password-Linux-amd64.deb`                                                        | DEB                       | Ubuntu/Debian                                                    |
+| `downloads/2-Password-Linux-x86_64.rpm`                                                       | RPM                       | Fedora/openSUSE                                                  |
+| `downloads/2-Password-Linux-x64.pkg.tar.xz`                                                   | pacman                    | Arch                                                             |
+| `downloads/2-Password-Linux-x64.tar.gz`                                                       | tar.gz                    | Generic Linux                                                    |
+| `downloads/2-Password-Linux-x86_64.flatpak`                                                   | Flatpak                   | Linux (from CI)                                                  |
+| `downloads/2-Password-Setup-arm64.exe` / `2-Password-Portable-arm64.exe`                      | Windows ARM64             | from CI                                                          |
+| `downloads/2-Password-Linux-arm64.AppImage` / `-arm64.deb` / `-aarch64.rpm` / `-arm64.tar.gz` | Linux ARM64               | from CI                                                          |
+| `downloads/2-Password-mac-x64.dmg` / `2-Password-mac-arm64.dmg` (and `.zip`)                  | macOS                     | from CI                                                          |
 
 > Binary files are excluded from Git (`.gitignore`) because their size exceeds 100 MB; the version published to
 > GitHub Pages is built in CI from the actual build outputs. Locally, run `npm run assemble:site` after building.

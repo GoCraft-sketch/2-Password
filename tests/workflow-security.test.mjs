@@ -8,9 +8,7 @@ import yaml from "js-yaml";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const workflowDir = path.join(root, ".github", "workflows");
 const workflowFiles = fs.readdirSync(workflowDir).filter((name) => /\.ya?ml$/.test(name));
-const workflows = Object.fromEntries(
-    workflowFiles.map((name) => [name, fs.readFileSync(path.join(workflowDir, name), "utf8")])
-);
+const workflows = Object.fromEntries(workflowFiles.map((name) => [name, fs.readFileSync(path.join(workflowDir, name), "utf8")]));
 const dependabot = fs.readFileSync(path.join(root, ".github", "dependabot.yml"), "utf8");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
@@ -24,7 +22,11 @@ test("all workflow, Dependabot, and builder YAML files parse with the expected s
         for (const [jobId, job] of Object.entries(doc.jobs)) {
             if (typeof job.uses === "string") {
                 // Reusable-workflow caller job: it delegates its steps to the called workflow.
-                assert.match(job.uses, /^\.\/\.github\/workflows\/[a-z0-9-]+\.ya?ml$/, `${name}: job ${jobId} uses a local reusable workflow`);
+                assert.match(
+                    job.uses,
+                    /^\.\/\.github\/workflows\/[a-z0-9-]+\.ya?ml$/,
+                    `${name}: job ${jobId} uses a local reusable workflow`
+                );
                 continue;
             }
             assert.ok(Array.isArray(job.steps) && job.steps.length > 0, `${name}: job ${jobId} must declare steps`);
@@ -52,7 +54,11 @@ test("every external GitHub Action is pinned to a full commit SHA with a version
             if (!match) continue;
             count++;
             const [, action, ref, comment] = match;
-            assert.match(ref, /^[0-9a-f]{40}$/, `${name}:${index + 1}: ${action} must be pinned to a 40-character commit SHA, got "${ref}"`);
+            assert.match(
+                ref,
+                /^[0-9a-f]{40}$/,
+                `${name}:${index + 1}: ${action} must be pinned to a 40-character commit SHA, got "${ref}"`
+            );
             assert.match(comment || "", /^v\d+(\.\d+){0,2}$/, `${name}:${index + 1}: ${action} must keep a # vX.Y.Z comment`);
         }
     }
@@ -63,7 +69,10 @@ test("workflows use read-only default permissions, concurrency, and safe trigger
     for (const [name, text] of Object.entries(workflows)) {
         const topLevelPermissions = /^permissions:\n((?:  [^\n]*\n)+)/m.exec(text);
         assert.ok(topLevelPermissions, `${name}: must declare top-level permissions`);
-        const entries = topLevelPermissions[1].trimEnd().split("\n").map((line) => line.trim());
+        const entries = topLevelPermissions[1]
+            .trimEnd()
+            .split("\n")
+            .map((line) => line.trim());
         assert.deepEqual(entries, ["contents: read"], `${name}: top-level permissions must be contents: read only`);
 
         // Reusable workflows (workflow_call) inherit the caller's concurrency group;
@@ -131,4 +140,41 @@ test("toolchain metadata and scripts are declared for reproducible local and CI 
     assert.match(core, /run: npm run lint/);
     assert.match(core, /run: npm audit --audit-level=high/);
     assert.match(core, /run: npm run sbom/);
+});
+
+test("formatting and workflow-lint tooling are pinned and enforced in CI", () => {
+    assert.equal(typeof pkg.scripts.format, "string");
+    assert.equal(typeof pkg.scripts["format:check"], "string");
+    assert.match(pkg.scripts.format, /^prettier --write\b/);
+    assert.match(pkg.scripts["format:check"], /^prettier --check\b/);
+    assert.match(pkg.devDependencies.prettier, /^\d+\.\d+\.\d+$/);
+
+    const prettierConfig = JSON.parse(fs.readFileSync(path.join(root, ".prettierrc.json"), "utf8"));
+    assert.equal(prettierConfig.endOfLine, "lf");
+    assert.equal(prettierConfig.trailingComma, "none");
+    assert.equal(prettierConfig.printWidth, 140);
+    assert.ok(
+        prettierConfig.overrides.some((entry) => entry.files.includes("src/i18n.js") && entry.options.printWidth === 200),
+        "src/i18n.js must keep a wider print width so translations are not reflowed"
+    );
+
+    const ignore = fs.readFileSync(path.join(root, ".prettierignore"), "utf8");
+    for (const pattern of ["package-lock.json", "src/wordlist.js", "website/app/", "website/download.html", "winget-manifests/"]) {
+        assert.ok(ignore.includes(pattern), `.prettierignore must exclude ${pattern}`);
+    }
+
+    const core = workflows["core.yml"];
+    assert.match(core, /run: npm run format:check/);
+    assert.match(core, /ACTIONLINT_VERSION: "1\.7\.12"/);
+    assert.match(core, /ACTIONLINT_SHA256: "[0-9a-f]{64}"/);
+    assert.match(core, /sha256sum --check/);
+    assert.match(core, /actionlint" -oneline -shellcheck=/);
+
+    const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
+    const sourceMap = fs.readFileSync(path.join(root, "docs", "source-map.md"), "utf8");
+    for (const doc of [readme, sourceMap]) {
+        assert.match(doc, /ESLint 10/);
+        assert.match(doc, /Prettier/);
+        assert.match(doc, /actionlint/);
+    }
 });

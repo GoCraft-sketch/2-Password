@@ -44,7 +44,9 @@ function parseArgs(argv) {
         else if (arg === "--installer-url") args.installerUrl = argv[++i];
         else if (arg === "--out") args.out = path.resolve(argv[++i]);
         else if (arg === "--help" || arg === "-h") {
-            console.log("Usage: node scripts/winget-manifests.mjs --owner <user> --repo <repo> [--version x.y.z] [--installer file] [--installer-url url] [--out dir]");
+            console.log(
+                "Usage: node scripts/winget-manifests.mjs --owner <user> --repo <repo> [--version x.y.z] [--installer file] [--installer-url url] [--out dir]"
+            );
             process.exit(0);
         } else {
             throw new Error(`Unknown argument: ${arg}`);
@@ -77,7 +79,13 @@ function yamlString(value) {
     // Use the folded block style (|) for long multiline text.
     if (String(value).includes("\n")) {
         const indent = "  ";
-        return "|-\n" + String(value).split("\n").map((line) => indent + line).join("\n");
+        return (
+            "|-\n" +
+            String(value)
+                .split("\n")
+                .map((line) => indent + line)
+                .join("\n")
+        );
     }
     return JSON.stringify(String(value));
 }
@@ -192,7 +200,7 @@ function main() {
     console.log(`Installer: ${result.installerUrl}`);
     console.log(`SHA-256:   ${result.installerSha}`);
     console.log(`Output:    ${result.dir}`);
-    console.log("Validate with:  winget validate --manifest \"" + result.dir + "\"");
+    console.log('Validate with:  winget validate --manifest "' + result.dir + '"');
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

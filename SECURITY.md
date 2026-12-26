@@ -2,10 +2,10 @@
 
 ## Supported versions
 
-| Version | Supported |
-| --- | --- |
-| 1.2.x | ✅ Security fixes |
-| < 1.2.0 | ❌ Not supported |
+| Version | Supported         |
+| ------- | ----------------- |
+| 1.2.x   | ✅ Security fixes |
+| < 1.2.0 | ❌ Not supported  |
 
 The **Legacy** build for Windows 7 / 8 / 8.1 ran on Electron 22, which is end-of-life and receives no security
 updates. It has been retired: it is no longer built, published, or offered for download in new releases, and it is

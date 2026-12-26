@@ -46,7 +46,11 @@ test("retired Legacy Electron 22 build is not part of CI or npm scripts", () => 
 
     assert.equal(pkg.scripts["dist:legacy"], undefined, "dist:legacy script must be removed");
     for (const [name, command] of Object.entries(pkg.scripts)) {
-        assert.doesNotMatch(command, /electron-builder\.legacy\.yml|win-legacy/, `script ${name} must not reference the retired Legacy build`);
+        assert.doesNotMatch(
+            command,
+            /electron-builder\.legacy\.yml|win-legacy/,
+            `script ${name} must not reference the retired Legacy build`
+        );
     }
 });
 
@@ -84,7 +88,10 @@ test("desktop runtime and all 10 translations contain no Legacy Electron 22 bran
 });
 
 test("landing/download pages, OS profiles, and checksum metadata contain no Legacy offer", () => {
-    for (const [name, html] of [["index.html", indexHtml], ["download.html", downloadHtml]]) {
+    for (const [name, html] of [
+        ["index.html", indexHtml],
+        ["download.html", downloadHtml]
+    ]) {
         for (const token of FORBIDDEN_ARTIFACT_TOKENS) {
             assert.ok(!html.includes(token), `${name} must not contain ${token}`);
         }
