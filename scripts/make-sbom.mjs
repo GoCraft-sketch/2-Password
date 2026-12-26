@@ -16,21 +16,45 @@ export class CycloneDxSbomBuilder {
     #npmCliPath;
 
     constructor({ rootDir, outputPath = "sbom.cdx.json", npmCliPath } = {}) {
-        if (!rootDir) throw new TypeError("rootDir is required");
+        if (typeof rootDir !== "string" || rootDir.trim().length === 0) {
+            throw new TypeError("rootDir must be a non-empty string");
+        }
+        if (typeof outputPath !== "string" || outputPath.trim().length === 0) {
+            throw new TypeError("outputPath must be a non-empty string");
+        }
         this.#rootDir = path.resolve(rootDir);
-        this.#outputPath = path.resolve(this.#rootDir, outputPath);
+
+        // Keep generated reports inside the project tree even if a caller passes an absolute
+        // or traversal path through --out.
+        const resolvedOutput = path.resolve(this.#rootDir, outputPath);
+        const relativeOutput = path.relative(this.#rootDir, resolvedOutput);
+        if (
+            relativeOutput.length === 0 ||
+            relativeOutput === ".." ||
+            relativeOutput.startsWith(`..${path.sep}`) ||
+            path.isAbsolute(relativeOutput)
+        ) {
+            throw new RangeError("outputPath must stay inside rootDir");
+        }
+        this.#outputPath = resolvedOutput;
         this.#npmCliPath = npmCliPath || CycloneDxSbomBuilder.#discoverNpmCli();
     }
 
-    /** Locates npm's CLI script so npm can be started through the current Node binary without a shell. */
+    /**
+     * Locates npm's CLI script so npm can be started through the current Node binary without a shell.
+     * Only fixed locations relative to the running Node installation (or standard POSIX prefixes) are
+     * inspected; environment variables such as npm_execpath are deliberately ignored because they are
+     * attacker-controlled in untrusted environments.
+     */
     static #discoverNpmCli() {
+        const execDir = path.dirname(process.execPath);
         const candidates = [
-            process.env.npm_execpath,
-            path.join(path.dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js"),
-            path.join(path.dirname(process.execPath), "..", "lib", "node_modules", "npm", "bin", "npm-cli.js"),
+            path.join(execDir, "node_modules", "npm", "bin", "npm-cli.js"),
+            path.join(execDir, "..", "lib", "node_modules", "npm", "bin", "npm-cli.js"),
             "/usr/lib/node_modules/npm/bin/npm-cli.js",
-            "/usr/local/lib/node_modules/npm/bin/npm-cli.js"
-        ].filter(Boolean);
+            "/usr/local/lib/node_modules/npm/bin/npm-cli.js",
+            "/usr/share/node_modules/npm/bin/npm-cli.js"
+        ];
         return candidates.find((candidate) => fs.existsSync(candidate)) || null;
     }
 

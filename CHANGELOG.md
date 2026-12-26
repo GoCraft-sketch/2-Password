@@ -13,10 +13,11 @@ All notable changes to the project are documented in this file. The project foll
 - Fixed `secureRandomIndex` so non-integer, negative, or `> 2^32` bounds throw `RangeError` instead of biasing selection or hanging; `0`/`1` still return `0`.
 - Fixed renderer bugs: the strength-check input is now masked together with the generated password, batch size changes trim stale rows, `checkInput` is bounded to 1024 characters, and two ESLint `no-useless-assignment` issues were removed.
 - CI now audits all dependencies (`npm audit --audit-level=high`) and adds pull-request Dependency Review (high/critical, read-only token), weekly grouped Dependabot updates, CycloneDX SBOM generation/upload, and `persist-credentials: false` on every checkout.
+- Hardened `scripts/make-sbom.mjs` against environment-controlled path injection (the CodeQL high-severity finding on PR #17): npm CLI discovery ignores `npm_execpath` and only checks fixed paths relative to the running Node installation or standard POSIX prefixes, and `--out` paths outside the project root are rejected. `tests/sbom-builder.test.mjs` covers SBOM output validation, traversal rejection, and verifies a malicious `npm_execpath` is never executed.
 
 ### Changed
 - Refactored `src/core.js` into OOP classes (`SecureRandom`, `CharsetPolicy`, `EntropyCalculator`, `PasswordGenerator`, `PassphraseGenerator`, `StrengthEstimator`) and `settings-store.js` into a `SettingsStore` class while keeping the existing functional/factory APIs and regenerating `website/app/`.
-- Added deterministic property/fuzz tests (`tests/core-fuzz.test.mjs`), Electron/CI hardening tests (`tests/hardening.test.mjs`, `tests/workflow-security.test.mjs`), and extended settings-store and desktop E2E coverage.
+- Added deterministic property/fuzz tests (`tests/core-fuzz.test.mjs`), Electron/CI hardening tests (`tests/hardening.test.mjs`, `tests/workflow-security.test.mjs`), SBOM builder tests (`tests/sbom-builder.test.mjs`), and extended settings-store and desktop E2E coverage.
 - Updated `README.md`, `SECURITY.md`, and `docs/source-map.md` for the hardened runtime, OOP modules, SBOM/lint commands, workflows, and test coverage.
 
 ### Documentation

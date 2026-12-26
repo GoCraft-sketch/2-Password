@@ -39,7 +39,7 @@ inside it, regardless of where you cloned or extracted the project on your machi
 | --- | --- |
 | `scripts/make-icon.ps1` | Generates `assets/icon.ico` (16–128 DIB frames + 256 PNG) and `icon-256/512/1024.png` from the lock logo. |
 | `scripts/make-installer-brand.ps1` | Generates the installer/uninstaller icons and NSIS images: `installerIcon.ico`, `uninstallerIcon.ico`, `installerHeaderIcon.ico`, `installerHeader.bmp`, `installerSidebar.bmp`, `uninstallerSidebar.bmp`. |
-| `scripts/make-sbom.mjs` | `CycloneDxSbomBuilder` class: runs npm's built-in `npm sbom --sbom-format=cyclonedx` through the current Node binary (no shell) and writes a validated CycloneDX JSON SBOM. |
+| `scripts/make-sbom.mjs` | `CycloneDxSbomBuilder` class: runs npm's built-in `npm sbom --sbom-format=cyclonedx` through the current Node binary (no shell) and writes a validated CycloneDX JSON SBOM. Discovers npm only at fixed paths next to the running Node installation (ignores `npm_execpath`) and rejects `--out` paths outside the project root. |
 | `scripts/sync-web.mjs` | Copies the application files from `src/` to `website/app/` and generates the PWA web version (`index.html`, `manifest`, `sw.js`, `web.js`). |
 | `scripts/make-download-page.mjs` | Generates `website/download.html` from `website/index.html`, changing the download link to `2 Password.exe`. |
 | `scripts/checksums.mjs` | Computes the SHA-256 and sizes of the files in `website/downloads` and writes `SHA256SUMS.txt` and `downloads.json`. |
@@ -58,6 +58,7 @@ inside it, regardless of where you cloned or extracted the project on your machi
 | `tests/core-fuzz.test.mjs` | OOP core classes and facade compatibility, `secureRandomIndex` validation, deterministic property/fuzz tests for shuffle, passwords, passphrases, strength evaluation, and pool estimation. |
 | `tests/hardening.test.mjs` | Electron fuses, hardened `webPreferences`, navigation/popup/webview/DevTools blocking, permissions and local-only requests, IPC sender checks, frozen preload API, CSP/maxlength in desktop and web HTML, packaged-build `--dev` and remote-debugging handling. |
 | `tests/workflow-security.test.mjs` | Action SHA pinning + version comments, read-only top-level permissions, concurrency/safe triggers, `persist-credentials: false`, Dependabot config, Dependency Review workflow, toolchain metadata and CI steps. |
+| `tests/sbom-builder.test.mjs` | SBOM builder output validation, project-root output containment, and proof that the CLI ignores an attacker-controlled `npm_execpath`. |
 | `tests/i18n.test.mjs` | The ten languages, native names, RTL/LTR, translation, symbol normalization. |
 | `tests/settings-store.test.mjs` | `SettingsStore` class/factory API, sanitization and limits, hostile types, prototype-pollution resistance, defensive copies, 64 KB cap, atomic writes, reading/writing/resetting settings, POSIX permissions. |
 | `tests/installer-brand.test.mjs` | Installer icons, ICO frames (DIB + PNG), NSIS images, generation scripts. |

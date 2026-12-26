@@ -21,7 +21,7 @@
   "scripts": {
     "start": "electron .",
     "dev": "electron . --dev",
-    "test": "node --test tests/core.test.mjs tests/core-fuzz.test.mjs tests/hardening.test.mjs tests/legacy-retirement.test.mjs tests/workflow-layout.test.mjs tests/workflow-security.test.mjs tests/i18n.test.mjs tests/installer-brand.test.mjs tests/settings-store.test.mjs tests/site.test.mjs",
+    "test": "node --test tests/core.test.mjs tests/core-fuzz.test.mjs tests/hardening.test.mjs tests/legacy-retirement.test.mjs tests/workflow-layout.test.mjs tests/workflow-security.test.mjs tests/sbom-builder.test.mjs tests/i18n.test.mjs tests/installer-brand.test.mjs tests/settings-store.test.mjs tests/site.test.mjs",
     "test:e2e": "node tests/desktop.e2e.mjs",
     "lint": "eslint .",
     "sbom": "node scripts/make-sbom.mjs",
