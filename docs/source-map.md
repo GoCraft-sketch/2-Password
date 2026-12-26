@@ -27,8 +27,9 @@ inside it, regardless of where you cloned or extracted the project on your machi
 | --- | --- |
 | `src/index.html` | The structure of the interface: the password field, options, strength bar, language menu with globe button, settings, and footer. |
 | `src/styles.css` | All styles: dark/light/auto theme, RTL/LTR, language menu, flags, font-size responsiveness, and interface animations. |
-| `src/renderer.js` | Interface logic: events, batch generation, copying, clipboard clear countdown, opening/closing the language menu, keyboard shortcuts, and saving settings. |
+| `src/renderer.js` | Interface logic: events, batch generation, copying, verified clipboard auto-clear, opening/closing the language menu, keyboard shortcuts, and saving settings. |
 | `src/core.js` | The generation core: secure random passwords (CSPRNG), Diceware passphrases, entropy calculation, strength evaluation, and exclusion of similar characters. |
+| `src/clipboard-policy.js` | Shared clipboard-safety policy: reads the clipboard and clears it only when its text exactly matches the copied value; used by the Electron main process, the PWA, and tests. |
 | `src/i18n.js` | Complete dictionaries for the ten languages (ar, en, zh, de, tr, fr, ar-TN, es, hi, eo), the `normalize` and `isRtl` functions, and text and title translation. |
 | `src/wordlist.js` | The complete EFF Diceware list (7776 words) used in passphrases. |
 | `src/flags/*.svg` | Flags for the ten languages shown in the globe menu. |
@@ -54,13 +55,14 @@ inside it, regardless of where you cloned or extracted the project on your machi
 | File | Covers |
 | --- | --- |
 | `tests/core.test.mjs` | Generation, entropy, strength evaluation, Diceware passphrases. |
+| `tests/clipboard-policy.test.mjs` | Clipboard auto-clear policy: exact-match verification, external replacement, unavailable/denied reads, Desktop/PWA adapters, and no blind clipboard writes. |
 | `tests/i18n.test.mjs` | The ten languages, native names, RTL/LTR, translation, symbol normalization. |
 | `tests/settings-store.test.mjs` | Reading/writing/sanitizing settings. |
 | `tests/installer-brand.test.mjs` | Installer icons, ICO frames (DIB + PNG), NSIS images, generation scripts. |
 | `tests/legacy-retirement.test.mjs` | Confirms the retired Electron 22 Legacy build is absent from CI, build scripts, portable ZIPs, site assembly, runtime code, translations, landing pages, download metadata, and support docs. |
 | `tests/workflow-layout.test.mjs` | Confirms the split workflows only contain jobs that run for their trigger (PR CI calls the reusable core workflow, `main` publishes Pages, `v*` tags create releases, macOS is manual) and have no job-level `if` conditions that would show gray skipped checks. |
 | `tests/site.test.mjs` | Website pages, checksums, deploy-time size refresh, download links, and the presence of all assets. |
-| `tests/desktop.e2e.mjs` | Comprehensive test of the real application via Electron: languages, theme, copying, window stability, saving settings. |
+| `tests/desktop.e2e.mjs` | Comprehensive test of the real application via Electron: languages, theme, copying and verified auto-clear (including graceful quit), window stability, saving settings. |
 
 ## ⚙️ Build configuration
 

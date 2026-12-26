@@ -97,6 +97,7 @@
         checkBits: null,
         persistTimer: null,
         webClearTimer: null,
+        webClipboardText: null,
         loaded: false
     };
 
@@ -333,7 +334,11 @@
     }
 
     function updateCopyHint() {
-        ui.copyHint.textContent = state.settings.autoClear ? t("copyAutoClearNote") : t("copyNoAutoClearNote");
+        if (!state.settings.autoClear) {
+            ui.copyHint.textContent = t("copyNoAutoClearNote");
+            return;
+        }
+        ui.copyHint.textContent = t(bridge ? "copyAutoClearNote" : "copyWebAutoClearNote");
     }
 
     /* ---------- Sync between settings and interface ---------- */
@@ -652,22 +657,64 @@
         return succeeded;
     }
 
-    function scheduleWebClipboardClear() {
+    function cancelWebClipboardClear() {
         if (state.webClearTimer) {
             clearTimeout(state.webClearTimer);
             state.webClearTimer = null;
         }
-        if (!state.settings.autoClear) return;
+        state.webClipboardText = null;
+    }
 
+    function showWebClipboardUnverified() {
+        if (state.settings.autoClear) {
+            ui.copyHint.textContent = t("copyClipboardNotClearedNote");
+        }
+    }
+
+    function scheduleWebClipboardClear(expectedText) {
+        cancelWebClipboardClear();
+        if (!state.settings.autoClear || !expectedText) return;
+
+        state.webClipboardText = expectedText;
         state.webClearTimer = setTimeout(async function () {
             state.webClearTimer = null;
-            try {
-                if (document.hasFocus() && navigator.clipboard && window.isSecureContext) {
-                    await navigator.clipboard.writeText("");
-                    showClipboardCleared();
+            var expected = state.webClipboardText;
+            if (!expected) return;
+
+            var canVerify = window.ClipboardPolicy &&
+                typeof window.ClipboardPolicy.clearIfUnchanged === "function" &&
+                window.isSecureContext &&
+                document.hasFocus() &&
+                navigator.clipboard &&
+                typeof navigator.clipboard.readText === "function";
+
+            if (!canVerify) {
+                if (state.webClipboardText === expected) {
+                    state.webClipboardText = null;
                 }
+                showWebClipboardUnverified();
+                return;
+            }
+
+            var result;
+            try {
+                // The shared policy reads first and writes an empty string only after
+                // the clipboard is verified to still contain exactly expectedText.
+                result = await window.ClipboardPolicy.clearIfUnchanged(navigator.clipboard, expected);
             } catch (error) {
-                // The browser may reject writes in the background; do not show an error to the user.
+                result = { status: "unverified" };
+            }
+
+            if (state.webClipboardText !== expected) {
+                // A newer copy owns the pending clear now.
+                return;
+            }
+            state.webClipboardText = null;
+
+            if (result.status === "cleared") {
+                showClipboardCleared();
+            } else if (result.status !== "changed") {
+                showWebClipboardUnverified();
             }
         }, AUTO_CLEAR_MS);
     }
@@ -687,10 +734,14 @@
                 if (!copied) throw new Error("Clipboard rejected the text");
             } else if (navigator.clipboard && window.isSecureContext) {
                 await navigator.clipboard.writeText(text);
-                scheduleWebClipboardClear();
-            } else if (!fallbackCopy(text)) {
-                throw new Error("Copy command failed");
+                scheduleWebClipboardClear(text);
+            } else {
+                cancelWebClipboardClear();
+                if (!fallbackCopy(text)) {
+                    throw new Error("Copy command failed");
+                }
             }
+            updateCopyHint();
             showCopyState(button, "copied", isItem);
         } catch (error) {
             console.error("Copy failed:", error);
@@ -749,7 +800,12 @@
     bindCheckbox(ui.autoClear, "autoClear");
     bindCheckbox(ui.historyToggle, "history");
 
-    ui.autoClear.addEventListener("change", updateCopyHint);
+    ui.autoClear.addEventListener("change", function () {
+        if (!state.settings.autoClear) {
+            cancelWebClipboardClear();
+        }
+        updateCopyHint();
+    });
 
     ui.historyToggle.addEventListener("change", function () {
         if (!ui.historyToggle.checked) {

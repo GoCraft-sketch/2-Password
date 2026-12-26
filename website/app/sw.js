@@ -4,12 +4,13 @@
    ============================================================ */
 "use strict";
 
-var CACHE_NAME = "twopassword-web-v3";
+var CACHE_NAME = "twopassword-web-v4";
 var APP_SHELL = [
     "./",
     "./index.html",
     "./styles.css",
     "./core.js",
+    "./clipboard-policy.js",
     "./i18n.js",
     "./wordlist.js",
     "./renderer.js",

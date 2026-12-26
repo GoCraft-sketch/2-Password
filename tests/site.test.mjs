@@ -85,6 +85,7 @@ test("website/app/index.html matches the generator output (PWA shell)", () => {
     assert.doesNotMatch(generated, /connect-src 'none'/);
     assert.match(generated, /<script src="wordlist\.js" defer><\/script>/);
     assert.match(generated, /<script src="core\.js" defer><\/script>/);
+    assert.match(generated, /<script src="clipboard-policy\.js" defer><\/script>/);
     assert.match(generated, /<script src="i18n\.js" defer><\/script>/);
     assert.match(generated, /<script src="web\.js" defer><\/script>/);
 });
@@ -132,11 +133,11 @@ test("PWA manifest is complete and every referenced file exists", () => {
 
 test("service worker cache shell lists existing files and new shared modules", () => {
     const sw = fs.readFileSync(path.join(appDir, "sw.js"), "utf8");
-    assert.match(sw, /twopassword-web-v3/);
+    assert.match(sw, /twopassword-web-v4/);
     const shellMatch = sw.match(/var APP_SHELL = \[([\s\S]*?)\];/);
     assert.ok(shellMatch, "APP_SHELL array not found");
     const entries = [...shellMatch[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-    for (const required of ["./index.html", "./core.js", "./i18n.js", "./wordlist.js", "./renderer.js", "./web.js", "./manifest.webmanifest"]) {
+    for (const required of ["./index.html", "./core.js", "./clipboard-policy.js", "./i18n.js", "./wordlist.js", "./renderer.js", "./web.js", "./manifest.webmanifest"]) {
         assert.ok(entries.includes(required), `APP_SHELL is missing ${required}`);
     }
     for (const entry of entries) {
