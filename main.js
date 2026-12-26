@@ -14,6 +14,7 @@ const {
 } = require("electron");
 
 const i18n = require("./src/i18n");
+const ClipboardPolicy = require("./src/clipboard-policy.js");
 const { createSettingsStore, sanitizeBounds } = require("./settings-store");
 
 const APP_ID = "com.abdo.twopassword";
@@ -34,6 +35,9 @@ let settings = null;
 let currentLang = "ar";
 let autoUpdater = null;
 let clipboardClearTimer = null;
+let pendingClipboardText = null;
+let clipboardQuitCheckInProgress = false;
+let clipboardQuitCheckComplete = false;
 let windowStateTimer = null;
 
 // Enable full sandboxing for every renderer before anything else.
@@ -92,17 +96,33 @@ if (!gotSingleInstanceLock) {
         });
     });
 
-    app.on("before-quit", () => {
-        // If a password is still on the clipboard when quitting during the auto-clear timer, clear it.
+    app.on("before-quit", (event) => {
+        // A graceful quit is asynchronous while the clipboard is verified: prevent this
+        // first pass, check the current clipboard, clear only a matching value, then quit.
+        if (!clipboardQuitCheckComplete && pendingClipboardText) {
+            event.preventDefault();
+            if (clipboardQuitCheckInProgress) return;
+
+            clipboardQuitCheckInProgress = true;
+            if (clipboardClearTimer) {
+                clearTimeout(clipboardClearTimer);
+                clipboardClearTimer = null;
+            }
+            clearPendingClipboard(pendingClipboardText, false)
+                .catch(() => false)
+                .then(() => {
+                    clipboardQuitCheckInProgress = false;
+                    clipboardQuitCheckComplete = true;
+                    app.quit();
+                });
+            return;
+        }
+
         if (clipboardClearTimer) {
             clearTimeout(clipboardClearTimer);
             clipboardClearTimer = null;
-            try {
-                clipboard.clear();
-            } catch (error) {
-                // Ignore clipboard errors during shutdown.
-            }
         }
+        pendingClipboardText = null;
         if (windowStateTimer) {
             clearTimeout(windowStateTimer);
             windowStateTimer = null;
@@ -324,8 +344,38 @@ async function writeClipboardText(text) {
     await clipboard.writeText(text);
 }
 
-async function readClipboardText() {
-    return clipboard.readText();
+function cancelClipboardClear() {
+    if (clipboardClearTimer) {
+        clearTimeout(clipboardClearTimer);
+        clipboardClearTimer = null;
+    }
+    pendingClipboardText = null;
+}
+
+// Clears the clipboard only if it still holds expectedText. Never writes or clears
+// when the read fails, the API is unavailable, or another program replaced the text.
+async function clearPendingClipboard(expectedText, notifyRenderer) {
+    if (!expectedText) return false;
+
+    let result;
+    try {
+        result = await ClipboardPolicy.clearIfUnchanged(clipboard, expectedText);
+    } catch (error) {
+        result = { status: ClipboardPolicy.STATUS.UNVERIFIED };
+    }
+
+    // If a newer copy replaced the pending text while the read was in flight,
+    // keep that newer pending state untouched.
+    const stillPending = pendingClipboardText === expectedText;
+    if (stillPending) {
+        pendingClipboardText = null;
+    }
+
+    const cleared = result.status === ClipboardPolicy.STATUS.CLEARED;
+    if (cleared && stillPending && notifyRenderer && mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("clipboard:cleared");
+    }
+    return cleared;
 }
 
 function registerIpcHandlers() {
@@ -344,26 +394,15 @@ function registerIpcHandlers() {
             return false;
         }
 
-        if (clipboardClearTimer) {
-            clearTimeout(clipboardClearTimer);
-            clipboardClearTimer = null;
-        }
+        cancelClipboardClear();
 
         const delay = Number(clearAfterMs);
         if (Number.isFinite(delay) && delay >= 1000 && delay <= 600000) {
-            clipboardClearTimer = setTimeout(async () => {
+            pendingClipboardText = text;
+            clipboardClearTimer = setTimeout(() => {
                 clipboardClearTimer = null;
-                try {
-                    const current = await readClipboardText();
-                    if (current === text) {
-                        clipboard.clear();
-                        if (mainWindow && !mainWindow.isDestroyed()) {
-                            mainWindow.webContents.send("clipboard:cleared");
-                        }
-                    }
-                } catch (error) {
-                    // Ignore clipboard errors.
-                }
+                const expected = pendingClipboardText;
+                clearPendingClipboard(expected, true).catch(() => {});
             }, delay);
         }
 
@@ -392,6 +431,10 @@ function applySettings(next) {
     settings = next;
     currentLang = next.language;
     nativeTheme.themeSource = next.theme;
+
+    if (!next.autoClear) {
+        cancelClipboardClear();
+    }
 
     if (currentLang !== previousLang) {
         buildApplicationMenu();

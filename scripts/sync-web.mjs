@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const SHARED_FILES = ["core.js", "i18n.js", "wordlist.js", "renderer.js", "styles.css"];
+export const SHARED_FILES = ["core.js", "clipboard-policy.js", "i18n.js", "wordlist.js", "renderer.js", "styles.css"];
 export const SHARED_DIRS = ["flags"];
 
 const DESKTOP_CSP =

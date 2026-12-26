@@ -36,7 +36,7 @@ alongside an installable web version (**PWA**), a complete English landing page,
 - **Batch generation** (1 / 5 / 10 / 20) with copying any result and hiding/showing results.
 - **Guarantee of one character from each enabled character set** + Fisher–Yates shuffle + unbiased selection from a CSPRNG.
 - **Broader exclusion of similar characters**: `l I 1 O 0 o 5 S 8 B 2 Z 6 G`.
-- **Automatic clipboard clearing** after 60 seconds (optional, enabled by default) without touching anything the user copies later.
+- **Automatic clipboard clearing** after 60 seconds (optional, enabled by default) only after verifying the clipboard still holds the copied item, so content you copy later from another app is left untouched.
 - **10 languages** (Arabic, English, Chinese, German, Turkish, French, Tunisian, Spanish, Hindi, Esperanto) with instant switching from the globe menu, and a **dark/light/automatic theme** following the system.
 - **Saving settings** and the window position and size locally (`settings.json`) and restoring them safely.
 - **Temporary in-memory history** of the last 5 results (optional, never written to disk).
@@ -80,8 +80,8 @@ All screenshots show the English interface.
 ![2 Password 1.2.0 architecture overview](docs/architecture.png)
 
 - **Desktop app** (`main.js`, `preload.js`, `src/`): a fixed 760×600 window, sandboxed renderer, strict Content Security Policy, a narrow validated IPC surface, and fully offline operation.
-- **Shared core** (`src/core.js`, `src/i18n.js`, `src/wordlist.js`): one generation, evaluation, and localization layer used directly by the desktop renderer and synchronized into `website/app/` for the PWA by `scripts/sync-web.mjs` (parity is enforced by `tests/site.test.mjs`).
-- **Website and PWA** (`website/`): self-contained English landing page, generated direct-download page, SHA-256 integrity tables, an installable offline PWA with Service Worker v3, and fixed-name downloadable builds.
+- **Shared core and policy** (`src/core.js`, `src/clipboard-policy.js`, `src/i18n.js`, `src/wordlist.js`): one generation, evaluation, clipboard-safety policy, and localization layer used directly by the desktop renderer and synchronized into `website/app/` for the PWA by `scripts/sync-web.mjs` (parity is enforced by `tests/site.test.mjs`).
+- **Website and PWA** (`website/`): self-contained English landing page, generated direct-download page, SHA-256 integrity tables, an installable offline PWA with Service Worker v4, and fixed-name downloadable builds.
 - **Automation** (`.github/workflows/` + npm scripts): unit/site/desktop tests, multi-platform electron-builder targets, site assembly, checksum generation, WinGet manifest validation, GitHub Pages deployment, and tagged GitHub Releases.
 
 The editable diagram source is [`docs/architecture.svg`](docs/architecture.svg).
@@ -323,19 +323,19 @@ website/
 ├── index.html                 # English LTR landing page (visitor OS detection + SHA-256 checksums section + FAQ)
 ├── download.html              # Full copy with the same design — Windows 10/11 buttons download 2 Password.exe
 ├── app-screenshot.png         # Interface screenshot (760×600)
-├── app/                       # PWA: index.html, styles.css, renderer.js, core.js, i18n.js,
+├── app/                       # PWA: index.html, styles.css, renderer.js, core.js, clipboard-policy.js, i18n.js,
 │                              #      wordlist.js, web.js, sw.js, manifest.webmanifest, flags/,
 │                              #      192/512/apple-touch icons + 1280×720 and 720×1280 screenshots
 └── downloads/                 # Fixed-name files + SHA256SUMS.txt + downloads.json
 ```
 
-- The files `website/app/core.js`, `i18n.js`, `wordlist.js`, `renderer.js`, `styles.css`, the `flags/` folder, and `app/index.html`
+- The files `website/app/core.js`, `clipboard-policy.js`, `i18n.js`, `wordlist.js`, `renderer.js`, `styles.css`, the `flags/` folder, and `app/index.html`
   are **generated** from `src/` via `npm run sync:web` — do not edit them manually (the `tests/site.test.mjs` test verifies they match).
 - `website/download.html` is generated from `website/index.html` via `npm run make:download`; the only difference is replacing
   `2 Password Setup.exe` with `2 Password.exe` in Windows 10/11 links and text (outside the checksum table).
 - **PWA manifest**: `id`, `display_override`, two screenshots (`wide` 1280×720 and `narrow` 720×1280),
   shortcuts "Generate Password" and "Passphrase" (`?mode=password|passphrase`).
-- **Service Worker v3**: caches the full app shell including `core.js`, `i18n.js`, `wordlist.js`, and the ten `flags/*.svg` flags,
+- **Service Worker v4**: caches the full app shell including `core.js`, `clipboard-policy.js`, `i18n.js`, `wordlist.js`, and the ten `flags/*.svg` flags,
   and uses a cache-first strategy with network update on success.
 - **Deployment via GitHub Pages**: the workflow assembles `_site` from the actual build outputs, then uploads and deploys it.
   To enable it: Settings → Pages → Source: **GitHub Actions**.
@@ -358,9 +358,11 @@ website/
   moving to a custom app protocol is tracked as a follow-up so that fuse can be disabled too.
 - **Controlled IPC**: limited channels (`clipboard:write-text`, `settings:load`, `settings:save`) with validation of
   the sender, type, and limits.
-- **Clipboard**: copying is immediate; with the auto-clear option enabled, the clipboard is read after 60 seconds and cleared only if its
-  content still matches the copied text (read via the Electron Promise-based clipboard API).
-  The timer and pending content are cleared on exit.
+- **Clipboard**: copying is immediate. With auto-clear enabled, the clipboard is read after 60 seconds (and during a graceful
+  quit while a clear is pending) and cleared only if it still holds the copied text. The desktop app verifies through
+  Electron's clipboard API; the PWA calls `navigator.clipboard.readText()` and writes an empty string only after an exact
+  match, leaving the clipboard untouched when verification is unavailable or denied. Because reading and clearing are separate
+  platform calls, a very small race remains if another program writes between the read and the clear.
 - **Settings**: the `SettingsStore` class sanitizes values, rejects unknown keys and prototype-pollution payloads,
   caps the file at 64 KB, returns defensive copies, and writes atomically to `userData/settings.json` through an
   exclusively created random-suffix temp file (`0600`, directory `0700` on POSIX; deferred write with `flush` on exit);
@@ -427,12 +429,13 @@ The CI/CD is split across focused workflows so each run only lists jobs that act
 | `tests/hardening.test.mjs` | `electronFuses` config, hardened `webPreferences`, navigation/popup/webview/DevTools blocking, session and device permissions, local-only requests, IPC sender validation, frozen preload API, strict CSP and `maxlength` in desktop + web HTML, packaged `--dev`/remote-debugging handling |
 | `tests/settings-store.test.mjs` | `SettingsStore` class/factory API, sanitization limits and hostile types, prototype-pollution resistance, defensive copies, 64 KB cap, missing-directory creation, atomic writes, acceptance of the ten languages, deferred write and `flush`, corrupted file, POSIX `0600` permissions |
 | `tests/i18n.test.mjs` | The ten languages in display order with their native names and flags, normalization and aliases (`tn`/`aeb` → `ar-TN`), RTL/LTR direction, dictionary completeness and absence of missing strings or mismatched placeholders, font checks, and applying translations to the DOM |
-| `tests/site.test.mjs` | Version 1.2.0, `src` matching `website/app` (including `flags/`), presence of the ten flags, PWA manifest and screenshot/icon dimensions, Service Worker v3, `download.html` matching, presence of links and assets, validity of SHA-256 and `downloads.json` and the checksum table, and deploy-time refresh of every download size label |
+| `tests/clipboard-policy.test.mjs` | Shared clipboard auto-clear policy: exact-match verification, external replacement, failed/denied reads, synchronous and asynchronous clipboard adapters, no blind writes, and static checks that production code clears only through the policy |
+| `tests/site.test.mjs` | Version 1.2.0, `src` matching `website/app` (including `clipboard-policy.js` and `flags/`), presence of the ten flags, PWA manifest and screenshot/icon dimensions, Service Worker v4, `download.html` matching, presence of links and assets, validity of SHA-256 and `downloads.json` and the checksum table, and deploy-time refresh of every download size label |
 | `tests/legacy-retirement.test.mjs` | Retired Electron 22 Legacy build is absent from CI, npm scripts, ZIP/site assembly, runtime code, all 10 translations, landing pages, OS profiles, download metadata, and support docs |
 | `tests/workflow-layout.test.mjs` | Split CI workflows: pull-request CI calls the reusable core workflow, `main` publishes Pages, `v*` tags create releases, macOS is manual, and no workflow keeps job-level conditions that would display gray skipped checks |
 | `tests/workflow-security.test.mjs` | Every external Action pinned to a 40-hex SHA with a version comment, top-level read-only permissions, concurrency, forbidden triggers, `persist-credentials: false` on every checkout, Dependabot ecosystems/schedule, pull-request-only Dependency Review with read-only token, toolchain metadata and CI steps |
 | `tests/sbom-builder.test.mjs` | `CycloneDxSbomBuilder` validates npm SBOM output and rejects invalid or unexpected documents; refuses `--out` paths outside the project root; CLI ignores a malicious `npm_execpath` and writes a real CycloneDX SBOM |
-| `tests/desktop.e2e.mjs` | Running Electron via CDP: generation, passphrase, batches (including trimming when the batch size shrinks), hiding (including the strength input type), evaluation, settings, the ten-language menu with flags and native names and its keyboard navigation and RTL/LTR direction for each language, dark theme, saving, copying and automatic clipboard clearing, shortcuts |
+| `tests/desktop.e2e.mjs` | Running Electron via CDP: generation, passphrase, batches (including trimming when the batch size shrinks), hiding (including the strength input type), evaluation, settings, the ten-language menu with flags and native names and its keyboard navigation and RTL/LTR direction for each language, dark theme, saving, copying and verified automatic clipboard clearing (including externally replaced clipboard and graceful-quit cases), shortcuts |
 
 `npm test` runs only the `*.test.mjs` tests; the desktop test is run via `npm run test:e2e`.
 
@@ -447,6 +450,7 @@ The CI/CD is split across focused workflows so each run only lists jobs that act
 ├── src/
 │   ├── index.html               # Application UI shell (localized to 10 languages) + strict CSP
 │   ├── core.js                  # OOP generation/evaluation core with compatible facade (shared UMD)
+│   ├── clipboard-policy.js      # Shared clipboard auto-clear policy: read-and-verify before clearing (shared UMD)
 │   ├── i18n.js                  # 10-language dictionaries + translation application and RTL/LTR direction
 │   ├── flags/                   # The ten language flags (SVG) + flag-icons license
 │   ├── wordlist.js              # EFF 7,776-word list

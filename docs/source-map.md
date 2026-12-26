@@ -27,8 +27,9 @@ inside it, regardless of where you cloned or extracted the project on your machi
 | --- | --- |
 | `src/index.html` | The structure of the interface: the password field, options, strength bar, language menu with globe button, settings, and footer. |
 | `src/styles.css` | All styles: dark/light/auto theme, RTL/LTR, language menu, flags, font-size responsiveness, and interface animations. |
-| `src/renderer.js` | Interface logic: events, batch generation, copying, clipboard clear countdown, opening/closing the language menu, keyboard shortcuts, and saving settings. |
+| `src/renderer.js` | Interface logic: events, batch generation, copying, verified clipboard auto-clear, opening/closing the language menu, keyboard shortcuts, and saving settings. |
 | `src/core.js` | The generation core as OOP classes (`SecureRandom`, `CharsetPolicy`, `EntropyCalculator`, `PasswordGenerator`, `PassphraseGenerator`, `StrengthEstimator`) with a compatible functional facade: CSPRNG passwords, Diceware passphrases, entropy calculation, strength evaluation, and similar-character exclusion. `secureRandomIndex` rejects non-integer, negative, and `> 2^32` bounds. |
+| `src/clipboard-policy.js` | Shared clipboard-safety policy: reads the clipboard and clears it only when its text exactly matches the copied value; used by the Electron main process, the PWA, and tests. |
 | `src/i18n.js` | Complete dictionaries for the ten languages (ar, en, zh, de, tr, fr, ar-TN, es, hi, eo), the `normalize` and `isRtl` functions, and text and title translation. |
 | `src/wordlist.js` | The complete EFF Diceware list (7776 words) used in passphrases. |
 | `src/flags/*.svg` | Flags for the ten languages shown in the globe menu. |
@@ -56,6 +57,7 @@ inside it, regardless of where you cloned or extracted the project on your machi
 | --- | --- |
 | `tests/core.test.mjs` | Generation, entropy, strength evaluation, Diceware passphrases. |
 | `tests/core-fuzz.test.mjs` | OOP core classes and facade compatibility, `secureRandomIndex` validation, deterministic property/fuzz tests for shuffle, passwords, passphrases, strength evaluation, and pool estimation. |
+| `tests/clipboard-policy.test.mjs` | Clipboard auto-clear policy: exact-match verification, external replacement, unavailable/denied reads, Desktop/PWA adapters, and no blind clipboard writes. |
 | `tests/hardening.test.mjs` | Electron fuses, hardened `webPreferences`, navigation/popup/webview/DevTools blocking, permissions and local-only requests, IPC sender checks, frozen preload API, CSP/maxlength in desktop and web HTML, packaged-build `--dev` and remote-debugging handling. |
 | `tests/workflow-security.test.mjs` | Action SHA pinning + version comments, read-only top-level permissions, concurrency/safe triggers, `persist-credentials: false`, Dependabot config, Dependency Review workflow, toolchain metadata and CI steps. |
 | `tests/sbom-builder.test.mjs` | SBOM builder output validation, project-root output containment, and proof that the CLI ignores an attacker-controlled `npm_execpath`. |
@@ -65,7 +67,7 @@ inside it, regardless of where you cloned or extracted the project on your machi
 | `tests/legacy-retirement.test.mjs` | Confirms the retired Electron 22 Legacy build is absent from CI, build scripts, portable ZIPs, site assembly, runtime code, translations, landing pages, download metadata, and support docs. |
 | `tests/workflow-layout.test.mjs` | Confirms the split workflows only contain jobs that run for their trigger (PR CI calls the reusable core workflow, `main` publishes Pages, `v*` tags create releases, macOS is manual) and have no job-level `if` conditions that would show gray skipped checks. |
 | `tests/site.test.mjs` | Website pages, checksums, deploy-time size refresh, download links, and the presence of all assets. |
-| `tests/desktop.e2e.mjs` | Comprehensive test of the real application via Electron: languages, theme, copying, window stability, saving settings. |
+| `tests/desktop.e2e.mjs` | Comprehensive test of the real application via Electron: languages, theme, copying and verified auto-clear (including graceful quit), window stability, saving settings. |
 
 ## ⚙️ Build configuration
 

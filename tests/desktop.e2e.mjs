@@ -33,11 +33,11 @@ function sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function waitForTarget(timeoutMs = 30000) {
+async function waitForTarget(targetPort = port, timeoutMs = 30000) {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
         try {
-            const response = await fetch(`http://127.0.0.1:${port}/json/list`);
+            const response = await fetch(`http://127.0.0.1:${targetPort}/json/list`);
             const targets = await response.json();
             const page = targets.find((target) => target.type === "page" && /src\/index\.html/i.test(target.url));
             if (page) return page;
@@ -107,6 +107,24 @@ function readClipboard() {
     }
 }
 
+async function waitForPageReady(cdp, attempts = 80) {
+    let ready = false;
+    for (let i = 0; i < attempts && !ready; i++) {
+        try {
+            ready = await cdp.evaluate(`Boolean(
+                document.readyState === 'complete' &&
+                document.getElementById('output') &&
+                window.passwordGenerator &&
+                typeof window.passwordGenerator.copyText === 'function'
+            )`);
+        } catch {
+            ready = false;
+        }
+        if (!ready) await sleep(250);
+    }
+    return ready;
+}
+
 function writeClipboard(text) {
     if (!isWindows) return;
     for (let attempt = 0; attempt < 4; attempt++) {
@@ -116,6 +134,102 @@ function writeClipboard(text) {
         if (readClipboard() === text) return;
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 80);
     }
+}
+
+async function waitForClipboard(expected, timeoutMs = 5000) {
+    const deadline = Date.now() + timeoutMs;
+    let current = readClipboard();
+    while (current !== expected && Date.now() < deadline) {
+        await sleep(150);
+        current = readClipboard();
+    }
+    return current;
+}
+
+/**
+ * Launches a short-lived Electron instance, copies a token, optionally replaces the
+ * clipboard from "another program", then requests a normal window close so
+ * before-quit runs. Returns the clipboard contents after the process has exited.
+ */
+async function runQuitClipboardScenario(label, portOffset, replace) {
+    const scenarioPort = port + 10 + portOffset;
+    const scenarioProfile = path.join(os.tmpdir(), `twopassword-e2e-quit-${process.pid}-${portOffset}`);
+    fs.rmSync(scenarioProfile, { recursive: true, force: true });
+
+    const child = spawn(electronPath, [".", "--dev", `--remote-debugging-port=${scenarioPort}`, `--user-data-dir=${scenarioProfile}`], {
+        cwd: root,
+        stdio: ["ignore", "pipe", "pipe"],
+        env: { ...process.env, ELECTRON_ENABLE_LOGGING: "0" }
+    });
+    const exited = new Promise((resolve) => {
+        child.once("exit", (code, signal) => resolve({ code, signal }));
+    });
+
+    let cdp = null;
+    const result = {
+        label,
+        token: "",
+        replacement: "",
+        afterCopy: "",
+        afterReplacement: "",
+        finalClip: null,
+        exited: false,
+        exitCode: null,
+        error: ""
+    };
+
+    try {
+        const target = await waitForTarget(scenarioPort);
+        cdp = new CDP(target.webSocketDebuggerUrl);
+        await cdp.open();
+        if (!(await waitForPageReady(cdp))) {
+            throw new Error("Renderer page did not become ready in time");
+        }
+
+        writeClipboard("before-quit-start-" + Date.now());
+        result.token = `E2E-Quit-${label}-${Date.now()}`;
+        // The maximum delay keeps the timer out of the way so only before-quit can clear it.
+        await cdp.evaluate(`window.passwordGenerator.copyText(${JSON.stringify(result.token)}, 600000)`);
+        await sleep(150);
+        result.afterCopy = readClipboard();
+
+        if (replace) {
+            result.replacement = `user-replaced-quit-${label}-${Date.now()}`;
+            writeClipboard(result.replacement);
+            result.afterReplacement = readClipboard();
+        }
+
+        const closeOutput = execFileSync("powershell", [
+            "-NoProfile",
+            "-Command",
+            `(Get-Process -Id ${child.pid}).CloseMainWindow()`
+        ], { encoding: "utf8", timeout: 10000 }).trim();
+        if (closeOutput !== "True") {
+            throw new Error(`CloseMainWindow returned ${closeOutput}`);
+        }
+
+        const exit = await Promise.race([
+            exited,
+            new Promise((resolve) => setTimeout(() => resolve(null), 10000))
+        ]);
+        result.exited = Boolean(exit);
+        result.exitCode = exit ? exit.code : null;
+        await sleep(200);
+        result.finalClip = readClipboard();
+    } catch (error) {
+        result.error = error.message || String(error);
+    } finally {
+        if (cdp) cdp.close();
+        if (child.exitCode === null) {
+            try {
+                execFileSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+            } catch { /* ignore */ }
+        }
+        try {
+            fs.rmSync(scenarioProfile, { recursive: true, force: true });
+        } catch { /* ignore */ }
+    }
+    return result;
 }
 
 async function main() {
@@ -138,16 +252,7 @@ async function main() {
         cdp = new CDP(target.webSocketDebuggerUrl);
         await cdp.open();
         // Wait until the page has actually loaded before reading the DOM (the first launch can take longer).
-        let ready = false;
-        for (let i = 0; i < 80 && !ready; i++) {
-            try {
-                ready = await cdp.evaluate(`Boolean(document.readyState === 'complete' && document.getElementById('output'))`);
-            } catch {
-                ready = false;
-            }
-            if (!ready) await sleep(250);
-        }
-        if (!ready) throw new Error("Renderer page did not become ready in time");
+        if (!(await waitForPageReady(cdp))) throw new Error("Renderer page did not become ready in time");
 
         // ---------- 1) Startup and default generation ----------
         const initial = await cdp.evaluate(`JSON.stringify({
@@ -436,8 +541,8 @@ async function main() {
             await sleep(150);
             const afterCopy = readClipboard();
             check("desktop copy writes to system clipboard", afterCopy === copiedToken, afterCopy === copiedToken ? "match" : "mismatch");
-            await sleep(5200);
-            const afterClear = readClipboard();
+            await sleep(5100);
+            const afterClear = await waitForClipboard("", 5000);
             check("auto-clear empties clipboard after timeout", afterClear === "", afterClear === "" ? "empty" : "not empty");
 
             await cdp.evaluate(`window.passwordGenerator.copyText('token-2', 2500)`);
@@ -445,7 +550,7 @@ async function main() {
             const replacement = "user-replaced-" + Date.now();
             writeClipboard(replacement);
             const afterReplacement = readClipboard();
-            await sleep(3200);
+            await sleep(3600);
             const finalClip = readClipboard();
             // If an external program changes the clipboard while waiting, that is not the app;
             // what matters is that the app did not clear the replacement content (it must not become empty or 'token-2').
@@ -497,6 +602,29 @@ async function main() {
         try {
             fs.rmSync(profileDir, { recursive: true, force: true });
         } catch { /* ignore */ }
+    }
+
+    // ---------- 6) Graceful quit clipboard verification ----------
+    if (isWindows) {
+        const replaced = await runQuitClipboardScenario("replaced", 0, true);
+        check("graceful quit exits when a replaced clipboard is pending",
+            replaced.exited && replaced.exitCode === 0 && replaced.afterCopy === replaced.token,
+            JSON.stringify({ ...replaced, token: replaced.token ? "<token>" : "" }));
+        check("before-quit preserves clipboard content replaced by another app",
+            replaced.afterReplacement === replaced.replacement &&
+            replaced.finalClip === replaced.replacement &&
+            replaced.finalClip !== "" && replaced.finalClip !== replaced.token,
+            JSON.stringify({ exited: replaced.exited, error: replaced.error, hasReplacement: Boolean(replaced.replacement), unchanged: replaced.finalClip === replaced.replacement }));
+
+        const unchanged = await runQuitClipboardScenario("unchanged", 1, false);
+        check("graceful quit exits when an unchanged clipboard is pending",
+            unchanged.exited && unchanged.exitCode === 0 && unchanged.afterCopy === unchanged.token,
+            JSON.stringify({ ...unchanged, token: unchanged.token ? "<token>" : "" }));
+        check("before-quit clears the clipboard when it still holds the copied item",
+            unchanged.finalClip === "",
+            JSON.stringify({ exited: unchanged.exited, error: unchanged.error, cleared: unchanged.finalClip === "" }));
+    } else {
+        console.log("SKIP  graceful-quit clipboard assertions (non-Windows host)");
     }
 
     if (failures.length > 0) {
