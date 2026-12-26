@@ -287,7 +287,7 @@
     function onLanguageMenuKeydown(event) {
         var options = Array.prototype.slice.call(ui.langMenu.querySelectorAll(".lang-option"));
         var index = options.indexOf(document.activeElement);
-        var nextIndex = -1;
+        var nextIndex;
 
         if (event.key === "ArrowDown") nextIndex = index < 0 ? 0 : (index + 1) % options.length;
         else if (event.key === "ArrowUp") nextIndex = index <= 0 ? options.length - 1 : index - 1;
@@ -469,6 +469,10 @@
         ui.revealBtn.textContent = state.masked ? t("revealShow") : t("revealHide");
         ui.revealBtn.setAttribute("aria-pressed", state.masked ? "true" : "false");
         ui.copyBtn.disabled = !hasOutput;
+
+        // The strength-check field mirrors the generated password, so it must be masked
+        // together with the output when the user chooses to hide the password.
+        ui.checkInput.type = state.masked ? "password" : "text";
     }
 
     function renderEntropy() {
@@ -648,9 +652,9 @@
 
         var succeeded = false;
         try {
-            succeeded = document.execCommand("copy");
+            succeeded = Boolean(document.execCommand("copy"));
         } catch (error) {
-            succeeded = false;
+            // execCommand can throw when the document is not focused or the browser blocks it.
         }
 
         document.body.removeChild(textarea);
@@ -819,6 +823,10 @@
         state.settings.batchCount = BATCH_OPTIONS.indexOf(value) !== -1 ? value : 1;
         if (state.settings.batchCount === 1 && state.batch.length > 1) {
             state.batch = state.output ? [{ password: state.output, entropyBits: state.bits }] : [];
+            renderBatch();
+        } else if (state.batch.length > state.settings.batchCount) {
+            // Never show more results than the newly selected batch size.
+            state.batch = state.batch.slice(0, state.settings.batchCount);
             renderBatch();
         }
         schedulePersist();

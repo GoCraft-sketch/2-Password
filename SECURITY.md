@@ -54,10 +54,24 @@ Out of scope:
 ## Security model (summary)
 
 - The desktop app is fully offline: no accounts, ads, telemetry, or network requests; the renderer runs with
-  `contextIsolation`, `sandbox`, `nodeIntegration: false`, a strict Content Security Policy, and a narrow validated
-  IPC surface.
+  `contextIsolation`, `sandbox`, `nodeIntegration: false`, `webviewTag: false`, `nodeIntegrationInWorker: false`,
+  `nodeIntegrationInSubFrames: false`, `navigateOnDragDrop: false`, `safeDialogs: true`, `enableWebSQL: false`,
+  a strict Content Security Policy, and a narrow validated IPC surface. Main-frame and sub-frame navigation,
+  redirects, popups, and webviews are denied; session and device permissions are denied; only local `file://`,
+  `devtools://`, and `data:` requests are allowed.
+- Packaged builds disable DevTools and inspector shortcuts, ignore `--dev`, and strip Chromium remote-debugging
+  switches. Electron fuses disable `runAsNode`, `NODE_OPTIONS`, and `--inspect`, enable cookie encryption, load the
+  app only from `app.asar`, and enable embedded ASAR integrity validation. `grantFileProtocolExtraPrivileges` remains
+  enabled because the UI is still served from `file://` (custom protocol migration is a follow-up); any resulting
+  limitation is documented rather than overclaimed.
 - Generated passwords and passphrases are never written to disk. Only preferences are stored in
-  `userData/settings.json` after sanitization.
+  `userData/settings.json` through `SettingsStore`, which validates and sanitizes values, drops unknown keys,
+  resists prototype-pollution payloads, caps the file at 64 KB, returns defensive copies, and writes atomically via
+  an exclusively created random-suffix temp file with owner-only permissions on POSIX.
+- Updates are manual only, reject prereleases and downgrades, and are disabled in development and unpackaged builds.
+- CI dependencies are checked with `npm audit --audit-level=high` (production and development), pull-request
+  Dependency Review at high severity, Dependabot, CodeQL, ESLint, and deterministic property/fuzz tests; every
+  external GitHub Action is pinned to a full commit SHA and checkouts disable credential persistence.
 - The web app is a static PWA that only loads its own files; it makes no third-party requests.
 - Downloads are verified with SHA-256 checksums published in the landing page checksum table and in the
   `SHA256SUMS.txt` attached to each GitHub Release. CI builds also publish Sigstore build provenance attestations.

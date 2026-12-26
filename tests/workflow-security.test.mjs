@@ -1,0 +1,134 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import yaml from "js-yaml";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const workflowDir = path.join(root, ".github", "workflows");
+const workflowFiles = fs.readdirSync(workflowDir).filter((name) => /\.ya?ml$/.test(name));
+const workflows = Object.fromEntries(
+    workflowFiles.map((name) => [name, fs.readFileSync(path.join(workflowDir, name), "utf8")])
+);
+const dependabot = fs.readFileSync(path.join(root, ".github", "dependabot.yml"), "utf8");
+const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+
+const EXTERNAL_ACTION = /^\s*(?:-\s+)?uses:\s+([A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+)@([^\s#]+)(?:\s+#\s*(\S+))?/;
+
+test("all workflow, Dependabot, and builder YAML files parse with the expected structure", () => {
+    for (const [name, text] of Object.entries(workflows)) {
+        const doc = yaml.load(text);
+        assert.ok(doc && typeof doc === "object" && !Array.isArray(doc), `${name}: must be a YAML mapping`);
+        assert.ok(doc.jobs && typeof doc.jobs === "object", `${name}: must declare jobs`);
+        for (const [jobId, job] of Object.entries(doc.jobs)) {
+            if (typeof job.uses === "string") {
+                // Reusable-workflow caller job: it delegates its steps to the called workflow.
+                assert.match(job.uses, /^\.\/\.github\/workflows\/[a-z0-9-]+\.ya?ml$/, `${name}: job ${jobId} uses a local reusable workflow`);
+                continue;
+            }
+            assert.ok(Array.isArray(job.steps) && job.steps.length > 0, `${name}: job ${jobId} must declare steps`);
+            for (const step of job.steps) {
+                assert.ok(step && typeof step === "object", `${name}: job ${jobId} has an invalid step`);
+            }
+        }
+    }
+
+    const dependabotDoc = yaml.load(dependabot);
+    assert.equal(dependabotDoc.version, 2);
+    assert.ok(Array.isArray(dependabotDoc.updates) && dependabotDoc.updates.length === 2);
+
+    const builderDoc = yaml.load(fs.readFileSync(path.join(root, "electron-builder.yml"), "utf8"));
+    assert.ok(builderDoc.electronFuses && typeof builderDoc.electronFuses === "object");
+    assert.equal(builderDoc.asar, true);
+});
+
+test("every external GitHub Action is pinned to a full commit SHA with a version comment", () => {
+    let count = 0;
+    for (const [name, text] of Object.entries(workflows)) {
+        for (const [index, line] of text.split("\n").entries()) {
+            if (/^\s*#/.test(line)) continue; // commented-out examples are not executed
+            const match = EXTERNAL_ACTION.exec(line);
+            if (!match) continue;
+            count++;
+            const [, action, ref, comment] = match;
+            assert.match(ref, /^[0-9a-f]{40}$/, `${name}:${index + 1}: ${action} must be pinned to a 40-character commit SHA, got "${ref}"`);
+            assert.match(comment || "", /^v\d+(\.\d+){0,2}$/, `${name}:${index + 1}: ${action} must keep a # vX.Y.Z comment`);
+        }
+    }
+    assert.ok(count >= 30, `expected to inspect all action references, found ${count}`);
+});
+
+test("workflows use read-only default permissions, concurrency, and safe triggers", () => {
+    for (const [name, text] of Object.entries(workflows)) {
+        const topLevelPermissions = /^permissions:\n((?:  [^\n]*\n)+)/m.exec(text);
+        assert.ok(topLevelPermissions, `${name}: must declare top-level permissions`);
+        const entries = topLevelPermissions[1].trimEnd().split("\n").map((line) => line.trim());
+        assert.deepEqual(entries, ["contents: read"], `${name}: top-level permissions must be contents: read only`);
+
+        // Reusable workflows (workflow_call) inherit the caller's concurrency group;
+        // every standalone workflow must declare its own.
+        if (/^on:\n  workflow_call:/m.test(text)) {
+            assert.match(text, /^env:\n  NODE_VERSION: "26"$/m, `${name}: reusable workflow must set the shared Node version`);
+        } else {
+            assert.match(text, /^concurrency:\n/m, `${name}: must declare concurrency (or be a reusable workflow called by one that does)`);
+        }
+        assert.doesNotMatch(text, /^\s*pull_request_target:/m, `${name}: pull_request_target is forbidden`);
+        assert.doesNotMatch(text, /^\s*workflow_run:/m, `${name}: workflow_run is forbidden`);
+        assert.doesNotMatch(text, /permissions:\s*write-all/, `${name}: write-all permissions are forbidden`);
+    }
+});
+
+test("every checkout step disables persisted Git credentials", () => {
+    for (const [name, text] of Object.entries(workflows)) {
+        const lines = text.split("\n");
+        for (let i = 0; i < lines.length; i++) {
+            if (!lines[i].includes("uses: actions/checkout@")) continue;
+            const lookahead = lines.slice(i + 1, i + 8);
+            const nextStep = lookahead.findIndex((line) => /^\s*-\s+(name|uses):/.test(line));
+            const stepLines = nextStep === -1 ? lookahead : lookahead.slice(0, nextStep);
+            assert.ok(
+                stepLines.some((line) => /^\s+persist-credentials: false\s*$/.test(line)),
+                `${name}:${i + 1}: checkout step must set persist-credentials: false`
+            );
+        }
+    }
+});
+
+test("Dependabot monitors npm and GitHub Actions weekly", () => {
+    assert.match(dependabot, /^version: 2$/m);
+    const ecosystems = [...dependabot.matchAll(/^\s+(?:-\s+)?package-ecosystem:\s*(\S+)\s*$/gm)].map((match) => match[1]);
+    assert.deepEqual(ecosystems.sort(), ["github-actions", "npm"]);
+    const intervals = [...dependabot.matchAll(/^\s+interval:\s*(\S+)\s*$/gm)].map((match) => match[1]);
+    assert.equal(intervals.length, 2);
+    assert.ok(intervals.every((interval) => interval === "weekly"));
+});
+
+test("dependency review workflow runs on pull requests only", () => {
+    const review = workflows["dependency-review.yml"];
+    assert.ok(review, "dependency-review.yml must exist");
+    assert.match(review, /^on:\n  pull_request:\n    branches: \[main\]\n/m);
+    assert.doesNotMatch(review, /^\s+(push|workflow_dispatch|tags|schedule):/m);
+    assert.match(review, /uses: actions\/dependency-review-action@[0-9a-f]{40}/);
+    assert.match(review, /fail-on-severity: high/);
+    assert.match(review, /comment-summary-in-pr: never/);
+    assert.doesNotMatch(review, /pull-requests:\s*write/, "fork PRs get a read-only token; the workflow must not require write access");
+});
+
+test("toolchain metadata and scripts are declared for reproducible local and CI runs", () => {
+    assert.match(pkg.engines.node, /^>=24/);
+    assert.match(pkg.engines.npm, /^>=11/);
+    assert.match(pkg.packageManager, /^npm@\d+\.\d+\.\d+$/);
+    assert.equal(typeof pkg.scripts.lint, "string");
+    assert.equal(typeof pkg.scripts.sbom, "string");
+    assert.match(pkg.scripts.test, /tests\/workflow-security\.test\.mjs/);
+    assert.match(pkg.scripts.test, /tests\/hardening\.test\.mjs/);
+    assert.match(pkg.scripts.test, /tests\/core-fuzz\.test\.mjs/);
+    assert.equal(fs.readFileSync(path.join(root, ".nvmrc"), "utf8").trim(), "26");
+
+    const core = workflows["core.yml"];
+    assert.match(core, /NODE_VERSION: "26"/);
+    assert.match(core, /run: npm run lint/);
+    assert.match(core, /run: npm audit --audit-level=high/);
+    assert.match(core, /run: npm run sbom/);
+});

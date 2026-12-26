@@ -41,10 +41,10 @@ alongside an installable web version (**PWA**), a complete English landing page,
 - **Saving settings** and the window position and size locally (`settings.json`) and restoring them safely.
 - **Temporary in-memory history** of the last 5 results (optional, never written to disk).
 - **Shortcuts**: `Ctrl/Cmd+C` to copy the output, `Ctrl/Cmd+,` to open settings, `Esc` to close them.
-- **Security hardening**: sandboxed execution, single-instance lock, strict CSP, IPC restricted to the trusted sender, rejection of session permissions and external navigation.
+- **Security hardening**: sandboxed execution, single-instance lock, strict CSP, IPC restricted to the trusted sender, rejection of session/device permissions and external navigation, hardened `webPreferences`, production DevTools shortcut blocking, and Electron fuses (no `runAsNode`/`NODE_OPTIONS`/`--inspect`, encrypted cookies, ASAR-only loading with embedded integrity validation).
 - **Multilingual Windows installer** (7 built-in languages), trimming Chromium language packs to the supported ones (`ar`, `en-US`, `zh-CN`, `de`, `tr`, `fr`, `es`, `hi`), and `maximum` compression.
 - **Linux**: icons 16–512, English `.desktop` metadata, optional Flatpak bundle, and ARM64 builds.
-- **CI/CD**: tests, builds for all platforms (including macOS, ARM64, and Flatpak), optional GPG signing,
+- **CI/CD**: ESLint, unit/security/fuzz tests, full `npm audit`, CycloneDX SBOM, pull-request Dependency Review, Dependabot, builds for all platforms (including macOS, ARM64, and Flatpak), optional GPG signing,
   build provenance attestations, GitHub Pages deployment, and automatic release on tags, with Actions pinned to commit SHAs.
 
 The full changelog is in [`CHANGELOG.md`](CHANGELOG.md).
@@ -166,20 +166,24 @@ All downloadable files are collected in `website/downloads/` under **fixed names
 
 ## 🛠️ Running from Source
 
-Requirements: Node.js 22+ (also developed and tested on Node 26) and npm.
+Requirements: Node.js 24+ and npm 11+; CI and `.nvmrc` use Node.js 26 (`packageManager` pins npm 11.21.3).
 
 ```bash
 npm ci
 npm start          # Run the application
-npm run dev        # Run with developer tools
-npm test           # Unit tests + site tests (node:test)
+npm run dev        # Run with developer tools (unpackaged builds only)
+npm run lint       # ESLint across app, scripts, and tests
+npm test           # Unit, security, fuzz, and site tests (node:test)
 npm run test:e2e   # Desktop integration test via CDP (requires a graphical interface)
+npm run sbom       # Write a CycloneDX SBOM to sbom.cdx.json
 ```
 
 ### Build and Release Commands
 
 | Command | Function |
 | --- | --- |
+| `npm run lint` | Run ESLint using the flat config in `eslint.config.mjs` |
+| `npm run sbom` | Generate a CycloneDX JSON SBOM (`sbom.cdx.json`, gitignored) from the installed dependency tree |
 | `npm run dist:win` | Build modern Windows (NSIS + Portable) into `dist/` |
 | `npm run zip:win` | Create the ZIP file `2-Password-1.2.0-win-x64.zip` from the `dist/win-modern/win-unpacked` folder |
 | `npm run dist:mac` | Build macOS (dmg + zip, x64 + arm64) — on a Mac |
@@ -343,7 +347,15 @@ website/
 - **No network**: no accounts, ads, or tracking; the desktop CSP blocks any connection (`connect-src 'none'`),
   and the session layer denies all permissions and allows only `file://`, `devtools://`, and `data:` requests.
 - **Process isolation**: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`,
-  `app.enableSandbox()`, and a preload restricted to a frozen `window.passwordGenerator` interface.
+  `app.enableSandbox()`, `webviewTag: false`, `nodeIntegrationInWorker: false`, `nodeIntegrationInSubFrames: false`,
+  `navigateOnDragDrop: false`, `safeDialogs: true`, `enableWebSQL: false`, and a preload restricted to a frozen
+  `window.passwordGenerator` interface. All main-frame and sub-frame navigations, redirects, popups, webviews, and
+  permission/device-permission requests are denied; packaged builds disable DevTools, block inspector shortcuts,
+  ignore `--dev`, and strip Chromium remote-debugging switches.
+- **Packaged runtime (Electron fuses)**: `runAsNode` disabled, `NODE_OPTIONS` and `--inspect` disabled, cookie
+  encryption enabled, `onlyLoadAppFromAsar` and `enableEmbeddedAsarIntegrityValidation` enabled, and the browser
+  V8 snapshot fuse disabled. `grantFileProtocolExtraPrivileges` stays enabled while the UI is loaded from `file://`;
+  moving to a custom app protocol is tracked as a follow-up so that fuse can be disabled too.
 - **Controlled IPC**: limited channels (`clipboard:write-text`, `settings:load`, `settings:save`) with validation of
   the sender, type, and limits.
 - **Clipboard**: copying is immediate. With auto-clear enabled, the clipboard is read after 60 seconds (and during a graceful
@@ -351,10 +363,12 @@ website/
   Electron's clipboard API; the PWA calls `navigator.clipboard.readText()` and writes an empty string only after an exact
   match, leaving the clipboard untouched when verification is unavailable or denied. Because reading and clearing are separate
   platform calls, a very small race remains if another program writes between the read and the clear.
-- **Settings**: values are sanitized and written atomically to `userData/settings.json` (deferred write with `flush` on exit);
+- **Settings**: the `SettingsStore` class sanitizes values, rejects unknown keys and prototype-pollution payloads,
+  caps the file at 64 KB, returns defensive copies, and writes atomically to `userData/settings.json` through an
+  exclusively created random-suffix temp file (`0600`, directory `0700` on POSIX; deferred write with `flush` on exit);
   the window position is restored only if it is visible on an available display. Generated passwords are never saved to disk.
-- **Updates**: `electron-updater` for **manual** checking only from the application menu, and disabled in development
-  and in unpackaged builds. It requires setting `publish.owner/repo` in `electron-builder.yml`
+- **Updates**: `electron-updater` for **manual** checking only from the application menu, with prereleases and
+  downgrades disabled, and disabled in development and in unpackaged builds. It requires setting `publish.owner/repo` in `electron-builder.yml`
   to `GoCraft-sketch/2-Password` (already configured in `package.json` and `electron-builder.yml`).
 - **Reporting a vulnerability**: see [`SECURITY.md`](SECURITY.md) for supported versions, scope, and private reporting
   through GitHub Security Advisories. Please do not open public issues for security reports.
@@ -385,18 +399,21 @@ Add the following secrets in the GitHub repository (Settings → Secrets and var
 
 The CI/CD is split across focused workflows so each run only lists jobs that actually execute (no conditionally skipped jobs):
 
-- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — on pull requests to `main`: calls the reusable core workflow (unit/site tests, PWA sync check, dependency audit, Windows x64 E2E/build/portable ZIP, Linux x64 packages).
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) - on pull requests to `main`: calls the reusable core workflow (lint, unit/security/fuzz/site tests, PWA sync check, full dependency audit, SBOM, Windows x64 E2E/build/portable ZIP, Linux x64 packages).
 - [`.github/workflows/build.yml`](.github/workflows/build.yml) — on pushes to `main` and manual dispatch from `main`: calls the same core workflow, builds Windows ARM64, Linux ARM64, and Flatpak, then assembles `_site` and deploys GitHub Pages (with optional GPG signing).
 - [`.github/workflows/release.yml`](.github/workflows/release.yml) — on `v*` tag pushes: calls the core workflow, builds Windows ARM64, Linux ARM64, and Flatpak, assembles checksums, and creates the GitHub Release outside the protected `github-pages` environment.
 - [`.github/workflows/macos.yml`](.github/workflows/macos.yml) — manual `workflow_dispatch` only: macOS DMG/ZIP build for Intel and Apple Silicon with optional signing/notarization and build attestation. Kept separate because GitHub-hosted macOS arm64 runners are capacity-constrained; macOS users can use the PWA meanwhile.
-- [`.github/workflows/core.yml`](.github/workflows/core.yml) — reusable `workflow_call` workflow defining the `test`, `windows`, and `linux` jobs used by the three workflows above:
-  - `test`: `npm test` + verifying that `website/app` is in sync with `src/` + `npm audit --omit=dev`.
-  - `windows`: CDP test + Windows 10/11 x64 build + portable ZIP package + build attestation.
+- [`.github/workflows/core.yml`](.github/workflows/core.yml) - reusable `workflow_call` workflow (Node.js 26) defining the `test`, `windows`, and `linux` jobs used by the three workflows above:
+  - `test`: `npm run lint` + `npm test` + verifying that `website/app` is in sync with `src/` + full `npm audit --audit-level=high` + CycloneDX SBOM generation and `sbom-cyclonedx` artifact upload.
+  - `windows`: CDP test + Windows 10/11 x64 build (with electron-builder fuses) + portable ZIP package + build attestation.
   - `linux`: five x64 packages on `ubuntu-latest` + build attestation.
-- All Actions are pinned to commit SHAs, default permissions are `contents: read` and elevated per job as needed,
-  and build provenance attestations (Sigstore) via `actions/attest-build-provenance` for the executables. Each run
-  consists only of jobs that run unconditionally for its event, so a successful run shows green checks rather than
-  gray "skipped" entries.
+- [`.github/workflows/dependency-review.yml`](.github/workflows/dependency-review.yml) - pull requests only: fails when a newly introduced dependency has a high or critical advisory; runs with read-only permissions so fork PRs work.
+- [Dependabot](.github/dependabot.yml) - weekly grouped npm (minor/patch) and GitHub Actions update PRs.
+- [`.github/workflows/codeql.yml`](.github/workflows/codeql.yml) - CodeQL analysis for GitHub Actions and JavaScript/TypeScript.
+- All Actions are pinned to full commit SHAs with version comments, every checkout sets `persist-credentials: false`,
+  default permissions are `contents: read` and elevated per job only as needed, and build provenance attestations
+  (Sigstore) via `actions/attest-build-provenance` cover the executables. Each run consists only of jobs that run
+  unconditionally for its event, so a successful run shows green checks rather than gray "skipped" entries.
 
 > Names such as `windows-11-arm` and `ubuntu-24.04-arm` are official runners for public repositories (this repository
 > is public). Build attestations also require a public repository.
@@ -407,14 +424,18 @@ The CI/CD is split across focused workflows so each run only lists jobs that act
 
 | File | Coverage |
 | --- | --- |
-| `tests/core.test.mjs` | EFF wordlist, unbiased selection, Fisher–Yates, character-set guarantee, broad exclusion, limits and entropy, Diceware, evaluator, character-set size |
-| `tests/settings-store.test.mjs` | Settings sanitization and limits, acceptance of the ten languages, saving/restoring/resetting `settings.json`, deferred write and `flush`, corrupted file |
+| `tests/core.test.mjs` | EFF wordlist, unbiased selection, Fisher-Yates, character-set guarantee, broad exclusion, limits and entropy, Diceware, evaluator, character-set size |
+| `tests/core-fuzz.test.mjs` | OOP core classes + facade compatibility, `secureRandomIndex` bound validation, deterministic property/fuzz tests for passwords, passphrases, shuffle, and strength evaluation (including Unicode and a 100k-character input) |
+| `tests/hardening.test.mjs` | `electronFuses` config, hardened `webPreferences`, navigation/popup/webview/DevTools blocking, session and device permissions, local-only requests, IPC sender validation, frozen preload API, strict CSP and `maxlength` in desktop + web HTML, packaged `--dev`/remote-debugging handling |
+| `tests/settings-store.test.mjs` | `SettingsStore` class/factory API, sanitization limits and hostile types, prototype-pollution resistance, defensive copies, 64 KB cap, missing-directory creation, atomic writes, acceptance of the ten languages, deferred write and `flush`, corrupted file, POSIX `0600` permissions |
 | `tests/i18n.test.mjs` | The ten languages in display order with their native names and flags, normalization and aliases (`tn`/`aeb` → `ar-TN`), RTL/LTR direction, dictionary completeness and absence of missing strings or mismatched placeholders, font checks, and applying translations to the DOM |
 | `tests/clipboard-policy.test.mjs` | Shared clipboard auto-clear policy: exact-match verification, external replacement, failed/denied reads, synchronous and asynchronous clipboard adapters, no blind writes, and static checks that production code clears only through the policy |
 | `tests/site.test.mjs` | Version 1.2.0, `src` matching `website/app` (including `clipboard-policy.js` and `flags/`), presence of the ten flags, PWA manifest and screenshot/icon dimensions, Service Worker v4, `download.html` matching, presence of links and assets, validity of SHA-256 and `downloads.json` and the checksum table, and deploy-time refresh of every download size label |
 | `tests/legacy-retirement.test.mjs` | Retired Electron 22 Legacy build is absent from CI, npm scripts, ZIP/site assembly, runtime code, all 10 translations, landing pages, OS profiles, download metadata, and support docs |
 | `tests/workflow-layout.test.mjs` | Split CI workflows: pull-request CI calls the reusable core workflow, `main` publishes Pages, `v*` tags create releases, macOS is manual, and no workflow keeps job-level conditions that would display gray skipped checks |
-| `tests/desktop.e2e.mjs` | Running Electron via CDP: generation, passphrase, batches, hiding, evaluation, settings, the ten-language menu with flags and native names and its keyboard navigation and RTL/LTR direction for each language, dark theme, saving, copying and verified automatic clipboard clearing (including externally replaced clipboard and graceful-quit cases), shortcuts |
+| `tests/workflow-security.test.mjs` | Every external Action pinned to a 40-hex SHA with a version comment, top-level read-only permissions, concurrency, forbidden triggers, `persist-credentials: false` on every checkout, Dependabot ecosystems/schedule, pull-request-only Dependency Review with read-only token, toolchain metadata and CI steps |
+| `tests/sbom-builder.test.mjs` | `CycloneDxSbomBuilder` validates npm SBOM output and rejects invalid or unexpected documents; refuses `--out` paths outside the project root; CLI ignores a malicious `npm_execpath` and writes a real CycloneDX SBOM |
+| `tests/desktop.e2e.mjs` | Running Electron via CDP: generation, passphrase, batches (including trimming when the batch size shrinks), hiding (including the strength input type), evaluation, settings, the ten-language menu with flags and native names and its keyboard navigation and RTL/LTR direction for each language, dark theme, saving, copying and verified automatic clipboard clearing (including externally replaced clipboard and graceful-quit cases), shortcuts |
 
 `npm test` runs only the `*.test.mjs` tests; the desktop test is run via `npm run test:e2e`.
 
@@ -425,10 +446,10 @@ The CI/CD is split across focused workflows so each run only lists jobs that act
 ```text
 ├── main.js                      # Main process: window, menu, IPC, clipboard, updates, WebContents hardening
 ├── preload.js                   # Frozen secure bridge (contextBridge)
-├── settings-store.js            # Atomic settings store + value and limit sanitization
+├── settings-store.js            # SettingsStore class: atomic writes, validation, limits, defensive copies
 ├── src/
 │   ├── index.html               # Application UI shell (localized to 10 languages) + strict CSP
-│   ├── core.js                  # Generation and evaluation core (shared UMD)
+│   ├── core.js                  # OOP generation/evaluation core with compatible facade (shared UMD)
 │   ├── clipboard-policy.js      # Shared clipboard auto-clear policy: read-and-verify before clearing (shared UMD)
 │   ├── i18n.js                  # 10-language dictionaries + translation application and RTL/LTR direction
 │   ├── flags/                   # The ten language flags (SVG) + flag-icons license
@@ -436,7 +457,7 @@ The CI/CD is split across focused workflows so each run only lists jobs that act
 │   ├── renderer.js              # UI logic (including the language dropdown menu)
 │   └── styles.css               # Styles + dark/light theme + language menu
 ├── assets/                      # Icons (icon.ico, icon.png, icons/16..512)
-├── scripts/                     # sync-web, make-download-page, checksums, assemble-site, make-portable-zips, winget-manifests, winget-install-local, screenshots, build-linux-wsl.sh
+├── scripts/                     # sync-web, make-download-page, checksums, assemble-site, make-sbom, make-portable-zips, winget-manifests, winget-install-local, screenshots, build-linux-wsl.sh
 ├── winget-manifests/            # Generated WinGet manifests (version, installer, locale) ready for submission to winget-pkgs
 ├── tests/                       # node:test tests + e2e
 ├── website/                     # Landing page + download.html + PWA + downloads
@@ -447,12 +468,14 @@ The CI/CD is split across focused workflows so each run only lists jobs that act
 │   ├── architecture.png         # Rendered architecture diagram (source: architecture.svg)
 │   ├── source-map.md            # File-by-file source code map
 │   └── linux-apparmor.md        # Fix for the AppArmor issue on Ubuntu 24.04+
-├── electron-builder.yml         # Base configuration (Windows, Linux, macOS, multilingual NSIS, publish)
+├── electron-builder.yml         # Base configuration (Windows, Linux, macOS, multilingual NSIS, publish, electronFuses)
 ├── electron-builder.legacy.yml  # Historical reference only: retired Windows 7/8/8.1 Electron 22.3.27 build
 ├── electron-builder.flatpak.yml # Flatpak x86_64
 ├── electron-builder.arm64.yml   # Windows ARM64
 ├── electron-builder.linux-arm64.yml  # Linux ARM64
-├── .github/workflows/           # ci.yml, core.yml, build.yml, release.yml, macos.yml, codeql.yml
+├── .nvmrc                       # Node.js 26 for local development
+├── eslint.config.mjs           # ESLint flat config (app, scripts, tests)
+├── .github/workflows/           # ci.yml, core.yml, build.yml, release.yml, macos.yml, codeql.yml, dependency-review.yml
 ├── .github/dependabot.yml       # Weekly npm and GitHub Actions updates
 ├── CHANGELOG.md
 └── README.md

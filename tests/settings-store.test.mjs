@@ -6,7 +6,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { LIMITS, DEFAULT_SETTINGS, sanitizeSettings, sanitizeBounds, createSettingsStore } = require("../settings-store.js");
+const { LIMITS, DEFAULT_SETTINGS, MAX_SETTINGS_BYTES, sanitizeSettings, sanitizeBounds, SettingsStore, createSettingsStore } = require("../settings-store.js");
 
 function tempDir() {
     return fs.mkdtempSync(path.join(os.tmpdir(), "twopassword-settings-"));
@@ -131,6 +131,114 @@ test("settings store falls back to defaults when file is corrupted", () => {
         fs.writeFileSync(path.join(dir, "settings.json"), "{ not valid json", "utf8");
         const store = createSettingsStore(dir);
         assert.deepEqual(store.get(), { ...DEFAULT_SETTINGS });
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test("SettingsStore is a class with a validating constructor and factory-compatible API", () => {
+    const dir = tempDir();
+    try {
+        const store = createSettingsStore(dir);
+        assert.ok(store instanceof SettingsStore);
+        assert.ok(new SettingsStore(dir) instanceof SettingsStore);
+
+        for (const invalid of [undefined, null, "", "   ", 42, {}]) {
+            assert.throws(() => new SettingsStore(invalid), TypeError);
+        }
+        assert.equal(store.filePath, path.join(path.resolve(dir), "settings.json"));
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test("sanitizeSettings drops unknown keys and resists prototype pollution", () => {
+    const polluted = JSON.parse(
+        '{"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}},"length":20,"evil":"x"}'
+    );
+    const clean = sanitizeSettings(polluted);
+
+    assert.equal(clean.evil, undefined);
+    assert.equal(clean.length, 20);
+    assert.equal(Object.getPrototypeOf(clean), Object.prototype);
+    assert.equal({}.polluted, undefined);
+    assert.deepEqual(Object.keys(clean).sort(), Object.keys(DEFAULT_SETTINGS).sort());
+
+    // Arrays and non-objects are treated as invalid input.
+    assert.deepEqual(sanitizeSettings([]), { ...DEFAULT_SETTINGS });
+    assert.deepEqual(sanitizeSettings("string"), { ...DEFAULT_SETTINGS });
+    assert.deepEqual(sanitizeSettings(123), { ...DEFAULT_SETTINGS });
+
+    // Hostile value types cannot throw or poison defaults.
+    const weird = sanitizeSettings({
+        length: Symbol("length"),
+        wordCount: {},
+        batchCount: Symbol("batchCount"),
+        windowBounds: []
+    });
+    assert.equal(weird.length, DEFAULT_SETTINGS.length);
+    assert.equal(weird.wordCount, DEFAULT_SETTINGS.wordCount);
+    assert.equal(weird.batchCount, DEFAULT_SETTINGS.batchCount);
+    assert.equal(weird.windowBounds, null);
+});
+
+test("settings store isolates callers from its internal state", () => {
+    const dir = tempDir();
+    try {
+        const store = createSettingsStore(dir);
+        store.set({ windowBounds: { x: 10, y: 20, width: 800, height: 700, maximized: false }, length: 30 }, { immediate: true });
+
+        const first = store.get();
+        first.length = 1;
+        first.windowBounds.x = 9999;
+        const second = store.get();
+        assert.equal(second.length, 30);
+        assert.equal(second.windowBounds.x, 10);
+
+        // Non-object patches are ignored and never wipe existing valid settings.
+        for (const badPatch of [null, undefined, "oops", 42, ["x"]]) {
+            const result = store.set(badPatch, { immediate: true });
+            assert.equal(result.length, 30);
+            assert.equal(result.windowBounds.width, 800);
+        }
+
+        // Explicit null clears the window bounds.
+        assert.equal(store.set({ windowBounds: null }, { immediate: true }).windowBounds, null);
+        assert.equal(store.set({ windowBounds: { x: 0, y: 0, width: 10, height: 10 } }, { immediate: true }).windowBounds, null);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test("settings store rejects oversized or non-object files and creates missing directories", () => {
+    const dir = tempDir();
+    try {
+        const settingsPath = path.join(dir, "settings.json");
+        fs.writeFileSync(settingsPath, JSON.stringify({ length: 30, padding: "x".repeat(MAX_SETTINGS_BYTES) }), "utf8");
+        assert.deepEqual(createSettingsStore(dir).get(), { ...DEFAULT_SETTINGS });
+
+        fs.writeFileSync(settingsPath, "[1,2,3]", "utf8");
+        assert.deepEqual(createSettingsStore(dir).get(), { ...DEFAULT_SETTINGS });
+
+        const nested = path.join(dir, "missing", "profile");
+        const store = createSettingsStore(nested);
+        store.set({ autoClear: false }, { immediate: true });
+        assert.equal(fs.existsSync(store.filePath), true);
+        assert.equal(createSettingsStore(nested).get().autoClear, false);
+
+        // Atomic writes leave no temporary files behind.
+        assert.deepEqual(fs.readdirSync(dir).filter((name) => name.endsWith(".tmp")), []);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test("settings file is written with owner-only permissions on POSIX", { skip: process.platform === "win32" }, () => {
+    const dir = tempDir();
+    try {
+        const store = createSettingsStore(dir);
+        store.set({ theme: "dark" }, { immediate: true });
+        assert.equal(fs.statSync(store.filePath).mode & 0o777, 0o600);
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });
     }

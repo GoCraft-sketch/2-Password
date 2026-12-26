@@ -19,7 +19,9 @@ const { createSettingsStore, sanitizeBounds } = require("./settings-store");
 
 const APP_ID = "com.abdo.twopassword";
 const APP_TITLE = "2 Password";
-const isDev = process.argv.includes("--dev");
+// Developer mode (DevTools + update UI disabled) only applies to unpackaged runs.
+// A packaged build ignores --dev so it always keeps production hardening and updates.
+const isDev = !app.isPackaged && process.argv.includes("--dev");
 const updatesSupported = !isDev;
 const iconPath = path.join(
     __dirname,
@@ -41,6 +43,13 @@ let windowStateTimer = null;
 // Enable full sandboxing for every renderer before anything else.
 app.enableSandbox();
 app.setAppUserModelId(APP_ID);
+
+// Packaged builds do not expose remote debugging endpoints, even when a local
+// launcher passes Chromium's debugging switches on the command line.
+if (app.isPackaged) {
+    app.commandLine.removeSwitch("remote-debugging-port");
+    app.commandLine.removeSwitch("remote-debugging-pipe");
+}
 
 function t(key, vars) {
     return i18n.t(currentLang, key, vars);
@@ -133,13 +142,20 @@ if (!gotSingleInstanceLock) {
 /* ============================================================
    Harden security for every renderer (not just the main window)
    ============================================================ */
+function isSameLocalDocument(contents, targetUrl) {
+    const current = contents.getURL().split("#")[0];
+    return Boolean(current) && typeof targetUrl === "string" && targetUrl.split("#")[0] === current;
+}
+
 function hardenWebContents(contents) {
-    contents.on("will-navigate", (event, url) => {
-        // Only allow reloading the same local page (for example, Ctrl+R in development mode).
-        const current = contents.getURL().split("#")[0];
-        if (current && url.split("#")[0] === current) {
-            return;
-        }
+    // Only allow reloading the same local page (for example, Ctrl+R in development mode).
+    // Every other main-frame or sub-frame navigation is denied.
+    contents.on("will-navigate", (event) => {
+        if (isSameLocalDocument(contents, event.url)) return;
+        event.preventDefault();
+    });
+    contents.on("will-frame-navigate", (event) => {
+        if (event.isMainFrame && isSameLocalDocument(contents, event.url)) return;
         event.preventDefault();
     });
     contents.on("will-redirect", (event) => {
@@ -148,6 +164,18 @@ function hardenWebContents(contents) {
     contents.setWindowOpenHandler(() => ({ action: "deny" }));
     contents.on("will-attach-webview", (event) => {
         event.preventDefault();
+    });
+
+    // DevTools are disabled in packaged builds; also block the keyboard shortcuts that
+    // could otherwise try to open an inspector window.
+    contents.on("before-input-event", (event, input) => {
+        if (isDev || input.type !== "keyDown") return;
+        const key = String(input.key || "").toLowerCase();
+        const devToolsShortcut =
+            key === "f12" ||
+            (input.control && input.shift && (key === "i" || key === "j")) ||
+            (input.meta && input.alt && key === "i");
+        if (devToolsShortcut) event.preventDefault();
     });
 }
 
@@ -174,9 +202,15 @@ function createMainWindow() {
             preload: path.join(__dirname, "preload.js"),
             contextIsolation: true,
             nodeIntegration: false,
+            nodeIntegrationInWorker: false,
+            nodeIntegrationInSubFrames: false,
             sandbox: true,
             webSecurity: true,
             allowRunningInsecureContent: false,
+            webviewTag: false,
+            navigateOnDragDrop: false,
+            safeDialogs: true,
+            enableWebSQL: false,
             spellcheck: false,
             devTools: isDev
         },
@@ -285,6 +319,7 @@ function configureSession() {
         callback(false);
     });
     defaultSession.setPermissionCheckHandler(() => false);
+    defaultSession.setDevicePermissionHandler(() => false);
 
     // Block any unexpected network request from renderers; the app is fully local.
     // (Updates run in the main process through the Node networking module and do not pass through this session.)
@@ -425,6 +460,8 @@ function setupAutoUpdater() {
 
     autoUpdater.autoDownload = false;
     autoUpdater.autoInstallOnAppQuit = true;
+    autoUpdater.allowPrerelease = false;
+    autoUpdater.allowDowngrade = false;
 
     autoUpdater.on("update-not-available", () => {
         showInfoDialog(t("updateNotAvailableTitle"), t("updateNotAvailableDetail", { version: app.getVersion() }));
