@@ -6,6 +6,78 @@
 (function () {
     "use strict";
 
+    /**
+     * @typedef {import("../types/shared/settings").RendererSettings} RendererSettings
+     * @typedef {import("../types/shared/settings").SettingsPatch} SettingsPatch
+     * @typedef {import("../types/shared/settings").LanguageCode} LanguageCode
+     * @typedef {import("../types/shared/settings").ThemeSetting} ThemeSetting
+     * @typedef {import("../types/shared/settings").Separator} Separator
+     * @typedef {import("../types/shared/settings").BatchCount} BatchCount
+     * @typedef {import("../types/shared/settings").BooleanSettingKey} BooleanSettingKey
+     * @typedef {import("../types/shared/core").GenerateOptions} GenerateOptions
+     * @typedef {import("../types/shared/core").GenerationFailure} GenerationFailure
+     * @typedef {import("../types/shared/core").GenerationSuccess} GenerationSuccess
+     * @typedef {import("../types/shared/core").ClipboardClearResult} ClipboardClearResult
+     * @typedef {{ password: string, entropyBits: number | null }} BatchEntry
+     * @typedef {HTMLButtonElement & { _resetTimer?: ReturnType<typeof setTimeout> | null }} CopyButton
+     * @typedef {{
+     *     settingsBtn: HTMLButtonElement,
+     *     langToggle: HTMLButtonElement,
+     *     langSwitcher: HTMLElement,
+     *     langMenu: HTMLUListElement,
+     *     modePassword: HTMLInputElement,
+     *     modePassphrase: HTMLInputElement,
+     *     passwordOptions: HTMLElement,
+     *     passphraseOptions: HTMLElement,
+     *     lenRange: HTMLInputElement,
+     *     lenValue: HTMLOutputElement,
+     *     wordRange: HTMLInputElement,
+     *     wordValue: HTMLOutputElement,
+     *     separatorSelect: HTMLSelectElement,
+     *     useUpper: HTMLInputElement,
+     *     useLower: HTMLInputElement,
+     *     useNumbers: HTMLInputElement,
+     *     useSymbols: HTMLInputElement,
+     *     noSimilar: HTMLInputElement,
+     *     batchSelect: HTMLSelectElement,
+     *     generateBtn: HTMLButtonElement,
+     *     entropyBadge: HTMLSpanElement,
+     *     output: HTMLElement,
+     *     revealBtn: HTMLButtonElement,
+     *     copyBtn: HTMLButtonElement,
+     *     copyHint: HTMLSpanElement,
+     *     batchList: HTMLElement,
+     *     historyBox: HTMLElement,
+     *     historyList: HTMLUListElement,
+     *     checkInput: HTMLInputElement,
+     *     strengthBar: HTMLElement,
+     *     strengthFill: HTMLElement,
+     *     strengthLabel: HTMLElement,
+     *     strengthBits: HTMLElement,
+     *     settingsPanel: HTMLElement,
+     *     closeSettingsBtn: HTMLButtonElement,
+     *     themeSelect: HTMLSelectElement,
+     *     autoClear: HTMLInputElement,
+     *     historyToggle: HTMLInputElement
+     * }} UiElements
+     * @typedef {{
+     *     lang: LanguageCode,
+     *     theme: ThemeSetting,
+     *     settings: RendererSettings,
+     *     output: string,
+     *     bits: number | null,
+     *     outputErrorKey: string | null,
+     *     masked: boolean,
+     *     batch: BatchEntry[],
+     *     history: string[],
+     *     checkBits: number | null,
+     *     persistTimer: ReturnType<typeof setTimeout> | null,
+     *     webClearTimer: ReturnType<typeof setTimeout> | null,
+     *     webClipboardText: string | null,
+     *     loaded: boolean
+     * }} RendererState
+     */
+
     var Core = window.PasswordCore;
     var I18N = window.PasswordI18N;
     var bridge = window.passwordGenerator && typeof window.passwordGenerator.copyText === "function" ? window.passwordGenerator : null;
@@ -15,11 +87,16 @@
     var WEB_STORAGE_KEY = "twoPasswordSettings";
     // Keep in sync with I18N.LANGUAGES. Validation stays independent from the translation
     // object so persisted preferences never carry UI/translation data into storage.
+    /** @type {LanguageCode[]} */
     var SUPPORTED_LANGUAGES = ["ar", "en", "zh", "de", "tr", "fr", "ar-TN", "es", "hi", "eo"];
+    /** @type {readonly BatchCount[]} */
     var BATCH_OPTIONS = [1, 5, 10, 20];
+    /** @type {readonly ThemeSetting[]} */
     var THEMES = ["system", "light", "dark"];
+    /** @type {readonly Separator[]} */
     var SEPARATORS = ["-", " ", ".", "_"];
 
+    /** @type {Readonly<RendererSettings>} */
     var DEFAULT_SETTINGS = Object.freeze({
         language: "ar",
         theme: "system",
@@ -37,10 +114,16 @@
         history: false
     });
 
+    /**
+     * @template {HTMLElement} T
+     * @param {string} id
+     * @returns {T}
+     */
     function $(id) {
-        return document.getElementById(id);
+        return /** @type {T} */ (document.getElementById(id));
     }
 
+    /** @type {UiElements} */
     var ui = {
         settingsBtn: $("settingsBtn"),
         langToggle: $("langToggle"),
@@ -82,6 +165,7 @@
         historyToggle: $("historyToggle")
     };
 
+    /** @type {RendererState} */
     var state = {
         lang: "ar",
         theme: "system",
@@ -100,42 +184,73 @@
     };
 
     /* ---------- Localization ---------- */
+    /**
+     * @param {string} key
+     * @param {Record<string, string | number>} [vars]
+     * @returns {string}
+     */
     function t(key, vars) {
         return I18N.t(state.lang, key, vars);
     }
 
     /* ---------- Sanitize local settings ---------- */
+    /**
+     * @param {unknown} lang
+     * @returns {LanguageCode}
+     */
     function normalizeLanguage(lang) {
         if (lang === "tn" || lang === "aeb") return "ar-TN";
-        return SUPPORTED_LANGUAGES.indexOf(lang) !== -1 ? lang : DEFAULT_SETTINGS.language;
+        return SUPPORTED_LANGUAGES.includes(/** @type {LanguageCode} */ (lang))
+            ? /** @type {LanguageCode} */ (lang)
+            : DEFAULT_SETTINGS.language;
     }
 
+    /**
+     * @param {unknown} value
+     * @param {number} min
+     * @param {number} max
+     * @param {number} fallback
+     * @returns {number}
+     */
     function clampInt(value, min, max, fallback) {
-        var parsed = parseInt(value, 10);
+        var parsed = parseInt(/** @type {string} */ (value), 10);
         if (!isFinite(parsed)) parsed = fallback;
         return Math.max(min, Math.min(max, parsed));
     }
 
+    /**
+     * @param {unknown} raw
+     * @returns {RendererSettings}
+     */
     function sanitizeSettings(raw) {
-        var src = raw && typeof raw === "object" ? raw : {};
+        /** @type {Record<string, unknown>} */
+        var src = raw && typeof raw === "object" ? /** @type {Record<string, unknown>} */ (raw) : {};
+        /** @type {RendererSettings} */
         var out = Object.assign({}, DEFAULT_SETTINGS);
 
+        var theme = /** @type {ThemeSetting} */ (src.theme);
+        var separator = /** @type {Separator} */ (src.separator);
+        var batch = /** @type {BatchCount} */ (parseInt(/** @type {string} */ (src.batchCount), 10));
+
         out.language = normalizeLanguage(src.language);
-        out.theme = THEMES.indexOf(src.theme) !== -1 ? src.theme : "system";
+        out.theme = THEMES.includes(theme) ? theme : "system";
         out.mode = src.mode === "passphrase" ? "passphrase" : "password";
         out.length = clampInt(src.length, Core.LIMITS.minLength, Core.LIMITS.maxLength, DEFAULT_SETTINGS.length);
         out.wordCount = clampInt(src.wordCount, Core.LIMITS.minWords, Core.LIMITS.maxWords, DEFAULT_SETTINGS.wordCount);
-        out.separator = SEPARATORS.indexOf(src.separator) !== -1 ? src.separator : "-";
+        out.separator = SEPARATORS.includes(separator) ? separator : "-";
 
-        ["upper", "lower", "numbers", "symbols", "excludeSimilar", "autoClear", "history"].forEach(function (key) {
-            if (typeof src[key] === "boolean") out[key] = src[key];
+        /** @type {BooleanSettingKey[]} */
+        var booleanKeys = ["upper", "lower", "numbers", "symbols", "excludeSimilar", "autoClear", "history"];
+        booleanKeys.forEach(function (key) {
+            var value = src[key];
+            if (typeof value === "boolean") out[key] = value;
         });
 
-        var batch = parseInt(src.batchCount, 10);
-        out.batchCount = BATCH_OPTIONS.indexOf(batch) !== -1 ? batch : DEFAULT_SETTINGS.batchCount;
+        out.batchCount = BATCH_OPTIONS.includes(batch) ? batch : DEFAULT_SETTINGS.batchCount;
         return out;
     }
 
+    /** @returns {SettingsPatch} */
     function settingsPayload() {
         return {
             language: state.settings.language,
@@ -155,6 +270,7 @@
         };
     }
 
+    /** @returns {Promise<unknown>} */
     async function loadSettings() {
         if (bridge && typeof bridge.loadSettings === "function") {
             try {
@@ -171,6 +287,7 @@
         }
     }
 
+    /** @returns {Promise<void>} */
     async function persistNow() {
         state.persistTimer = null;
         if (!state.loaded) return;
@@ -191,14 +308,20 @@
         }
     }
 
+    /** @returns {void} */
     function schedulePersist() {
         if (state.persistTimer) clearTimeout(state.persistTimer);
         state.persistTimer = setTimeout(persistNow, 150);
     }
 
     /* ---------- Theme ---------- */
+    /**
+     * @param {unknown} theme
+     * @returns {void}
+     */
     function applyTheme(theme) {
-        state.theme = THEMES.indexOf(theme) !== -1 ? theme : "system";
+        var requested = /** @type {ThemeSetting} */ (theme);
+        state.theme = THEMES.includes(requested) ? requested : "system";
         var root = document.documentElement;
         if (state.theme === "system") {
             root.removeAttribute("data-theme");
@@ -216,6 +339,7 @@
     }
 
     /* ---------- Language ---------- */
+    /** @returns {void} */
     function renderLanguageMenu() {
         if (!ui.langMenu) return;
         ui.langMenu.replaceChildren();
@@ -258,14 +382,21 @@
         });
     }
 
+    /** @returns {void} */
     function openLanguageMenu() {
         if (!ui.langMenu || !ui.langMenu.hidden) return;
         ui.langMenu.hidden = false;
         ui.langToggle.setAttribute("aria-expanded", "true");
-        var selected = ui.langMenu.querySelector('[aria-selected="true"]') || ui.langMenu.firstElementChild;
+        var selected = /** @type {HTMLElement | null} */ (
+            ui.langMenu.querySelector('[aria-selected="true"]') || ui.langMenu.firstElementChild
+        );
         if (selected) selected.focus();
     }
 
+    /**
+     * @param {boolean} returnFocus
+     * @returns {void}
+     */
     function closeLanguageMenu(returnFocus) {
         if (!ui.langMenu || ui.langMenu.hidden) return;
         ui.langMenu.hidden = true;
@@ -273,6 +404,10 @@
         if (returnFocus) ui.langToggle.focus();
     }
 
+    /**
+     * @param {unknown} code
+     * @returns {void}
+     */
     function selectLanguage(code) {
         var next = normalizeLanguage(code);
         var changed = state.settings.language !== next;
@@ -283,9 +418,13 @@
         if (changed) schedulePersist();
     }
 
+    /**
+     * @param {KeyboardEvent} event
+     * @returns {void}
+     */
     function onLanguageMenuKeydown(event) {
-        var options = Array.prototype.slice.call(ui.langMenu.querySelectorAll(".lang-option"));
-        var index = options.indexOf(document.activeElement);
+        var options = /** @type {HTMLElement[]} */ (Array.prototype.slice.call(ui.langMenu.querySelectorAll(".lang-option")));
+        var index = options.indexOf(/** @type {HTMLElement} */ (document.activeElement));
         var nextIndex;
 
         if (event.key === "ArrowDown") nextIndex = index < 0 ? 0 : (index + 1) % options.length;
@@ -312,6 +451,10 @@
         if (nextIndex >= 0 && options[nextIndex]) options[nextIndex].focus();
     }
 
+    /**
+     * @param {unknown} lang
+     * @returns {void}
+     */
     function applyLanguage(lang) {
         state.lang = normalizeLanguage(lang);
         I18N.apply(state.lang, document);
@@ -328,10 +471,12 @@
         evaluate(state.checkBits);
     }
 
+    /** @returns {void} */
     function updateGenerateButtonLabel() {
         ui.generateBtn.textContent = t(state.settings.mode === "passphrase" ? "generatePassphraseBtn" : "generateBtn");
     }
 
+    /** @returns {void} */
     function updateCopyHint() {
         if (!state.settings.autoClear) {
             ui.copyHint.textContent = t("copyNoAutoClearNote");
@@ -341,6 +486,7 @@
     }
 
     /* ---------- Sync between settings and interface ---------- */
+    /** @returns {void} */
     function applyModeUI() {
         var isPassphrase = state.settings.mode === "passphrase";
         ui.modePassword.checked = !isPassphrase;
@@ -350,6 +496,7 @@
         updateGenerateButtonLabel();
     }
 
+    /** @returns {void} */
     function syncUIFromSettings() {
         var s = state.settings;
         ui.lenRange.value = String(s.length);
@@ -370,6 +517,7 @@
     }
 
     /* ---------- Generation ---------- */
+    /** @returns {GenerateOptions} */
     function generateOptions() {
         var s = state.settings;
         return {
@@ -385,12 +533,17 @@
         };
     }
 
+    /**
+     * @param {GenerationFailure} result
+     * @returns {string}
+     */
     function errorKeyFor(result) {
         if (result.error === "NO_CHARSET") return "noCharset";
         if (result.error === "NO_WORDLIST") return "noWordlist";
         return "cryptoError";
     }
 
+    /** @returns {void} */
     function generate() {
         if (!Core) {
             showError("cryptoError");
@@ -399,6 +552,7 @@
 
         var options = generateOptions();
         var count = state.settings.batchCount;
+        /** @type {GenerationSuccess[]} */
         var results = [];
 
         try {
@@ -436,6 +590,10 @@
         resetCopyState();
     }
 
+    /**
+     * @param {string} key
+     * @returns {void}
+     */
     function showError(key) {
         state.outputErrorKey = key;
         state.output = "";
@@ -448,12 +606,13 @@
         resetCopyState();
     }
 
+    /** @returns {void} */
     function renderOutput() {
         var isError = Boolean(state.outputErrorKey);
         ui.output.classList.toggle("is-error", isError);
 
         if (isError) {
-            ui.output.textContent = t(state.outputErrorKey);
+            ui.output.textContent = t(/** @type {string} */ (state.outputErrorKey));
         } else if (!state.output) {
             ui.output.textContent = t("initialOutput");
         } else if (state.masked) {
@@ -474,6 +633,7 @@
         ui.checkInput.type = state.masked ? "password" : "text";
     }
 
+    /** @returns {void} */
     function renderEntropy() {
         if (state.bits === null || state.bits === undefined) {
             ui.entropyBadge.hidden = true;
@@ -484,10 +644,20 @@
         ui.entropyBadge.textContent = t("entropyBadge", { bits: state.bits });
     }
 
+    /**
+     * @param {string} text
+     * @returns {string}
+     */
     function displayValue(text) {
         return state.masked ? new Array(text.length + 1).join("•") : text;
     }
 
+    /**
+     * @param {string} text
+     * @param {number} index
+     * @param {string} [extraClass]
+     * @returns {CopyButton}
+     */
     function makeCopyButton(text, index, extraClass) {
         var button = document.createElement("button");
         button.type = "button";
@@ -501,6 +671,7 @@
         return button;
     }
 
+    /** @returns {void} */
     function renderBatch() {
         ui.batchList.replaceChildren();
 
@@ -531,6 +702,10 @@
     }
 
     /* ---------- Temporary in-memory history ---------- */
+    /**
+     * @param {string} password
+     * @returns {void}
+     */
     function addHistory(password) {
         state.history = [password]
             .concat(
@@ -542,6 +717,7 @@
         renderHistory();
     }
 
+    /** @returns {void} */
     function renderHistory() {
         ui.historyBox.hidden = !state.settings.history;
         ui.historyList.replaceChildren();
@@ -572,6 +748,10 @@
     }
 
     /* ---------- Evaluation ---------- */
+    /**
+     * @param {number | null | undefined} bitsOverride
+     * @returns {void}
+     */
     function evaluate(bitsOverride) {
         var pwd = ui.checkInput.value;
 
@@ -600,6 +780,10 @@
     }
 
     /* ---------- Copy and auto-clear ---------- */
+    /**
+     * @param {CopyButton | null | undefined} button
+     * @returns {void}
+     */
     function clearButtonTimer(button) {
         if (button && button._resetTimer) {
             clearTimeout(button._resetTimer);
@@ -607,6 +791,7 @@
         }
     }
 
+    /** @returns {void} */
     function resetCopyState() {
         clearButtonTimer(ui.copyBtn);
         ui.copyBtn.classList.remove("copied", "copy-error", "copy-cleared");
@@ -614,6 +799,12 @@
         ui.copyBtn.disabled = !state.output || Boolean(state.outputErrorKey);
     }
 
+    /**
+     * @param {CopyButton | null | undefined} button
+     * @param {"copied" | "cleared" | "error"} stateName
+     * @param {boolean} isItem
+     * @returns {void}
+     */
     function showCopyState(button, stateName, isItem) {
         if (!button) return;
         clearButtonTimer(button);
@@ -641,6 +832,10 @@
         }, 2200);
     }
 
+    /**
+     * @param {string} text
+     * @returns {boolean}
+     */
     function fallbackCopy(text) {
         var textarea = document.createElement("textarea");
         textarea.value = text;
@@ -661,6 +856,7 @@
         return succeeded;
     }
 
+    /** @returns {void} */
     function cancelWebClipboardClear() {
         if (state.webClearTimer) {
             clearTimeout(state.webClearTimer);
@@ -669,12 +865,17 @@
         state.webClipboardText = null;
     }
 
+    /** @returns {void} */
     function showWebClipboardUnverified() {
         if (state.settings.autoClear) {
             ui.copyHint.textContent = t("copyClipboardNotClearedNote");
         }
     }
 
+    /**
+     * @param {string} expectedText
+     * @returns {void}
+     */
     function scheduleWebClipboardClear(expectedText) {
         cancelWebClipboardClear();
         if (!state.settings.autoClear || !expectedText) return;
@@ -701,6 +902,7 @@
                 return;
             }
 
+            /** @type {ClipboardClearResult} */
             var result;
             try {
                 // The shared policy reads first and writes an empty string only after
@@ -724,12 +926,19 @@
         }, AUTO_CLEAR_MS);
     }
 
+    /** @returns {void} */
     function showClipboardCleared() {
         if (state.output && !state.outputErrorKey) {
             showCopyState(ui.copyBtn, "cleared", false);
         }
     }
 
+    /**
+     * @param {string} text
+     * @param {CopyButton | null | undefined} button
+     * @param {boolean} isItem
+     * @returns {Promise<void>}
+     */
     async function copyValue(text, button, isItem) {
         if (!text) return;
 
@@ -755,12 +964,14 @@
     }
 
     /* ---------- Settings panel ---------- */
+    /** @returns {void} */
     function openSettings() {
         ui.settingsPanel.hidden = false;
         ui.settingsBtn.setAttribute("aria-expanded", "true");
         ui.themeSelect.focus();
     }
 
+    /** @returns {void} */
     function closeSettings() {
         if (ui.settingsPanel.hidden) return;
         ui.settingsPanel.hidden = true;
@@ -768,6 +979,7 @@
         ui.settingsBtn.focus();
     }
 
+    /** @returns {void} */
     function toggleSettings() {
         if (ui.settingsPanel.hidden) openSettings();
         else closeSettings();
@@ -787,10 +999,16 @@
     });
 
     ui.separatorSelect.addEventListener("change", function () {
-        state.settings.separator = SEPARATORS.indexOf(ui.separatorSelect.value) !== -1 ? ui.separatorSelect.value : "-";
+        var separator = /** @type {Separator} */ (ui.separatorSelect.value);
+        state.settings.separator = SEPARATORS.includes(separator) ? separator : "-";
         schedulePersist();
     });
 
+    /**
+     * @param {HTMLInputElement} input
+     * @param {BooleanSettingKey} key
+     * @returns {void}
+     */
     function bindCheckbox(input, key) {
         input.addEventListener("change", function () {
             state.settings[key] = input.checked;
@@ -820,8 +1038,8 @@
     });
 
     ui.batchSelect.addEventListener("change", function () {
-        var value = parseInt(ui.batchSelect.value, 10);
-        state.settings.batchCount = BATCH_OPTIONS.indexOf(value) !== -1 ? value : 1;
+        var value = /** @type {BatchCount} */ (parseInt(ui.batchSelect.value, 10));
+        state.settings.batchCount = BATCH_OPTIONS.includes(value) ? value : 1;
         if (state.settings.batchCount === 1 && state.batch.length > 1) {
             state.batch = state.output ? [{ password: state.output, entropyBits: state.bits }] : [];
             renderBatch();
@@ -863,7 +1081,8 @@
     ui.closeSettingsBtn.addEventListener("click", closeSettings);
 
     ui.themeSelect.addEventListener("change", function () {
-        var theme = THEMES.indexOf(ui.themeSelect.value) !== -1 ? ui.themeSelect.value : "system";
+        var theme = /** @type {ThemeSetting} */ (ui.themeSelect.value);
+        if (!THEMES.includes(theme)) theme = "system";
         state.settings.theme = theme;
         applyTheme(theme);
         schedulePersist();
@@ -888,7 +1107,7 @@
 
     document.addEventListener("click", function (event) {
         if (ui.langMenu.hidden) return;
-        if (ui.langSwitcher && ui.langSwitcher.contains(event.target)) return;
+        if (ui.langSwitcher && ui.langSwitcher.contains(/** @type {Node | null} */ (event.target))) return;
         closeLanguageMenu(false);
     });
 
@@ -906,7 +1125,7 @@
         if (!mod || event.altKey) return;
 
         var key = (event.key || "").toLowerCase();
-        var target = event.target;
+        var target = /** @type {HTMLElement | null} */ (event.target);
         var isEditable = Boolean(
             target &&
             (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)

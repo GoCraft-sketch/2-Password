@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "moduleDetection": "legacy",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": []
+  },
+  "include": [
+    "src/core.js",
+    "src/clipboard-policy.js",
+    "src/i18n.js",
+    "src/renderer.js",
+    "types/shared/**/*.d.ts",
+    "types/renderer/**/*.d.ts"
+  ],
+  "exclude": ["node_modules", "dist", "dist-linux", "_site", "website", "release", "artifacts"]
+}

@@ -7,6 +7,11 @@ const i18n = require("./src/i18n");
 const ClipboardPolicy = require("./src/clipboard-policy.js");
 const { createSettingsStore, sanitizeBounds } = require("./settings-store");
 
+/**
+ * @typedef {import("./types/shared/settings").UserSettings} UserSettings
+ * @typedef {import("./types/shared/settings").LanguageCode} LanguageCode
+ */
+
 const APP_ID = "com.abdo.twopassword";
 const APP_TITLE = "2 Password";
 // Developer mode (DevTools + update UI disabled) only applies to unpackaged runs.
@@ -15,15 +20,23 @@ const isDev = !app.isPackaged && process.argv.includes("--dev");
 const updatesSupported = !isDev;
 const iconPath = path.join(__dirname, "assets", process.platform === "win32" ? "icon.ico" : "icon.png");
 
+/** @type {import("electron").BrowserWindow | null} */
 let mainWindow = null;
+/** @type {ReturnType<typeof createSettingsStore> | null} */
 let settingsStore = null;
+/** @type {UserSettings | null} */
 let settings = null;
+/** @type {LanguageCode} */
 let currentLang = "ar";
+/** @type {typeof import("electron-updater").autoUpdater | null} */
 let autoUpdater = null;
+/** @type {ReturnType<typeof setTimeout> | null} */
 let clipboardClearTimer = null;
+/** @type {string | null} */
 let pendingClipboardText = null;
 let clipboardQuitCheckInProgress = false;
 let clipboardQuitCheckComplete = false;
+/** @type {ReturnType<typeof setTimeout> | null} */
 let windowStateTimer = null;
 
 // Enable full sandboxing for every renderer before anything else.
@@ -37,6 +50,11 @@ if (app.isPackaged) {
     app.commandLine.removeSwitch("remote-debugging-pipe");
 }
 
+/**
+ * @param {string} key
+ * @param {Record<string, string | number>} [vars]
+ * @returns {string}
+ */
 function t(key, vars) {
     return i18n.t(currentLang, key, vars);
 }
@@ -128,11 +146,20 @@ if (!gotSingleInstanceLock) {
 /* ============================================================
    Harden security for every renderer (not just the main window)
    ============================================================ */
+/**
+ * @param {import("electron").WebContents} contents
+ * @param {string} targetUrl
+ * @returns {boolean}
+ */
 function isSameLocalDocument(contents, targetUrl) {
     const current = contents.getURL().split("#")[0];
     return Boolean(current) && typeof targetUrl === "string" && targetUrl.split("#")[0] === current;
 }
 
+/**
+ * @param {import("electron").WebContents} contents
+ * @returns {void}
+ */
 function hardenWebContents(contents) {
     // Only allow reloading the same local page (for example, Ctrl+R in development mode).
     // Every other main-frame or sub-frame navigation is denied.
@@ -173,6 +200,7 @@ function createMainWindow() {
 
     // The size is always fixed: saved bounds are not restored, so the app never opens maximized
     // if the user maximized it in an earlier version. The standard size is 760x600.
+    /** @type {import("electron").BrowserWindowConstructorOptions} */
     const options = {
         width: fixedWidth,
         height: fixedHeight,
@@ -280,6 +308,11 @@ function createMainWindow() {
     window.loadFile(path.join(__dirname, "src", "index.html"));
 }
 
+/**
+ * @param {import("electron").BrowserWindow} window
+ * @param {boolean} [immediate]
+ * @returns {void}
+ */
 function saveWindowState(window, immediate = false) {
     if (!window || window.isDestroyed() || !settingsStore) return;
 
@@ -316,11 +349,19 @@ function configureSession() {
 /* ============================================================
    IPC channels
    ============================================================ */
+/**
+ * @param {import("electron").IpcMainInvokeEvent} event
+ * @returns {boolean}
+ */
 function isAuthorizedSender(event) {
     return Boolean(mainWindow && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents);
 }
 
 // Electron 45 clipboard APIs return Promises; await them while keeping call sites async.
+/**
+ * @param {string} text
+ * @returns {Promise<void>}
+ */
 async function writeClipboardText(text) {
     await clipboard.writeText(text);
 }
@@ -335,6 +376,11 @@ function cancelClipboardClear() {
 
 // Clears the clipboard only if it still holds expectedText. Never writes or clears
 // when the read fails, the API is unavailable, or another program replaced the text.
+/**
+ * @param {string | null | undefined} expectedText
+ * @param {boolean} notifyRenderer
+ * @returns {Promise<boolean>}
+ */
 async function clearPendingClipboard(expectedText, notifyRenderer) {
     if (!expectedText) return false;
 
@@ -359,6 +405,17 @@ async function clearPendingClipboard(expectedText, notifyRenderer) {
     return cleared;
 }
 
+/**
+ * Returns the initialized settings store (created before IPC handlers are registered).
+ * @returns {ReturnType<typeof createSettingsStore>}
+ */
+function requireSettingsStore() {
+    if (!settingsStore) {
+        throw new Error("Settings store is not initialized");
+    }
+    return settingsStore;
+}
+
 function registerIpcHandlers() {
     ipcMain.handle("clipboard:write-text", async (event, text, clearAfterMs) => {
         if (!isAuthorizedSender(event)) {
@@ -371,7 +428,7 @@ function registerIpcHandlers() {
         try {
             await writeClipboardText(text);
         } catch (error) {
-            console.error("Clipboard write failed:", error.message);
+            console.error("Clipboard write failed:", error instanceof Error ? error.message : String(error));
             return false;
         }
 
@@ -394,19 +451,23 @@ function registerIpcHandlers() {
         if (!isAuthorizedSender(event)) {
             throw new Error("Unauthorized IPC sender");
         }
-        return settingsStore.get();
+        return requireSettingsStore().get();
     });
 
     ipcMain.handle("settings:save", (event, patch) => {
         if (!isAuthorizedSender(event)) {
             throw new Error("Unauthorized IPC sender");
         }
-        const next = settingsStore.set(patch && typeof patch === "object" ? patch : {});
+        const next = requireSettingsStore().set(patch && typeof patch === "object" ? patch : {});
         applySettings(next);
         return next;
     });
 }
 
+/**
+ * @param {UserSettings} next
+ * @returns {void}
+ */
 function applySettings(next) {
     const previousLang = currentLang;
     settings = next;
@@ -435,7 +496,7 @@ function setupAutoUpdater() {
     try {
         autoUpdater = require("electron-updater").autoUpdater;
     } catch (error) {
-        console.error("Auto updater is unavailable:", error.message);
+        console.error("Auto updater is unavailable:", error instanceof Error ? error.message : String(error));
         return;
     }
 
@@ -470,7 +531,8 @@ function setupAutoUpdater() {
             1
         );
         if (choice === 0 && autoUpdater) {
-            setImmediate(() => autoUpdater.quitAndInstall());
+            const updater = autoUpdater;
+            setImmediate(() => updater.quitAndInstall());
         }
     });
 
@@ -497,6 +559,7 @@ function checkForUpdates() {
 function buildApplicationMenu() {
     const isMac = process.platform === "darwin";
 
+    /** @type {import("electron").MenuItemConstructorOptions[]} */
     const template = [];
 
     if (isMac) {
@@ -523,7 +586,7 @@ function buildApplicationMenu() {
     template.push(
         {
             label: t("menuFile"),
-            submenu: [
+            submenu: /** @type {import("electron").MenuItemConstructorOptions[]} */ ([
                 {
                     label: t("menuGenerate"),
                     accelerator: "CmdOrCtrl+G",
@@ -542,7 +605,7 @@ function buildApplicationMenu() {
                 ...(!isMac && !updatesSupported ? [{ type: "separator" }, { label: t("menuUpdatesUnavailable"), enabled: false }] : []),
                 { type: "separator" },
                 isMac ? { role: "close", label: t("menuCloseWindow") } : { role: "quit", label: t("menuQuit") }
-            ]
+            ])
         },
         {
             label: t("menuEdit"),
@@ -564,7 +627,7 @@ function buildApplicationMenu() {
         },
         {
             label: t("menuView"),
-            submenu: [
+            submenu: /** @type {import("electron").MenuItemConstructorOptions[]} */ ([
                 ...(isDev
                     ? [
                           { role: "reload", label: t("menuReload") },
@@ -577,18 +640,18 @@ function buildApplicationMenu() {
                 { role: "zoomOut", label: t("menuZoomOut") },
                 { type: "separator" },
                 { role: "togglefullscreen", label: t("menuFullscreen") }
-            ]
+            ])
         },
         {
             label: t("menuWindow"),
-            submenu: [
+            submenu: /** @type {import("electron").MenuItemConstructorOptions[]} */ ([
                 { role: "minimize", label: t("menuMinimize") },
                 ...(isMac ? [{ role: "zoom", label: t("menuZoom") }] : []),
                 { role: "close", label: t("menuClose") }
-            ]
+            ])
         },
         ...(!isMac
-            ? [
+            ? /** @type {import("electron").MenuItemConstructorOptions[]} */ ([
                   {
                       label: t("menuHelp"),
                       submenu: [
@@ -600,7 +663,7 @@ function buildApplicationMenu() {
                           }
                       ]
                   }
-              ]
+              ])
             : [])
     );
 
@@ -628,7 +691,14 @@ function requestSettings() {
 /* ============================================================
    Dialogs
    ============================================================ */
+/**
+ * @param {string} message
+ * @param {string} [detail]
+ * @param {import("electron").MessageBoxOptions["type"]} [type]
+ * @returns {void}
+ */
 function showInfoDialog(message, detail, type = "info") {
+    /** @type {import("electron").MessageBoxOptions} */
     const options = {
         type,
         title: APP_TITLE,
@@ -646,7 +716,15 @@ function showInfoDialog(message, detail, type = "info") {
     }
 }
 
+/**
+ * @param {string} message
+ * @param {string} detail
+ * @param {string[]} buttons
+ * @param {number} cancelId
+ * @returns {Promise<number>}
+ */
 function showChoiceDialog(message, detail, buttons, cancelId) {
+    /** @type {import("electron").MessageBoxOptions} */
     const options = {
         type: "info",
         title: APP_TITLE,
