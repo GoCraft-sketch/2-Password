@@ -10,7 +10,7 @@ const words = require("../src/wordlist.js");
 function mulberry32(seed) {
     let state = seed >>> 0;
     return () => {
-        state = (state + 0x6D2B79F5) >>> 0;
+        state = (state + 0x6d2b79f5) >>> 0;
         let t = state;
         t = Math.imul(t ^ (t >>> 15), t | 1);
         t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
@@ -44,8 +44,22 @@ test("secureRandomIndex rejects invalid bounds instead of looping or biasing", (
     for (const invalid of [-1, -0.5, 0.5, Number.NaN, Number.POSITIVE_INFINITY, 2.5, Core.MAX_RANDOM + 1, "3", null, undefined]) {
         assert.throws(() => Core.secureRandomIndex(invalid), RangeError, `max=${String(invalid)}`);
     }
-    assert.equal(Core.secureRandomIndex(0, { getRandomValues() { throw new Error("must not be called"); } }), 0);
-    assert.equal(Core.secureRandomIndex(1, { getRandomValues() { throw new Error("must not be called"); } }), 0);
+    assert.equal(
+        Core.secureRandomIndex(0, {
+            getRandomValues() {
+                throw new Error("must not be called");
+            }
+        }),
+        0
+    );
+    assert.equal(
+        Core.secureRandomIndex(1, {
+            getRandomValues() {
+                throw new Error("must not be called");
+            }
+        }),
+        0
+    );
     assert.throws(() => Core.secureRandomIndex(10, {}), /Secure random generator is unavailable/);
 
     for (let i = 0; i < 200; i++) {
@@ -58,16 +72,19 @@ test("shuffle handles empty and single-element lists and always returns a permut
     assert.deepEqual(Core.shuffle([]), []);
     assert.deepEqual(Core.shuffle([42]), [42]);
 
-    const rand = mulberry32(0xC0FFEE);
+    const rand = mulberry32(0xc0ffee);
     for (let round = 0; round < 50; round++) {
         const input = Array.from({ length: randomInt(rand, 2, 40) }, (_, index) => index);
         const result = Core.shuffle(input.slice());
-        assert.deepEqual(result.slice().sort((a, b) => a - b), input);
+        assert.deepEqual(
+            result.slice().sort((a, b) => a - b),
+            input
+        );
     }
 });
 
 test("property: generated passwords satisfy length, pool, class-coverage and entropy invariants", () => {
-    const rand = mulberry32(0x5EED1234);
+    const rand = mulberry32(0x5eed1234);
     const groups = ["upper", "lower", "numbers", "symbols"];
 
     for (let round = 0; round < 400; round++) {
@@ -100,7 +117,10 @@ test("property: generated passwords satisfy length, pool, class-coverage and ent
 
         if (expectedLength >= expectedGroups.length) {
             for (const group of expectedGroups) {
-                assert.ok([...result.password].some((ch) => group.chars.includes(ch)), `missing required group ${group.name}`);
+                assert.ok(
+                    [...result.password].some((ch) => group.chars.includes(ch)),
+                    `missing required group ${group.name}`
+                );
             }
         }
         if (options.excludeSimilar) {
@@ -110,13 +130,14 @@ test("property: generated passwords satisfy length, pool, class-coverage and ent
 });
 
 test("property: generated passphrases use only dictionary words and clamp word count", () => {
-    const rand = mulberry32(0xD1CE);
+    const rand = mulberry32(0xd1ce);
     const separators = ["-", " ", ".", "_", "::"];
 
     for (let round = 0; round < 250; round++) {
         const wordCount = randomInt(rand, -2, 14);
         const separator = pick(rand, separators);
-        const list = rand() < 0.5 ? words : words.slice(0, 200);
+        // Keep separators unambiguous: the full EFF list contains a few hyphenated words.
+        const list = (rand() < 0.5 ? words : words.slice(0, 200)).filter((word) => !word.includes(separator));
         const result = Core.generatePassphrase({ wordCount, separator, wordlist: list });
 
         const expectedWords = Math.max(Core.LIMITS.minWords, Math.min(Core.LIMITS.maxWords, wordCount));
@@ -132,11 +153,38 @@ test("property: generated passphrases use only dictionary words and clamp word c
 });
 
 test("property: evaluateStrength is total, bounded and side-effect free for arbitrary input", () => {
-    const rand = mulberry32(0xFACE);
+    const rand = mulberry32(0xface);
     const alphabet = [
         ..."abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
-        "!", "@", "#", "$", "%", "^", "&", "*", "(", ")", "-", "_", "=", "+", " ", "\t",
-        "ا", "ب", "ت", "ث", "ج", "ح", "خ", "ع", "م", "😀", "🚀", "\u0000", "\u202e"
+        "!",
+        "@",
+        "#",
+        "$",
+        "%",
+        "^",
+        "&",
+        "*",
+        "(",
+        ")",
+        "-",
+        "_",
+        "=",
+        "+",
+        " ",
+        "\t",
+        "ا",
+        "ب",
+        "ت",
+        "ث",
+        "ج",
+        "ح",
+        "خ",
+        "ع",
+        "م",
+        "😀",
+        "🚀",
+        "\u0000",
+        "\u202e"
     ];
     const levels = new Set(["veryWeak", "weak", "fair", "strong", "veryStrong"]);
 

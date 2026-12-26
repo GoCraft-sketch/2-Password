@@ -37,9 +37,12 @@ test("packaged Electron runtime flips security fuses on", () => {
 
 test("packaged builds ignore --dev and strip remote debugging switches", () => {
     assert.match(mainJs, /const isDev = !app\.isPackaged && process\.argv\.includes\("--dev"\);/);
-    assert.match(mainJs, /if \(app\.isPackaged\) \{\s*app\.commandLine\.removeSwitch\("remote-debugging-port"\);\s*app\.commandLine\.removeSwitch\("remote-debugging-pipe"\);\s*\}/);
+    assert.match(
+        mainJs,
+        /if \(app\.isPackaged\) \{\s*app\.commandLine\.removeSwitch\("remote-debugging-port"\);\s*app\.commandLine\.removeSwitch\("remote-debugging-pipe"\);\s*\}/
+    );
     // The remote-debugging switches must be removed before app.whenReady().
-    assert.ok(mainJs.indexOf("removeSwitch(\"remote-debugging-port\")") < mainJs.indexOf("app.whenReady()"));
+    assert.ok(mainJs.indexOf('removeSwitch("remote-debugging-port")') < mainJs.indexOf("app.whenReady()"));
 });
 
 test("renderer BrowserWindow uses the hardened webPreferences baseline", () => {
@@ -97,7 +100,7 @@ test("every IPC handler validates the sender and the preload exposes a minimal f
     assert.equal((mainJs.match(/if \(!isAuthorizedSender\(event\)\)/g) || []).length, handlerCount);
     assert.match(mainJs, /event\.sender === mainWindow\.webContents/);
 
-    assert.match(preloadJs, /contextBridge\.exposeInMainWorld\("passwordGenerator", Object\.freeze\(\{/);
+    assert.match(preloadJs, /contextBridge\.exposeInMainWorld\(\s*"passwordGenerator",\s*Object\.freeze\(\{/);
     const invokes = [...preloadJs.matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map((match) => match[1]).sort();
     assert.deepEqual(invokes, ["clipboard:write-text", "settings:load", "settings:save"]);
 
@@ -110,7 +113,10 @@ test("every IPC handler validates the sender and the preload exposes a minimal f
 });
 
 test("desktop and web HTML keep a strict CSP and bounded strength-check input", () => {
-    for (const [name, html] of [["src/index.html", indexHtml], ["website/app/index.html", webIndexHtml]]) {
+    for (const [name, html] of [
+        ["src/index.html", indexHtml],
+        ["website/app/index.html", webIndexHtml]
+    ]) {
         const csp = /http-equiv="Content-Security-Policy"\s+content="([^"]+)"/.exec(html);
         assert.ok(csp, `${name}: CSP meta tag is required`);
         for (const directive of [

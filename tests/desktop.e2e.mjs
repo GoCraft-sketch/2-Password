@@ -94,14 +94,22 @@ class CDP {
     }
 
     close() {
-        try { this.ws.close(); } catch { /* ignore */ }
+        try {
+            this.ws.close();
+        } catch {
+            /* ignore */
+        }
     }
 }
 
 function readClipboard() {
     if (!isWindows) return null;
     try {
-        return execFileSync("powershell", ["-NoProfile", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-Clipboard -Raw"], { encoding: "utf8" }).replace(/\r?\n$/, "");
+        return execFileSync(
+            "powershell",
+            ["-NoProfile", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-Clipboard -Raw"],
+            { encoding: "utf8" }
+        ).replace(/\r?\n$/, "");
     } catch {
         return "";
     }
@@ -129,8 +137,14 @@ function writeClipboard(text) {
     if (!isWindows) return;
     for (let attempt = 0; attempt < 4; attempt++) {
         try {
-            execFileSync("powershell", ["-NoProfile", "-Command", `[Console]::OutputEncoding=[Text.Encoding]::UTF8; Set-Clipboard -Value '${text.replace(/'/g, "''")}'`]);
-        } catch { /* retry */ }
+            execFileSync("powershell", [
+                "-NoProfile",
+                "-Command",
+                `[Console]::OutputEncoding=[Text.Encoding]::UTF8; Set-Clipboard -Value '${text.replace(/'/g, "''")}'`
+            ]);
+        } catch {
+            /* retry */
+        }
         if (readClipboard() === text) return;
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 80);
     }
@@ -199,19 +213,15 @@ async function runQuitClipboardScenario(label, portOffset, replace) {
             result.afterReplacement = readClipboard();
         }
 
-        const closeOutput = execFileSync("powershell", [
-            "-NoProfile",
-            "-Command",
-            `(Get-Process -Id ${child.pid}).CloseMainWindow()`
-        ], { encoding: "utf8", timeout: 10000 }).trim();
+        const closeOutput = execFileSync("powershell", ["-NoProfile", "-Command", `(Get-Process -Id ${child.pid}).CloseMainWindow()`], {
+            encoding: "utf8",
+            timeout: 10000
+        }).trim();
         if (closeOutput !== "True") {
             throw new Error(`CloseMainWindow returned ${closeOutput}`);
         }
 
-        const exit = await Promise.race([
-            exited,
-            new Promise((resolve) => setTimeout(() => resolve(null), 10000))
-        ]);
+        const exit = await Promise.race([exited, new Promise((resolve) => setTimeout(() => resolve(null), 10000))]);
         result.exited = Boolean(exit);
         result.exitCode = exit ? exit.code : null;
         await sleep(200);
@@ -223,11 +233,15 @@ async function runQuitClipboardScenario(label, portOffset, replace) {
         if (child.exitCode === null) {
             try {
                 execFileSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
-            } catch { /* ignore */ }
+            } catch {
+                /* ignore */
+            }
         }
         try {
             fs.rmSync(scenarioProfile, { recursive: true, force: true });
-        } catch { /* ignore */ }
+        } catch {
+            /* ignore */
+        }
     }
     return result;
 }
@@ -244,7 +258,9 @@ async function main() {
         env: { ...process.env, ELECTRON_ENABLE_LOGGING: "0" }
     });
     let stderr = "";
-    child.stderr.on("data", (chunk) => { stderr += chunk.toString(); });
+    child.stderr.on("data", (chunk) => {
+        stderr += chunk.toString();
+    });
 
     let cdp = null;
     try {
@@ -271,12 +287,25 @@ async function main() {
         })`);
         const s = JSON.parse(initial);
         check("loads in Arabic RTL", s.lang === "ar" && s.dir === "rtl" && /2 Password/.test(s.title));
-        check("generates a 16-char password on startup", typeof s.output === "string" && s.output.length === 16, `length=${typeof s.output === "string" ? s.output.length : typeof s.output}`);
+        check(
+            "generates a 16-char password on startup",
+            typeof s.output === "string" && s.output.length === 16,
+            `length=${typeof s.output === "string" ? s.output.length : typeof s.output}`
+        );
         check("shows entropy badge", /104/.test(s.entropy), s.entropy);
         check("shows strength evaluation", /\(/.test(s.strength), s.strength);
         check("shows auto-clear hint", s.copyHint.length > 0, s.copyHint);
-        check("exposes context-isolated bridge", s.hasBridge === "object" && s.nodeLeak === "undefined/undefined/undefined", `${s.hasBridge} / ${s.nodeLeak}`);
-        check("bridge API is limited", JSON.stringify(s.bridgeMethods) === JSON.stringify(["copyText", "loadSettings", "onClipboardCleared", "onCopy", "onGenerate", "onSettings", "saveSettings"]), JSON.stringify(s.bridgeMethods));
+        check(
+            "exposes context-isolated bridge",
+            s.hasBridge === "object" && s.nodeLeak === "undefined/undefined/undefined",
+            `${s.hasBridge} / ${s.nodeLeak}`
+        );
+        check(
+            "bridge API is limited",
+            JSON.stringify(s.bridgeMethods) ===
+                JSON.stringify(["copyText", "loadSettings", "onClipboardCleared", "onCopy", "onGenerate", "onSettings", "saveSettings"]),
+            JSON.stringify(s.bridgeMethods)
+        );
 
         // ---------- 2) Mode, language, and theme ----------
         const interaction = await cdp.evaluate(`(async () => {
@@ -379,40 +408,89 @@ async function main() {
         })()`);
         const r = JSON.parse(interaction);
         const passphraseParts = r.passphrase.split("-");
-        check("passphrase mode generates 6 EFF words", passphraseParts.length === 6 && passphraseParts.every((w) => /^[a-z-]+$/.test(w)), "checked generated passphrase format");
+        check(
+            "passphrase mode generates 6 EFF words",
+            passphraseParts.length === 6 && passphraseParts.every((w) => /^[a-z-]+$/.test(w)),
+            "checked generated passphrase format"
+        );
         check("passphrase mode toggles option panels", r.passHidden === false && r.pwdHidden === true);
         check("passphrase entropy is 78 bits", /78/.test(r.passEntropy), r.passEntropy);
-        check("batch generation returns 5 results", Array.isArray(r.rows) && r.rows.length === 5 && r.rows.every((p) => p.length === 12), `count=${Array.isArray(r.rows) ? r.rows.length : typeof r.rows}`);
-        check("exclude similar removes similar characters", r.rows.every((p) => !/[lI1O0o5S8B2Z6G]/.test(p)), "checked generated batch rows");
+        check(
+            "batch generation returns 5 results",
+            Array.isArray(r.rows) && r.rows.length === 5 && r.rows.every((p) => p.length === 12),
+            `count=${Array.isArray(r.rows) ? r.rows.length : typeof r.rows}`
+        );
+        check(
+            "exclude similar removes similar characters",
+            r.rows.every((p) => !/[lI1O0o5S8B2Z6G]/.test(p)),
+            "checked generated batch rows"
+        );
         check("batch results match primary output", r.rows[0] === r.primary);
-        check("masking hides primary and batch", r.masked === "••••••••••••" && r.maskedBatch === "••••••••••••", `masked=${r.masked === "••••••••••••"}/${r.maskedBatch === "••••••••••••"}`);
-        check("batch generation returns 20 results", Array.isArray(r.rows20) && r.rows20.length === 20, `count=${Array.isArray(r.rows20) ? r.rows20.length : typeof r.rows20}`);
-        check("reducing the batch size trims visible results", Array.isArray(r.trimmedRows) && r.trimmedRows.length === 5 && r.trimmedRows[0] === r.primaryAfterTrim && JSON.stringify(r.trimmedRows) === JSON.stringify(r.rows20.slice(0, 5)), `count=${Array.isArray(r.trimmedRows) ? r.trimmedRows.length : typeof r.trimmedRows}`);
-        check("masking also masks the strength input", r.checkTypeBeforeHide === "text" && r.maskedCheckType === "password" && r.maskedCheckValue === r.primaryAfterTrim, `${r.checkTypeBeforeHide}/${r.maskedCheckType}`);
-        check("unmasking restores output and strength input type", r.unmasked === r.primaryAfterTrim && r.unmaskedCheckType === "text", `${r.unmasked === r.primaryAfterTrim}/${r.unmaskedCheckType}`);
+        check(
+            "masking hides primary and batch",
+            r.masked === "••••••••••••" && r.maskedBatch === "••••••••••••",
+            `masked=${r.masked === "••••••••••••"}/${r.maskedBatch === "••••••••••••"}`
+        );
+        check(
+            "batch generation returns 20 results",
+            Array.isArray(r.rows20) && r.rows20.length === 20,
+            `count=${Array.isArray(r.rows20) ? r.rows20.length : typeof r.rows20}`
+        );
+        check(
+            "reducing the batch size trims visible results",
+            Array.isArray(r.trimmedRows) &&
+                r.trimmedRows.length === 5 &&
+                r.trimmedRows[0] === r.primaryAfterTrim &&
+                JSON.stringify(r.trimmedRows) === JSON.stringify(r.rows20.slice(0, 5)),
+            `count=${Array.isArray(r.trimmedRows) ? r.trimmedRows.length : typeof r.trimmedRows}`
+        );
+        check(
+            "masking also masks the strength input",
+            r.checkTypeBeforeHide === "text" && r.maskedCheckType === "password" && r.maskedCheckValue === r.primaryAfterTrim,
+            `${r.checkTypeBeforeHide}/${r.maskedCheckType}`
+        );
+        check(
+            "unmasking restores output and strength input type",
+            r.unmasked === r.primaryAfterTrim && r.unmaskedCheckType === "text",
+            `${r.unmasked === r.primaryAfterTrim}/${r.unmaskedCheckType}`
+        );
         check("weak password is rated very weak", r.weakScore === "0" && r.weakLevel === "veryWeak", `${r.weakScore}/${r.weakLevel}`);
         check("settings panel opens", r.settingsOpen === true);
         check("history tracks generated passwords", r.historyCount === 1, String(r.historyCount));
         check("globe button opens the language list", r.menuOpen === true && r.menuExpanded === "true", `${r.menuOpen}/${r.menuExpanded}`);
-        check("language list is fully visible inside the window in RTL",
+        check(
+            "language list is fully visible inside the window in RTL",
             r.menuRect.left >= 0 && r.menuRect.top >= 0 && r.menuRect.right <= r.viewport.width && r.menuRect.bottom <= r.viewport.height,
-            `${JSON.stringify(r.menuRect)} in ${JSON.stringify(r.viewport)}`);
-        check("language list has 10 entries with flags loaded", r.menuCount === 10 && r.flagCount === 10 && r.flagsOk === true, `${r.menuCount}/${r.flagCount}/${r.flagsOk}`);
-        check("language list shows native names in order",
-            JSON.stringify(r.menuLabels) === JSON.stringify(["عربي", "English", "中文", "Deutsch", "Türkçe", "Français", "تونسي", "Español", "हिन्दी", "Esperanto"]),
-            JSON.stringify(r.menuLabels));
-        check("language list uses the expected locale codes",
+            `${JSON.stringify(r.menuRect)} in ${JSON.stringify(r.viewport)}`
+        );
+        check(
+            "language list has 10 entries with flags loaded",
+            r.menuCount === 10 && r.flagCount === 10 && r.flagsOk === true,
+            `${r.menuCount}/${r.flagCount}/${r.flagsOk}`
+        );
+        check(
+            "language list shows native names in order",
+            JSON.stringify(r.menuLabels) ===
+                JSON.stringify(["عربي", "English", "中文", "Deutsch", "Türkçe", "Français", "تونسي", "Español", "हिन्दी", "Esperanto"]),
+            JSON.stringify(r.menuLabels)
+        );
+        check(
+            "language list uses the expected locale codes",
             JSON.stringify(r.menuCodes) === JSON.stringify(["ar", "en", "zh", "de", "tr", "fr", "ar-TN", "es", "hi", "eo"]),
-            JSON.stringify(r.menuCodes));
-        check("choosing English closes the menu and switches to LTR",
+            JSON.stringify(r.menuCodes)
+        );
+        check(
+            "choosing English closes the menu and switches to LTR",
             r.menuClosed === true && r.lang === "en" && r.dir === "ltr" && /Password Generator/.test(r.title) && r.selectedLang === "en",
-            `${r.menuClosed}/${r.lang}/${r.dir}/${r.selectedLang}`);
+            `${r.menuClosed}/${r.lang}/${r.dir}/${r.selectedLang}`
+        );
         check("UI strings are translated", /Generate/.test(r.genBtn) && /Very weak/.test(r.weakLabelEn), `${r.genBtn} / ${r.weakLabelEn}`);
         check("dark theme is applied", r.theme === "dark" && r.bg === "rgb(11, 18, 32)", `${r.theme}/${r.bg}`);
         check("copy button confirms copy", /Copied/.test(r.copyLabel), r.copyLabel);
 
         // ---------- 2b) All ten languages ----------
-        const languages = JSON.parse(await cdp.evaluate(`(async () => {
+        const languages = JSON.parse(
+            await cdp.evaluate(`(async () => {
             const $ = (id) => document.getElementById(id);
             const results = {};
             const codes = [...document.querySelectorAll('#langMenu .lang-option')].map((o) => o.getAttribute('data-lang'));
@@ -444,7 +522,8 @@ async function main() {
             results._finalDir = document.documentElement.dir;
             results._finalTitle = document.title;
             return JSON.stringify(results);
-        })()`));
+        })()`)
+        );
         const expectedLangs = {
             ar: { dir: "rtl", title: /مولّد ومقيّم كلمات المرور/ },
             en: { dir: "ltr", title: /Password Generator/ },
@@ -459,16 +538,28 @@ async function main() {
         };
         for (const [code, expected] of Object.entries(expectedLangs)) {
             const info = languages[code] || {};
-            check(`language ${code} applies its script, direction and title`,
-                info.htmlLang === code && info.htmlDir === expected.dir && expected.title.test(info.title || "") &&
-                info.selected === code && info.expanded === "false" && info.menuHidden === true && Boolean(info.genBtn),
-                JSON.stringify(info));
+            check(
+                `language ${code} applies its script, direction and title`,
+                info.htmlLang === code &&
+                    info.htmlDir === expected.dir &&
+                    expected.title.test(info.title || "") &&
+                    info.selected === code &&
+                    info.expanded === "false" &&
+                    info.menuHidden === true &&
+                    Boolean(info.genBtn),
+                JSON.stringify(info)
+            );
         }
         check("Escape closes the language menu", languages._escapeClosed === true && languages._escapeExpanded === "false");
-        check("English is restored after the language tour", languages._finalLang === "en" && languages._finalDir === "ltr", `${languages._finalLang}/${languages._finalDir}/${languages._finalTitle}`);
+        check(
+            "English is restored after the language tour",
+            languages._finalLang === "en" && languages._finalDir === "ltr",
+            `${languages._finalLang}/${languages._finalDir}/${languages._finalTitle}`
+        );
 
         // ---------- 2c) Keyboard navigation inside the language menu ----------
-        const langKeyboard = JSON.parse(await cdp.evaluate(`(async () => {
+        const langKeyboard = JSON.parse(
+            await cdp.evaluate(`(async () => {
             const toggle = document.getElementById('langToggle');
             const menu = document.getElementById('langMenu');
             const key = (el, k) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
@@ -497,29 +588,48 @@ async function main() {
             document.querySelector('#langMenu [data-lang="en"]').click();
             await new Promise((r) => setTimeout(r, 60));
             return JSON.stringify({ opened, onOpen, next, last, first, closedByEsc, moved, chosen, closedByEnter, finalLang: document.documentElement.lang });
-        })()`));
-        check("keyboard: ArrowDown opens the list and focuses the current language",
-            langKeyboard.opened === true && langKeyboard.onOpen === "en", JSON.stringify(langKeyboard));
-        check("keyboard: arrows/Home/End move focus and Escape closes",
+        })()`)
+        );
+        check(
+            "keyboard: ArrowDown opens the list and focuses the current language",
+            langKeyboard.opened === true && langKeyboard.onOpen === "en",
+            JSON.stringify(langKeyboard)
+        );
+        check(
+            "keyboard: arrows/Home/End move focus and Escape closes",
             langKeyboard.next === "zh" && langKeyboard.last === "eo" && langKeyboard.first === "ar" && langKeyboard.closedByEsc === true,
-            JSON.stringify(langKeyboard));
-        check("keyboard: Enter selects the focused language",
-            langKeyboard.moved === "zh" && langKeyboard.chosen === "zh" && langKeyboard.closedByEnter === true && langKeyboard.finalLang === "en",
-            JSON.stringify(langKeyboard));
+            JSON.stringify(langKeyboard)
+        );
+        check(
+            "keyboard: Enter selects the focused language",
+            langKeyboard.moved === "zh" &&
+                langKeyboard.chosen === "zh" &&
+                langKeyboard.closedByEnter === true &&
+                langKeyboard.finalLang === "en",
+            JSON.stringify(langKeyboard)
+        );
 
         // ---------- 2d) The window has a fixed size and cannot be resized programmatically ----------
-        const fixedWindow = JSON.parse(await cdp.evaluate(`(async () => {
+        const fixedWindow = JSON.parse(
+            await cdp.evaluate(`(async () => {
             const before = { w: outerWidth, h: outerHeight, iw: innerWidth, ih: innerHeight };
             window.resizeTo(Math.min(1400, screen.availWidth), Math.min(1000, screen.availHeight));
             await new Promise((r) => setTimeout(r, 700));
             const after = { w: outerWidth, h: outerHeight, iw: innerWidth, ih: innerHeight };
             return JSON.stringify({ before, after, availW: screen.availWidth, availH: screen.availHeight });
-        })()`));
-        check("window stays fixed at 760x600 even after window.resizeTo",
-            fixedWindow.before.w <= 760 && fixedWindow.after.w === fixedWindow.before.w && fixedWindow.after.w === 760 &&
-            Math.abs(fixedWindow.before.h - 600) <= 2 && Math.abs(fixedWindow.after.h - 600) <= 2 &&
-            fixedWindow.after.iw === fixedWindow.before.iw && fixedWindow.after.iw <= 760,
-            JSON.stringify(fixedWindow));
+        })()`)
+        );
+        check(
+            "window stays fixed at 760x600 even after window.resizeTo",
+            fixedWindow.before.w <= 760 &&
+                fixedWindow.after.w === fixedWindow.before.w &&
+                fixedWindow.after.w === 760 &&
+                Math.abs(fixedWindow.before.h - 600) <= 2 &&
+                Math.abs(fixedWindow.after.h - 600) <= 2 &&
+                fixedWindow.after.iw === fixedWindow.before.iw &&
+                fixedWindow.after.iw <= 760,
+            JSON.stringify(fixedWindow)
+        );
 
         // ---------- 3) Settings and window persistence ----------
         await sleep(700);
@@ -527,8 +637,21 @@ async function main() {
         check("settings file is written to userData", fs.existsSync(settingsPath));
         if (fs.existsSync(settingsPath)) {
             const saved = JSON.parse(fs.readFileSync(settingsPath, "utf8"));
-            check("settings persist language/theme/batch/length", saved.language === "en" && saved.theme === "dark" && saved.batchCount === 5 && saved.length === 12 && saved.excludeSimilar === true && saved.history === true, JSON.stringify(saved));
-            check("window bounds are persisted", saved.windowBounds && saved.windowBounds.width >= 480 && saved.windowBounds.height >= 520, JSON.stringify(saved.windowBounds));
+            check(
+                "settings persist language/theme/batch/length",
+                saved.language === "en" &&
+                    saved.theme === "dark" &&
+                    saved.batchCount === 5 &&
+                    saved.length === 12 &&
+                    saved.excludeSimilar === true &&
+                    saved.history === true,
+                JSON.stringify(saved)
+            );
+            check(
+                "window bounds are persisted",
+                saved.windowBounds && saved.windowBounds.width >= 480 && saved.windowBounds.height >= 520,
+                JSON.stringify(saved.windowBounds)
+            );
         }
 
         // ---------- 4) Clipboard copy and auto-clear ----------
@@ -557,9 +680,11 @@ async function main() {
             const untouched = finalClip === replacement;
             const externallyChanged = !untouched && finalClip !== "" && finalClip !== "token-2";
             if (externallyChanged) console.log("NOTE  clipboard was changed by another program during the wait");
-            check("auto-clear does not wipe user-replaced clipboard",
+            check(
+                "auto-clear does not wipe user-replaced clipboard",
                 afterReplacement === replacement && (untouched || externallyChanged),
-                `replacementWritten=${afterReplacement === replacement} untouched=${untouched} externallyChanged=${externallyChanged}`);
+                `replacementWritten=${afterReplacement === replacement} untouched=${untouched} externallyChanged=${externallyChanged}`
+            );
         } else {
             console.log("SKIP  system clipboard assertions (non-Windows host)");
         }
@@ -582,9 +707,11 @@ async function main() {
             return JSON.stringify({ afterCopy, copiedExpected, hasCopiedClass, opened, closed });
         })()`);
         const sc = JSON.parse(shortcut);
-        check("Ctrl/Cmd+C copies the password when nothing is selected",
+        check(
+            "Ctrl/Cmd+C copies the password when nothing is selected",
             sc.hasCopiedClass === true && sc.afterCopy === sc.copiedExpected && sc.afterCopy !== "ready",
-            JSON.stringify(sc));
+            JSON.stringify(sc)
+        );
         check("Escape closes the settings panel", sc.opened === true && sc.closed === true);
     } finally {
         if (cdp) cdp.close();
@@ -594,35 +721,55 @@ async function main() {
             } else {
                 child.kill("SIGTERM");
             }
-        } catch { /* ignore */ }
+        } catch {
+            /* ignore */
+        }
         await sleep(600);
         try {
             if (!isWindows) child.kill("SIGKILL");
-        } catch { /* ignore */ }
+        } catch {
+            /* ignore */
+        }
         try {
             fs.rmSync(profileDir, { recursive: true, force: true });
-        } catch { /* ignore */ }
+        } catch {
+            /* ignore */
+        }
     }
 
     // ---------- 6) Graceful quit clipboard verification ----------
     if (isWindows) {
         const replaced = await runQuitClipboardScenario("replaced", 0, true);
-        check("graceful quit exits when a replaced clipboard is pending",
+        check(
+            "graceful quit exits when a replaced clipboard is pending",
             replaced.exited && replaced.exitCode === 0 && replaced.afterCopy === replaced.token,
-            JSON.stringify({ ...replaced, token: replaced.token ? "<token>" : "" }));
-        check("before-quit preserves clipboard content replaced by another app",
+            JSON.stringify({ ...replaced, token: replaced.token ? "<token>" : "" })
+        );
+        check(
+            "before-quit preserves clipboard content replaced by another app",
             replaced.afterReplacement === replaced.replacement &&
-            replaced.finalClip === replaced.replacement &&
-            replaced.finalClip !== "" && replaced.finalClip !== replaced.token,
-            JSON.stringify({ exited: replaced.exited, error: replaced.error, hasReplacement: Boolean(replaced.replacement), unchanged: replaced.finalClip === replaced.replacement }));
+                replaced.finalClip === replaced.replacement &&
+                replaced.finalClip !== "" &&
+                replaced.finalClip !== replaced.token,
+            JSON.stringify({
+                exited: replaced.exited,
+                error: replaced.error,
+                hasReplacement: Boolean(replaced.replacement),
+                unchanged: replaced.finalClip === replaced.replacement
+            })
+        );
 
         const unchanged = await runQuitClipboardScenario("unchanged", 1, false);
-        check("graceful quit exits when an unchanged clipboard is pending",
+        check(
+            "graceful quit exits when an unchanged clipboard is pending",
             unchanged.exited && unchanged.exitCode === 0 && unchanged.afterCopy === unchanged.token,
-            JSON.stringify({ ...unchanged, token: unchanged.token ? "<token>" : "" }));
-        check("before-quit clears the clipboard when it still holds the copied item",
+            JSON.stringify({ ...unchanged, token: unchanged.token ? "<token>" : "" })
+        );
+        check(
+            "before-quit clears the clipboard when it still holds the copied item",
             unchanged.finalClip === "",
-            JSON.stringify({ exited: unchanged.exited, error: unchanged.error, cleared: unchanged.finalClip === "" }));
+            JSON.stringify({ exited: unchanged.exited, error: unchanged.error, cleared: unchanged.finalClip === "" })
+        );
     } else {
         console.log("SKIP  graceful-quit clipboard assertions (non-Windows host)");
     }

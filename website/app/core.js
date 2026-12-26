@@ -13,8 +13,8 @@
     "use strict";
 
     var CHARS = Object.freeze({
-        upper:   "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-        lower:   "abcdefghijklmnopqrstuvwxyz",
+        upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+        lower: "abcdefghijklmnopqrstuvwxyz",
         numbers: "0123456789",
         symbols: "!@#$%^&*()-_=+[]{};:,.<>?/|~"
     });
@@ -50,26 +50,143 @@
 
     // Very common passwords (exact match after lowercasing)
     var COMMON_PASSWORDS = Object.freeze([
-        "password", "password1", "password123", "password1234", "passw0rd", "p@ssw0rd", "p@ssword",
-        "123456", "1234567", "12345678", "123456789", "1234567890", "12345", "1234", "12345678910",
-        "111111", "1111111", "11111111", "000000", "0000000", "666666", "888888", "654321", "123321",
-        "qwerty", "qwerty123", "qwertyuiop", "asdfgh", "asdfghjkl", "zxcvbnm", "qazwsx", "1q2w3e4r",
-        "1qaz2wsx", "zaq12wsx", "q1w2e3r4", "abc123", "abcd1234", "abc12345", "a1b2c3",
-        "letmein", "welcome", "welcome1", "admin", "admin123", "administrator", "root", "toor",
-        "guest", "login", "master", "monkey", "dragon", "football", "baseball", "iloveyou",
-        "sunshine", "princess", "trustno1", "starwars", "whatever", "superman", "batman", "freedom",
-        "hello", "hello123", "changeme", "secret", "test", "test123", "user", "user123", "pass", "pass123",
-        "mypassword", "mysecret", "access", "shadow", "michael", "jordan", "charlie", "donald",
-        "كلمةالسر", "كلمةالمرور", "كلمةالسر123", "كلمةالمرور123", "محمد", "احمد", "أحمد", "محمود",
-        "عبدالله", "الله", "مصر", "السعودية", "الرياض", "جدة", "اهلا", "أهلا", "مرحبا", "سري"
+        "password",
+        "password1",
+        "password123",
+        "password1234",
+        "passw0rd",
+        "p@ssw0rd",
+        "p@ssword",
+        "123456",
+        "1234567",
+        "12345678",
+        "123456789",
+        "1234567890",
+        "12345",
+        "1234",
+        "12345678910",
+        "111111",
+        "1111111",
+        "11111111",
+        "000000",
+        "0000000",
+        "666666",
+        "888888",
+        "654321",
+        "123321",
+        "qwerty",
+        "qwerty123",
+        "qwertyuiop",
+        "asdfgh",
+        "asdfghjkl",
+        "zxcvbnm",
+        "qazwsx",
+        "1q2w3e4r",
+        "1qaz2wsx",
+        "zaq12wsx",
+        "q1w2e3r4",
+        "abc123",
+        "abcd1234",
+        "abc12345",
+        "a1b2c3",
+        "letmein",
+        "welcome",
+        "welcome1",
+        "admin",
+        "admin123",
+        "administrator",
+        "root",
+        "toor",
+        "guest",
+        "login",
+        "master",
+        "monkey",
+        "dragon",
+        "football",
+        "baseball",
+        "iloveyou",
+        "sunshine",
+        "princess",
+        "trustno1",
+        "starwars",
+        "whatever",
+        "superman",
+        "batman",
+        "freedom",
+        "hello",
+        "hello123",
+        "changeme",
+        "secret",
+        "test",
+        "test123",
+        "user",
+        "user123",
+        "pass",
+        "pass123",
+        "mypassword",
+        "mysecret",
+        "access",
+        "shadow",
+        "michael",
+        "jordan",
+        "charlie",
+        "donald",
+        "كلمةالسر",
+        "كلمةالمرور",
+        "كلمةالسر123",
+        "كلمةالمرور123",
+        "محمد",
+        "احمد",
+        "أحمد",
+        "محمود",
+        "عبدالله",
+        "الله",
+        "مصر",
+        "السعودية",
+        "الرياض",
+        "جدة",
+        "اهلا",
+        "أهلا",
+        "مرحبا",
+        "سري"
     ]);
 
     // Common words penalized when they appear inside a password (longer than 3 characters)
     var COMMON_WORDS = Object.freeze([
-        "password", "passw0rd", "admin", "welcome", "letmein", "qwerty", "asdf", "zxcv",
-        "iloveyou", "sunshine", "princess", "football", "baseball", "dragon", "monkey", "master",
-        "secret", "michael", "jordan", "charlie", "superman", "batman", "login", "guest",
-        "كلمة", "السر", "المرور", "الله", "محمد", "احمد", "أحمد", "محمود", "عبدالله", "مصر"
+        "password",
+        "passw0rd",
+        "admin",
+        "welcome",
+        "letmein",
+        "qwerty",
+        "asdf",
+        "zxcv",
+        "iloveyou",
+        "sunshine",
+        "princess",
+        "football",
+        "baseball",
+        "dragon",
+        "monkey",
+        "master",
+        "secret",
+        "michael",
+        "jordan",
+        "charlie",
+        "superman",
+        "batman",
+        "login",
+        "guest",
+        "كلمة",
+        "السر",
+        "المرور",
+        "الله",
+        "محمد",
+        "احمد",
+        "أحمد",
+        "محمود",
+        "عبدالله",
+        "مصر"
     ]);
 
     var SEQUENCES = Object.freeze([
@@ -307,9 +424,7 @@
 
     function generate(options, cryptoImpl) {
         var opts = options || {};
-        return opts.mode === "passphrase"
-            ? generatePassphrase(opts, cryptoImpl)
-            : generatePassword(opts, cryptoImpl);
+        return opts.mode === "passphrase" ? generatePassphrase(opts, cryptoImpl) : generatePassword(opts, cryptoImpl);
     }
 
     /* ---------- Strength evaluation ---------- */
@@ -336,7 +451,7 @@
             var score = 0;
 
             // Length
-            if (len >= 8)  score += 10;
+            if (len >= 8) score += 10;
             if (len >= 12) score += 15;
             if (len >= 16) score += 15;
             if (len >= 24) score += 15;
@@ -345,14 +460,14 @@
             if (len >= 60) score += 5;
 
             // Character-set variety
-            var hasUpper  = /[A-Z]/.test(pwd);
-            var hasLower  = /[a-z]/.test(pwd);
+            var hasUpper = /[A-Z]/.test(pwd);
+            var hasLower = /[a-z]/.test(pwd);
             var hasNumber = /[0-9]/.test(pwd);
             // Treat every character that is not a Latin letter, digit, Arabic letter, or space as a symbol.
             var hasSymbol = /[^A-Za-z0-9\u0600-\u06FF\s]/.test(pwd);
 
-            if (hasUpper)  score += 8;
-            if (hasLower)  score += 8;
+            if (hasUpper) score += 8;
+            if (hasLower) score += 8;
             if (hasNumber) score += 8;
             if (hasSymbol) score += 12;
             if (hasUpper && hasLower && hasNumber && hasSymbol) score += 10;
@@ -384,15 +499,20 @@
             var level;
             var levelKey;
             if (score < 30) {
-                level = 0; levelKey = "veryWeak";
+                level = 0;
+                levelKey = "veryWeak";
             } else if (score < 50) {
-                level = 1; levelKey = "weak";
+                level = 1;
+                levelKey = "weak";
             } else if (score < 70) {
-                level = 2; levelKey = "fair";
+                level = 2;
+                levelKey = "fair";
             } else if (score < 85) {
-                level = 3; levelKey = "strong";
+                level = 3;
+                levelKey = "strong";
             } else {
-                level = 4; levelKey = "veryStrong";
+                level = 4;
+                levelKey = "veryStrong";
             }
 
             var bits;

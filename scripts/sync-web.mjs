@@ -50,10 +50,7 @@ export function buildWebIndex(root) {
     // Replace the existing title tag with the web-specific head tags.
     html = html.replace(/\s*<title>[^<]*<\/title>/, headExtras);
 
-    html = html.replace(
-        /(<script src="renderer\.js" defer><\/script>)/,
-        '$1\n    <script src="web.js" defer></script>'
-    );
+    html = html.replace(/(<script src="renderer\.js" defer><\/script>)/, '$1\n    <script src="web.js" defer></script>');
 
     const webHeader = `
 <header class="web-header">

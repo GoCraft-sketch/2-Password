@@ -5,6 +5,7 @@ All notable changes to the project are documented in this file. The project foll
 ## [Unreleased]
 
 ### Security
+
 - Hardened clipboard auto-clear with a shared policy module (`src/clipboard-policy.js`): the clipboard is read first and cleared only when its text exactly matches the item copied by the app. Replaced or unverifiable content is left untouched.
 - Desktop: the 60-second timer and graceful quit (`before-quit`) now verify the current clipboard before clearing; quitting while a clear is pending is deferred briefly for the check instead of clearing blindly, and disabling auto-clear cancels a pending clear.
 - PWA: the timer calls `navigator.clipboard.readText()` before writing an empty string. If the API is unavailable, the page is unfocused, or permission is denied, nothing is written and the interface reports that auto-clear could not be completed.
@@ -21,18 +22,24 @@ All notable changes to the project are documented in this file. The project foll
 - Hardened `scripts/make-sbom.mjs` against environment-controlled path injection (the CodeQL high-severity finding on PR #17): npm CLI discovery ignores `npm_execpath` and only checks fixed paths relative to the running Node installation or standard POSIX prefixes, and `--out` paths outside the project root are rejected. `tests/sbom-builder.test.mjs` covers SBOM output validation, traversal rejection, and verifies a malicious `npm_execpath` is never executed.
 
 ### Changed
+
 - Refactored `src/core.js` into OOP classes (`SecureRandom`, `CharsetPolicy`, `EntropyCalculator`, `PasswordGenerator`, `PassphraseGenerator`, `StrengthEstimator`) and `settings-store.js` into a `SettingsStore` class while keeping the existing functional/factory APIs and regenerating `website/app/`.
 - Added deterministic property/fuzz tests (`tests/core-fuzz.test.mjs`), Electron/CI hardening tests (`tests/hardening.test.mjs`, `tests/workflow-security.test.mjs`), SBOM builder tests (`tests/sbom-builder.test.mjs`), and extended settings-store and desktop E2E coverage.
 - Updated `README.md`, `SECURITY.md`, and `docs/source-map.md` for the hardened runtime, OOP modules, SBOM/lint commands, workflows, and test coverage.
 
 ### Documentation
+
 - Corrected the "How do I uninstall the app later?" FAQ on both landing pages (and the README uninstall step) to cover Windows 10/11, Windows 7/8/8.1, portable EXE/ZIP, Linux packages (DEB, RPM, openSUSE, pacman, Flatpak, AppImage, tar.gz), the web app (PWA), macOS, and removal of the local `settings.json` data folder.
 - Added [`SECURITY.md`](SECURITY.md) with supported versions, private vulnerability reporting through GitHub Security Advisories, scope, and a security model summary, and linked it from the README.
 - Clarified on the landing pages and in the README that checksums and sizes are regenerated on every site build from the files served by that build, while tagged GitHub Release assets ship their own `SHA256SUMS.txt`.
 - Updated `website/README.md` (download sizes are now refreshed automatically; PWA manifest `lang: en`, `dir: ltr`) and removed the local machine path from `docs/source-map.md`.
 
 ### Build & CI
+
 - Modernized the toolchain: `.nvmrc` pins Node.js 26, `engines` requires Node.js 24+/npm 11+, `packageManager` pins npm 11.21.3, GitHub Actions runs on Node.js 26, and ESLint 10 (`eslint.config.mjs`, `npm run lint`) runs in CI.
+- Added Prettier 3.10.3 (`.prettierrc.json`, `.prettierignore`, `npm run format`, `npm run format:check`) and enforced it in the reusable `test` job; formatted JavaScript/MJS, JSON, YAML, and Markdown files, regenerated `website/app/` with `npm run sync:web`, and excluded generated data, lockfiles, and static HTML/CSS from the formatting scope.
+- Added actionlint 1.7.12 to the reusable `test` job, downloaded from the official release and verified against its pinned SHA-256 (`8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8`); extended `tests/workflow-security.test.mjs` to guard the Prettier/actionlint configuration, CI steps, and toolchain documentation, and documented the ESLint 10 flat config, Prettier scope, and actionlint workflow in `README.md` and `docs/source-map.md`.
+- Stabilized tests after the formatting pass: the passphrase property test now filters hyphenated dictionary words when testing `-` separators, and the frozen-preload assertion accepts Prettier's multi-line `exposeInMainWorld(...)` layout.
 - Updated GitHub Actions to SHA-pinned releases: `actions/checkout` v7.0.1, `actions/upload-artifact` v7.0.2, `actions/attest-build-provenance` v4.2.2, `actions/deploy-pages` v5.0.1, `softprops/action-gh-release` v3.1.1, plus `actions/dependency-review-action` v5.0.1 and CodeQL action v4.
 - Added `scripts/make-sbom.mjs` (`npm run sbom`) using `npm sbom --sbom-format=cyclonedx`, configured `.github/dependabot.yml`, added `.github/workflows/dependency-review.yml` (pull requests only), and added `tests/workflow-security.test.mjs` to guard SHA pinning, read-only permissions, concurrency, safe triggers, and checkout credential hygiene.
 - Split GitHub Actions into focused workflows so successful runs no longer list gray skipped jobs: `.github/workflows/ci.yml` (pull requests, calling the reusable `.github/workflows/core.yml` with `test`, `windows`, and `linux`), `.github/workflows/build.yml` (pushes to `main` and manual dispatch from `main`: core + Windows ARM64 + Linux ARM64 + Flatpak + Pages), `.github/workflows/release.yml` (`v*` tags: core + Windows ARM64 + Linux ARM64 + Flatpak + GitHub Release), and `.github/workflows/macos.yml` (manual `workflow_dispatch` macOS build). Added `tests/workflow-layout.test.mjs` to guard the split and the absence of job-level skip conditions.
@@ -46,12 +53,14 @@ All notable changes to the project are documented in this file. The project foll
 - Added a site test asserting that the WinGet manifest installer URL and SHA-256 stay in sync with `website/downloads/downloads.json` and `SHA256SUMS.txt`.
 
 ### English Repository Release
+
 - Translated the entire repository to English: source comments, UI shell markup, README, CHANGELOG, docs, scripts, CI workflow, tests, website pages, PWA manifest, and installer branding bitmaps; the app retains its 10-language interface and dictionaries (including Arabic RTL).
 - Regenerated `website/app-screenshot.png`, `website/app/screenshot-wide.png`, and `website/app/screenshot-mobile.png` from the English interface via `npm run screenshots`.
 - Replaced the legacy Arabic `docs/screenshot.png` with an English capture, extended `scripts/screenshots.mjs` to generate the English documentation gallery in `docs/screenshots/`, and added the hero banner (`docs/banner.png`) and architecture diagram (`docs/architecture.svg` + `docs/architecture.png`).
 - Added shields.io badges plus the Screenshots and Architecture sections to `README.md`, updated the project structure, and pointed `package.json`, `electron-builder.yml`, README, and WinGet manifests to `GoCraft-sketch/2-Password`.
 
 ### WinGet Distribution
+
 - **Local installation via WinGet**: added `scripts/winget-install-local.mjs` (and the `npm run winget:install` command), which generates a temporary WinGet manifest, serves `2 Password Setup.exe` over a local HTTP server on `127.0.0.1`, then runs `winget install --manifest` with SHA-256 verification. Version 1.2.0 was actually installed this way, and the installed executable matched the `win-unpacked` build (checksum `77152FED…`). Requires enabling `winget settings --enable LocalManifestFiles` once with administrator privileges.
 - Updated `scripts/winget-manifests.mjs` to be programmatically callable (`generateManifests`) and to support `--installer-url`, and generated the manifests in `winget-manifests/manifests/a/Abdo/TwoPassword/1.2.0` and validated them with `winget validate` (passed). Publishing to the public WinGet catalog requires a real public GitHub Releases page and then a Pull Request to `microsoft/winget-pkgs`.
 - Updated `README.md` and `docs/source-map.md` with local and public WinGet instructions.
@@ -59,6 +68,7 @@ All notable changes to the project are documented in this file. The project foll
 ## [1.2.0] — 2026-12-20
 
 ### Languages and Interface
+
 - Support for **10 complete languages**: Arabic (RTL), English, Chinese, German, Turkish, French, Tunisian (RTL), Spanish, Hindi, Esperanto — with an independent dictionary for each language (132 keys) and native names in each language's script.
 - Replaced the text language-toggle button with a **globe** button that opens a vertical dropdown menu showing each language's flag (SVG), its native name, and a ✓ mark for the current language; it automatically aligns itself with the interface direction (RTL/LTR).
 - Automatic page direction: only `ar` and `ar-TN` are right-to-left; all other languages are left-to-right.
@@ -68,6 +78,7 @@ All notable changes to the project are documented in this file. The project foll
 - Added `src/flags/` (10 SVG flags + flag-icons license) and fallback fonts for Chinese and Hindi in `styles.css`.
 
 ### Platforms and Build
+
 - Expanded `electronLanguages` to `ar, en-US, zh-CN, de, tr, fr, es, hi` (the available Chromium packs), and expanded the NSIS installer languages to `ar_SA, en_US, zh_CN, de_DE, fr_FR, es_ES, tr_TR`.
 - Updated `sync-web.mjs` to copy the `flags/` folder to `website/app/flags/`.
 - Fixed the window size (760×600) in the main process against any programmatic resize attempt via `window.resizeTo`, while keeping `resizable:false` and `maximizable:false`.
@@ -80,6 +91,7 @@ All notable changes to the project are documented in this file. The project foll
 - Updated the landing and download pages (`website/index.html` and `website/download.html`) with the update content: a "New download files" banner explaining the installer logo branding and the browser download-window logo, an updated description for the Windows card, a new FAQ about the logo appearing in the installer and download, and corrected fixed sizes (110 MB for the modern installer, 99 MB for the portable, 62 MB for Legacy Portable, 114 MB for the tar.gz archive) with a test in `tests/site.test.mjs` preventing the old sizes from remaining.
 
 ### Tests and Documentation
+
 - New tests `tests/i18n.test.mjs`: language order, native names, and flags, normalization, RTL/LTR direction, completeness of the ten dictionaries and placeholder matching, font checks, and applying translations to the DOM.
 - Updated `tests/desktop.e2e.mjs`: opening the language menu from the globe button, loading the ten flags, native names and codes, switching all ten languages and their direction and title, keyboard navigation, and stabilizing the clipboard tests.
 - Updated `tests/settings-store.test.mjs` and `tests/site.test.mjs` for the ten languages, flags, version 1.2.0, and Service Worker v3.
@@ -88,6 +100,7 @@ All notable changes to the project are documented in this file. The project foll
 ## [1.1.0] — 2026-12-19
 
 ### Generator and Evaluation
+
 - Added **passphrases (Diceware)** using the full EFF list (7,776 words) with a choice of 3–10 words and space, hyphen, or dot separators, and 12.9 bits per word.
 - Guaranteed at least one character from each enabled character set, with a Fisher–Yates shuffle and statistically unbiased selection from a CSPRNG.
 - Expanded the excluded similar-character list to: `l I 1 O 0 o 5 S 8 B 2 Z 6 G`.
@@ -96,6 +109,7 @@ All notable changes to the project are documented in this file. The project foll
 - **Batch generation** of up to 20 results (1 / 5 / 10 / 20) with copying each result individually and hiding/showing all.
 
 ### Security and Privacy
+
 - **Automatic clipboard clearing** after 60 seconds (optional, enabled by default), and it does not clear the clipboard if the user has changed its content. Implemented in the application's main process, with a temporary fallback in the web version.
 - Run the application inside a **Sandbox** (`app.enableSandbox()`) with `contextIsolation`, `nodeIntegration: false`, `sandbox: true`, and a strict CSP enabled.
 - **Single-instance** lock for the application (`requestSingleInstanceLock`).
@@ -105,6 +119,7 @@ All notable changes to the project are documented in this file. The project foll
 - Disabled updates in the **Legacy** version (Electron 22) and in development mode; update checking is **manual only** from the menu and via `electron-updater`.
 
 ### Interface and User Experience
+
 - **Bilingual**: Arabic (RTL) and English (LTR) with instant switching of all interface text, menus, and notifications.
 - **Theme**: dark / light / follow system, with the preference saved and applied to the application window (`nativeTheme.themeSource`).
 - **Settings persistence** in `userData/settings.json` with atomic and deferred writes, sanitization of invalid values, and saving the window position, size, and state and restoring them at startup if visible on an available display.
@@ -113,6 +128,7 @@ All notable changes to the project are documented in this file. The project foll
 - Complete localized application menu (File, Edit, View, Window, Help) with "About" and "Check for Updates".
 
 ### Platforms and Build
+
 - **Windows 10/11**: multilingual NSIS installer (Arabic and English) + portable version, trimming Electron language packs to `ar` and `en-US`, and `maximum` compression.
 - Optional Windows signing configuration (`WIN_CSC_LINK` / `WIN_CSC_KEY_PASSWORD` or `CSC_LINK` / `CSC_KEY_PASSWORD`) via `electron-builder`.
 - **Windows ARM64** and **Linux ARM64** configurations in `electron-builder.arm64.yml` and `electron-builder.linux-arm64.yml` (built via GitHub Actions).
@@ -121,6 +137,7 @@ All notable changes to the project are documented in this file. The project foll
 - Added `settings-store.js` to the application files and to the Linux build script via WSL.
 
 ### Website and Web Version
+
 - **Landing page**: version 1.1.0, fixed download names not tied to the version number, a new **SHA-256** checksums section bound to the `CHECKSUMS:START/END` markers, an expanded features section, and updated FAQs.
 - Fixed download names: `2 Password Setup.exe` (and a `2 Password.exe` copy for the `download.html` page), `2-Password-Portable.exe`, `2-Password-Legacy-Setup.exe`, `2-Password-Legacy-Portable.exe`, `2-Password-Linux-x86_64.AppImage`, `2-Password-Linux-amd64.deb`, `2-Password-Linux-x86_64.rpm`, `2-Password-Linux-x64.pkg.tar.xz`, `2-Password-Linux-x64.tar.gz` (plus Flatpak/ARM64/macOS when available from CI).
 - New scripts: `make-download-page.mjs` (generating `download.html` while preserving the checksum table), `checksums.mjs`, `assemble-site.mjs` (assembling `_site` and generating `SHA256SUMS.txt` and `downloads.json` and updating the checksum table), and `screenshots.mjs` (the new PWA screenshots 1280×720 and 720×1280 and the interface screenshot).
@@ -128,12 +145,14 @@ All notable changes to the project are documented in this file. The project foll
 - Deployed the site via **GitHub Pages** from the CI workflow (`_site` is assembled from the actual build outputs without committing large binary files to Git).
 
 ### Engineering and Tests
+
 - Moved shared logic into `src/core.js`, `src/i18n.js`, and `src/wordlist.js` (testable in Node without a DOM).
 - Automated tests: `tests/core.test.mjs`, `tests/settings-store.test.mjs`, `tests/site.test.mjs`, and the desktop integration test `tests/desktop.e2e.mjs` (CDP).
 - New GitHub Actions workflow: tests, Windows builds (modern + Legacy, and ARM64), macOS (x64 + arm64), Linux (x64 + arm64 + Flatpak), pinning Actions versions to commit SHAs, build provenance attestations, optional GPG signing, automatic release on tags, and GitHub Pages deployment.
 - `dependabot.yml` for weekly npm and GitHub Actions updates, `CHANGELOG.md`, and exact pinning of `electron`, `electron-builder`, and `electron-updater` versions.
 
 ### Notes and Known Changes
+
 - The application is not commercially signed by default; actual signing for Windows and macOS requires certificates and an Apple account from the user.
 - The `electron-builder.yml` and `package.json` repository values are set to `GoCraft-sketch/2-Password` for publishing and auto-update.
 - The Legacy version is based on Electron 22.3.27, which is end-of-life (EOL) and receives no security fixes.

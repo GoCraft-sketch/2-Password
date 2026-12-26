@@ -55,20 +55,20 @@ The full changelog is in [`CHANGELOG.md`](CHANGELOG.md).
 
 All screenshots show the English interface.
 
-| Password generation | Diceware passphrase mode |
-| --- | --- |
+| Password generation                         | Diceware passphrase mode                                          |
+| ------------------------------------------- | ----------------------------------------------------------------- |
 | ![Password generation](docs/screenshot.png) | ![Diceware passphrase mode](docs/screenshots/passphrase-mode.png) |
 
-| Globe language menu (10 languages) | Dark theme and settings |
-| --- | --- |
+| Globe language menu (10 languages)                         | Dark theme and settings                                        |
+| ---------------------------------------------------------- | -------------------------------------------------------------- |
 | ![Globe language menu](docs/screenshots/language-menu.png) | ![Dark theme and settings](docs/screenshots/settings-dark.png) |
 
-| English landing page | Feature overview |
-| --- | --- |
+| English landing page                                          | Feature overview                                                        |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | ![English landing page](docs/screenshots/website-landing.png) | ![Landing page features section](docs/screenshots/website-features.png) |
 
-| SHA-256 checksum table | Mobile PWA layout |
-| --- | --- |
+| SHA-256 checksum table                                            | Mobile PWA layout                                                                     |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | ![SHA-256 checksum table](docs/screenshots/website-checksums.png) | <img src="website/app/screenshot-mobile.png" alt="Mobile PWA screenshot" width="230"> |
 
 > Regenerate the website screenshots, `docs/screenshot.png`, and the complete `docs/screenshots/` gallery with `npm run screenshots`.
@@ -90,15 +90,15 @@ The editable diagram source is [`docs/architecture.svg`](docs/architecture.svg).
 
 ## 🌍 Platforms and Build Status
 
-| Platform | Version | Status | Notes |
-| --- | --- | --- | --- |
-| **Windows 10 / 11** (x64) | Electron 45.8.2 — Setup + Portable | ✅ Built and tested locally | Multilingual NSIS installer + portable version. Unsigned by default → SmartScreen: **More info → Run anyway**. |
-| **Linux** (x64) | Electron 45.8.2 — AppImage / DEB / RPM / pacman / tar.gz | ✅ Built and tested locally (via WSL) | See the AppArmor section below for running the AppImage on Ubuntu 24.04+. |
-| **macOS** (Intel x64 + Apple Silicon arm64) | Electron 45.8.2 — DMG + ZIP | ⚙️ Built via GitHub Actions (requires a Mac or CI) | The web version (PWA) works immediately on macOS. Signing and notarization are automatic when Apple secrets are provided. |
-| **Chrome OS / ChromeOS Flex** | Web PWA + Linux packages via Crostini | ✅ Via the browser | Install the PWA from Chrome, or use the `.deb`/AppImage inside Crostini. |
-| **Windows ARM64** | `electron-builder.arm64.yml` | ⚙️ CI only (`windows-11-arm`, public repository) | Automatically added to downloads when built. |
-| **Linux ARM64** | `electron-builder.linux-arm64.yml` | ⚙️ CI only (`ubuntu-24.04-arm`, public repository) | AppImage / DEB / RPM / tar.gz. |
-| **Linux Flatpak** (x86_64) | `electron-builder.flatpak.yml` | ⚙️ CI only (`flatpak-builder`) | Limited permissions: no full access to the user's home directory and no network. |
+| Platform                                    | Version                                                  | Status                                             | Notes                                                                                                                     |
+| ------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **Windows 10 / 11** (x64)                   | Electron 45.8.2 — Setup + Portable                       | ✅ Built and tested locally                        | Multilingual NSIS installer + portable version. Unsigned by default → SmartScreen: **More info → Run anyway**.            |
+| **Linux** (x64)                             | Electron 45.8.2 — AppImage / DEB / RPM / pacman / tar.gz | ✅ Built and tested locally (via WSL)              | See the AppArmor section below for running the AppImage on Ubuntu 24.04+.                                                 |
+| **macOS** (Intel x64 + Apple Silicon arm64) | Electron 45.8.2 — DMG + ZIP                              | ⚙️ Built via GitHub Actions (requires a Mac or CI) | The web version (PWA) works immediately on macOS. Signing and notarization are automatic when Apple secrets are provided. |
+| **Chrome OS / ChromeOS Flex**               | Web PWA + Linux packages via Crostini                    | ✅ Via the browser                                 | Install the PWA from Chrome, or use the `.deb`/AppImage inside Crostini.                                                  |
+| **Windows ARM64**                           | `electron-builder.arm64.yml`                             | ⚙️ CI only (`windows-11-arm`, public repository)   | Automatically added to downloads when built.                                                                              |
+| **Linux ARM64**                             | `electron-builder.linux-arm64.yml`                       | ⚙️ CI only (`ubuntu-24.04-arm`, public repository) | AppImage / DEB / RPM / tar.gz.                                                                                            |
+| **Linux Flatpak** (x86_64)                  | `electron-builder.flatpak.yml`                           | ⚙️ CI only (`flatpak-builder`)                     | Limited permissions: no full access to the user's home directory and no network.                                          |
 
 > **Retired platform:** Windows 7 / 8 / 8.1 is no longer supported. The former Legacy build on Electron 22.3.27 is retired
 > from CI, build scripts, and new-release downloads because Electron 22 is end-of-life and receives no security fixes.
@@ -116,44 +116,44 @@ The editable diagram source is [`docs/architecture.svg`](docs/architecture.svg).
 All downloadable files are collected in `website/downloads/` under **fixed names not tied to the version number**
 (generated by `scripts/assemble-site.mjs` from the actual build outputs):
 
-| File | Platform / Format |
-| --- | --- |
-| `2 Password Setup.exe` | Windows 10/11 — Setup (EXE) |
-| `2 Password.exe` | An exact copy of Setup downloaded from `website/download.html` |
-| `2-Password-Portable.exe` | Windows 10/11 — Portable |
-| `2-Password-Portable.zip` | Windows 10/11 — Compressed ZIP archive: extract it, then run `2 Password.exe` without installation |
-| `2-Password-Linux-x86_64.AppImage` | Linux — AppImage |
-| `2-Password-Linux-amd64.deb` | Ubuntu / Debian |
-| `2-Password-Linux-x86_64.rpm` | Fedora / openSUSE |
-| `2-Password-Linux-x64.pkg.tar.xz` | Arch Linux (pacman) |
-| `2-Password-Linux-x64.tar.gz` | Generic Linux archive |
-| `2-Password-Linux-x86_64.flatpak` | Flatpak (from CI) |
-| `2-Password-Setup-arm64.exe` / `2-Password-Portable-arm64.exe` | Windows ARM64 (from CI) |
-| `2-Password-Linux-arm64.AppImage` / `.deb` / `aarch64.rpm` / `arm64.tar.gz` | Linux ARM64 (from CI) |
-| `2-Password-mac-x64.dmg` / `2-Password-mac-arm64.dmg` (+ `.zip`) | macOS (from CI) |
+| File                                                                        | Platform / Format                                                                                  |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `2 Password Setup.exe`                                                      | Windows 10/11 — Setup (EXE)                                                                        |
+| `2 Password.exe`                                                            | An exact copy of Setup downloaded from `website/download.html`                                     |
+| `2-Password-Portable.exe`                                                   | Windows 10/11 — Portable                                                                           |
+| `2-Password-Portable.zip`                                                   | Windows 10/11 — Compressed ZIP archive: extract it, then run `2 Password.exe` without installation |
+| `2-Password-Linux-x86_64.AppImage`                                          | Linux — AppImage                                                                                   |
+| `2-Password-Linux-amd64.deb`                                                | Ubuntu / Debian                                                                                    |
+| `2-Password-Linux-x86_64.rpm`                                               | Fedora / openSUSE                                                                                  |
+| `2-Password-Linux-x64.pkg.tar.xz`                                           | Arch Linux (pacman)                                                                                |
+| `2-Password-Linux-x64.tar.gz`                                               | Generic Linux archive                                                                              |
+| `2-Password-Linux-x86_64.flatpak`                                           | Flatpak (from CI)                                                                                  |
+| `2-Password-Setup-arm64.exe` / `2-Password-Portable-arm64.exe`              | Windows ARM64 (from CI)                                                                            |
+| `2-Password-Linux-arm64.AppImage` / `.deb` / `aarch64.rpm` / `arm64.tar.gz` | Linux ARM64 (from CI)                                                                              |
+| `2-Password-mac-x64.dmg` / `2-Password-mac-arm64.dmg` (+ `.zip`)            | macOS (from CI)                                                                                    |
 
 - **`SHA256SUMS.txt`**, **`downloads.json`**, and **`SHA256SUMS.txt.asc`** (GPG when enabled in CI): generated automatically
   via `scripts/checksums.mjs`, and the checksum table is displayed in the "Integrity Verification" section of `website/index.html`
   and `website/download.html`.
 - To verify locally:
 
-  ```powershell
-  # Windows
-  certutil -hashfile "2 Password Setup.exe" SHA256
+    ```powershell
+    # Windows
+    certutil -hashfile "2 Password Setup.exe" SHA256
 
-  # Verify all files at once (PowerShell)
-  Get-Content SHA256SUMS.txt | ForEach-Object {
-      $hash, $name = $_ -split '  ', 2
-      if ((Get-FileHash -Algorithm SHA256 -LiteralPath $name).Hash -ne $hash) { Write-Host "MISMATCH: $name" }
-  }
-  ```
+    # Verify all files at once (PowerShell)
+    Get-Content SHA256SUMS.txt | ForEach-Object {
+        $hash, $name = $_ -split '  ', 2
+        if ((Get-FileHash -Algorithm SHA256 -LiteralPath $name).Hash -ne $hash) { Write-Host "MISMATCH: $name" }
+    }
+    ```
 
-  ```bash
-  # Linux / macOS
-  sha256sum -c SHA256SUMS.txt
-  # When a GPG signature is present:
-  gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt
-  ```
+    ```bash
+    # Linux / macOS
+    sha256sum -c SHA256SUMS.txt
+    # When a GPG signature is present:
+    gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt
+    ```
 
 > The download binaries are large (> 100 MB) and excluded from Git via `.gitignore`; they are built and collected in CI
 > or locally via `npm run assemble:site`. The `SHA256SUMS.txt` and `downloads.json` files are kept in the repository.
@@ -170,33 +170,43 @@ Requirements: Node.js 24+ and npm 11+; CI and `.nvmrc` use Node.js 26 (`packageM
 
 ```bash
 npm ci
-npm start          # Run the application
-npm run dev        # Run with developer tools (unpackaged builds only)
-npm run lint       # ESLint across app, scripts, and tests
-npm test           # Unit, security, fuzz, and site tests (node:test)
-npm run test:e2e   # Desktop integration test via CDP (requires a graphical interface)
-npm run sbom       # Write a CycloneDX SBOM to sbom.cdx.json
+npm start            # Run the application
+npm run dev          # Run with developer tools (unpackaged builds only)
+npm run lint         # ESLint 10 across app, scripts, and tests
+npm run format       # Format JS/MJS/JSON/YAML/Markdown with Prettier
+npm run format:check # Verify formatting without writing files (used in CI)
+npm test             # Unit, security, fuzz, and site tests (node:test)
+npm run test:e2e     # Desktop integration test via CDP (requires a graphical interface)
+npm run sbom         # Write a CycloneDX SBOM to sbom.cdx.json
 ```
+
+### Code Quality and Formatting
+
+- **ESLint 10 (flat config)**: `eslint.config.mjs` uses the ESLint 10 flat-config format and `@eslint/js` recommended rules; there is no legacy `.eslintrc` file. The scopes cover CommonJS Electron main/preload/settings files, browser scripts (`src/*.js`), browser plus Service Worker globals for `website/**/*.js`, and Node ESM for `scripts/`, `tests/`, and the config itself. `no-unused-vars` ignores `_`-prefixed arguments and variables, `no-console` is allowed for CLI scripts, and `no-regex-spaces` is disabled because workflow/SBOM tests intentionally assert literal YAML indentation. Run `npm run lint` locally; CI runs the same command before tests.
+- **Prettier 3.10.3**: `.prettierrc.json` sets `printWidth: 140`, `tabWidth: 4`, `trailingComma: "none"`, LF line endings, and preserved prose wrapping; JSON/YAML/Webmanifest files use two-space indentation, and `src/i18n.js` uses `printWidth: 200` so long translations are not reflowed. `.prettierignore` excludes dependencies/build outputs, npm-owned `package-lock.json`, generated or synced files (`website/app/`, `website/download.html`, `website/downloads/`, `winget-manifests/`), the data file `src/wordlist.js`, and static HTML/CSS. Use `npm run format` to write changes and `npm run format:check` to verify; after formatting shared files in `src/`, run `npm run sync:web` to regenerate `website/app/`.
+- **actionlint 1.7.12**: CI downloads the official `actionlint_1.7.12_linux_amd64.tar.gz` release archive, verifies its pinned SHA-256 checksum, and runs `actionlint -oneline -shellcheck=` over `.github/workflows/*.yml`. Local contributors can install actionlint 1.7.12 (for example `go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12` or a release binary) and run the same command.
 
 ### Build and Release Commands
 
-| Command | Function |
-| --- | --- |
-| `npm run lint` | Run ESLint using the flat config in `eslint.config.mjs` |
-| `npm run sbom` | Generate a CycloneDX JSON SBOM (`sbom.cdx.json`, gitignored) from the installed dependency tree |
-| `npm run dist:win` | Build modern Windows (NSIS + Portable) into `dist/` |
-| `npm run zip:win` | Create the ZIP file `2-Password-1.2.0-win-x64.zip` from the `dist/win-modern/win-unpacked` folder |
-| `npm run dist:mac` | Build macOS (dmg + zip, x64 + arm64) — on a Mac |
-| `npm run dist:linux` | Build the five Linux packages (AppImage, deb, rpm, pacman, tar.gz) — on Linux/WSL |
-| `npm run dist:linux:flatpak` | Build Flatpak (requires `flatpak-builder` and runtimes) |
-| `npm run dist:linux:arm64` / `npm run dist:win:arm64` | Build ARM64 (on ARM hardware or CI) |
-| `npm run sync:web` | Sync the shared `src/` files to `website/app/` and generate `website/app/index.html` |
-| `npm run make:download` | Generate `website/download.html` from `website/index.html` |
-| `npm run checksums` | Generate `SHA256SUMS.txt` and `downloads.json` for the downloads folder |
-| `npm run assemble:site` | Assemble `website/` (or `--out _site`) from `dist/` outputs and update the checksum table |
-| `npm run winget:manifests` | Generate the three WinGet manifests (`--owner <user> --repo <repo>`) in `winget-manifests/` |
-| `npm run winget:install` | Install the latest version locally via WinGet: temporary manifest + local HTTP server + SHA-256 verification |
-| `npm run screenshots` | Update the PWA screenshots, the website interface image, `docs/screenshot.png`, and the `docs/screenshots/` gallery via headless Chrome/Edge |
+| Command                                               | Function                                                                                                                                     |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run lint`                                        | Run ESLint 10 using the flat config in `eslint.config.mjs`                                                                                   |
+| `npm run format`                                      | Format supported JavaScript, JSON, YAML, and Markdown files with Prettier                                                                    |
+| `npm run format:check`                                | Check formatting with Prettier without writing files                                                                                         |
+| `npm run sbom`                                        | Generate a CycloneDX JSON SBOM (`sbom.cdx.json`, gitignored) from the installed dependency tree                                              |
+| `npm run dist:win`                                    | Build modern Windows (NSIS + Portable) into `dist/`                                                                                          |
+| `npm run zip:win`                                     | Create the ZIP file `2-Password-1.2.0-win-x64.zip` from the `dist/win-modern/win-unpacked` folder                                            |
+| `npm run dist:mac`                                    | Build macOS (dmg + zip, x64 + arm64) — on a Mac                                                                                              |
+| `npm run dist:linux`                                  | Build the five Linux packages (AppImage, deb, rpm, pacman, tar.gz) — on Linux/WSL                                                            |
+| `npm run dist:linux:flatpak`                          | Build Flatpak (requires `flatpak-builder` and runtimes)                                                                                      |
+| `npm run dist:linux:arm64` / `npm run dist:win:arm64` | Build ARM64 (on ARM hardware or CI)                                                                                                          |
+| `npm run sync:web`                                    | Sync the shared `src/` files to `website/app/` and generate `website/app/index.html`                                                         |
+| `npm run make:download`                               | Generate `website/download.html` from `website/index.html`                                                                                   |
+| `npm run checksums`                                   | Generate `SHA256SUMS.txt` and `downloads.json` for the downloads folder                                                                      |
+| `npm run assemble:site`                               | Assemble `website/` (or `--out _site`) from `dist/` outputs and update the checksum table                                                    |
+| `npm run winget:manifests`                            | Generate the three WinGet manifests (`--owner <user> --repo <repo>`) in `winget-manifests/`                                                  |
+| `npm run winget:install`                              | Install the latest version locally via WinGet: temporary manifest + local HTTP server + SHA-256 verification                                 |
+| `npm run screenshots`                                 | Update the PWA screenshots, the website interface image, `docs/screenshot.png`, and the `docs/screenshots/` gallery via headless Chrome/Edge |
 
 Example of a full local build on Windows:
 
@@ -217,15 +227,16 @@ bash scripts/build-linux-wsl.sh
 > because electron-builder cleans the output folder before building.
 
 ### Application Branding in the Windows Installer
+
 The NSIS installer uses the application's own logo in all installation locations instead of the default NSIS icons:
 
-| Asset | Usage |
-| --- | --- |
-| `assets/installerIcon.ico` | Installer file icon (same as `assets/icon.ico` at all sizes 16–256) |
-| `assets/uninstallerIcon.ico` | Uninstaller icon and the application icon in "Installed apps" |
-| `assets/installerHeaderIcon.ico` | Header/bar icon in quick install modes |
+| Asset                                                           | Usage                                                                 |
+| --------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `assets/installerIcon.ico`                                      | Installer file icon (same as `assets/icon.ico` at all sizes 16–256)   |
+| `assets/uninstallerIcon.ico`                                    | Uninstaller icon and the application icon in "Installed apps"         |
+| `assets/installerHeaderIcon.ico`                                | Header/bar icon in quick install modes                                |
 | `assets/installerSidebar.bmp` / `assets/uninstallerSidebar.bmp` | Sidebar wizard strip (164×314) on the finish page and uninstall pages |
-| `assets/installerHeader.bmp` | Page header (150×57) displaying the logo and the name 2 Password |
+| `assets/installerHeader.bmp`                                    | Page header (150×57) displaying the logo and the name 2 Password      |
 
 All of these files are referenced explicitly in the `nsis` section of `electron-builder.yml`, and are regenerated from the current logo via:
 
@@ -250,36 +261,40 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-installer-brand
 ## 💻 Installation by Platform
 
 ### Windows 10 / 11
+
 1. Download `2 Password Setup.exe` (or `2 Password.exe` from the direct download page) or `2-Password-Portable.exe`, or download the compressed `2-Password-Portable.zip` file, extract it, and run `2 Password.exe` without installation.
 2. Unsigned by default: on SmartScreen, click **More info** then **Run anyway**.
 3. To uninstall: open **Settings → Apps**, select **2 Password** (under **Installed apps** on Windows 11 or **Apps & features** on Windows 10), and choose **Uninstall**; on Windows 7/8/8.1 use **Control Panel → Programs and Features → 2 Password → Uninstall**. Portable builds are removed by closing the app and deleting the portable EXE or the extracted ZIP folder. The local `settings.json` is kept by default so reinstalling keeps your preferences; delete the app data folder to remove it too.
 
 #### WinGet
+
 - **Install the latest version locally via WinGet** (1.2.0 from the installer in `website/downloads/`):
-  ```powershell
-  npm run winget:install
-  ```
-  The `scripts/winget-install-local.mjs` script generates a temporary WinGet manifest, serves `2 Password Setup.exe` over a local HTTP server on `127.0.0.1`, then runs `winget install --manifest` with SHA-256 checksum verification. Local manifests must be enabled once with administrator privileges:
-  ```powershell
-  winget settings --enable LocalManifestFiles
-  ```
+    ```powershell
+    npm run winget:install
+    ```
+    The `scripts/winget-install-local.mjs` script generates a temporary WinGet manifest, serves `2 Password Setup.exe` over a local HTTP server on `127.0.0.1`, then runs `winget install --manifest` with SHA-256 checksum verification. Local manifests must be enabled once with administrator privileges:
+    ```powershell
+    winget settings --enable LocalManifestFiles
+    ```
 - **Public publishing to WinGet** (`winget install --id Abdo.TwoPassword -e --source winget`):
-  1. Upload `2-Password-Setup-1.2.0.exe` to GitHub Releases with the tag `v1.2.0` in your public repository.
-  2. Regenerate the manifests with your repository's real owner/repo:
-     ```powershell
-     npm run winget:manifests -- --owner <username> --repo <repository-name>
-     winget validate --manifest winget-manifests\manifests\a\Abdo\TwoPassword\1.2.0
-     ```
-  3. Copy the folder `winget-manifests/manifests/a/Abdo/TwoPassword/1.2.0` into a fork of the `microsoft/winget-pkgs` repository at the path `manifests/a/Abdo/TwoPassword/1.2.0`, then open a Pull Request (or use `wingetcreate submit`).
-  > The manifests in `winget-manifests/` point to `GoCraft-sketch/2-Password`; keep the owner/repository values in sync if the project is forked or renamed.
+    1. Upload `2-Password-Setup-1.2.0.exe` to GitHub Releases with the tag `v1.2.0` in your public repository.
+    2. Regenerate the manifests with your repository's real owner/repo:
+        ```powershell
+        npm run winget:manifests -- --owner <username> --repo <repository-name>
+        winget validate --manifest winget-manifests\manifests\a\Abdo\TwoPassword\1.2.0
+        ```
+    3. Copy the folder `winget-manifests/manifests/a/Abdo/TwoPassword/1.2.0` into a fork of the `microsoft/winget-pkgs` repository at the path `manifests/a/Abdo/TwoPassword/1.2.0`, then open a Pull Request (or use `wingetcreate submit`).
+    > The manifests in `winget-manifests/` point to `GoCraft-sketch/2-Password`; keep the owner/repository values in sync if the project is forked or renamed.
 
 ### Windows 7 / 8 / 8.1 (retired)
+
 - **Not supported.** The former Legacy build on **Electron 22.3.27** is retired from CI, package scripts, portable ZIP
   packaging, site assembly, and new-release downloads because Electron 22 is end-of-life and receives no security fixes.
 - Historical `v1.2.0` release assets are preserved unchanged but receive no security updates. Upgrade to Windows 10/11
   to use the desktop app, or use the web app (PWA) in a supported browser.
 
 ### Linux
+
 ```bash
 chmod +x 2-Password-Linux-x86_64.AppImage
 ./2-Password-Linux-x86_64.AppImage
@@ -298,18 +313,20 @@ flatpak install --user ./2-Password-Linux-x86_64.flatpak # When available from C
 - Package/executable names: `2-password-desktop` and `2-password` with a `.desktop` shortcut, and icons in sizes 16–512.
 
 ### macOS
+
 - **For now:** use the web version (PWA) from `website/app/index.html` (Safari: File → Add to Dock, or Chrome: Install).
 - **Native version (DMG/ZIP):** built on a Mac or via GitHub Actions:
-  ```bash
-  npm ci
-  npm run dist:mac
-  # dist/2-Password-1.2.0-mac-x64.dmg   (Intel)
-  # dist/2-Password-1.2.0-mac-arm64.dmg (Apple Silicon)
-  ```
-  Requires macOS 11.0+ (`LSMinimumSystemVersion`). The version is unsigned by default: right-click
-  the app and choose **Open**. When signing and notarization secrets are provided in CI, electron-builder signs and notarizes it.
+    ```bash
+    npm ci
+    npm run dist:mac
+    # dist/2-Password-1.2.0-mac-x64.dmg   (Intel)
+    # dist/2-Password-1.2.0-mac-arm64.dmg (Apple Silicon)
+    ```
+    Requires macOS 11.0+ (`LSMinimumSystemVersion`). The version is unsigned by default: right-click
+    the app and choose **Open**. When signing and notarization secrets are provided in CI, electron-builder signs and notarizes it.
 
 ### Chrome OS / ChromeOS Flex
+
 - Open `website/app/index.html` over HTTPS (or localhost) and install it: Chrome menu (⋮) → **Save and share** →
   **Install page as app** (or the "Install app" button at the top of the app). The Service Worker caches the app for offline operation.
 - Inside Crostini, you can install the `.deb` package or run the `AppImage`.
@@ -379,13 +396,13 @@ website/
 
 Add the following secrets in the GitHub repository (Settings → Secrets and variables → Actions) as needed:
 
-| Secret | Usage |
-| --- | --- |
-| `WIN_CSC_LINK` / `WIN_CSC_KEY_PASSWORD` | Windows code-signing certificate (`.pfx`/base64) — optional |
-| `MAC_CSC_LINK` / `MAC_CSC_KEY_PASSWORD` | macOS Developer ID Application certificate (`.p12`/base64) — optional |
-| `APPLE_ID` / `APPLE_APP_SPECIFIC_PASSWORD` / `APPLE_TEAM_ID` | Apple notarization — optional |
-| `APPLE_API_KEY` / `APPLE_API_KEY_ID` / `APPLE_API_ISSUER` | App Store Connect API alternative for notarization |
-| `GPG_PRIVATE_KEY` / `GPG_PASSPHRASE` | Signing `SHA256SUMS.txt` (produces `SHA256SUMS.txt.asc`) — optional |
+| Secret                                                       | Usage                                                                 |
+| ------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `WIN_CSC_LINK` / `WIN_CSC_KEY_PASSWORD`                      | Windows code-signing certificate (`.pfx`/base64) — optional           |
+| `MAC_CSC_LINK` / `MAC_CSC_KEY_PASSWORD`                      | macOS Developer ID Application certificate (`.p12`/base64) — optional |
+| `APPLE_ID` / `APPLE_APP_SPECIFIC_PASSWORD` / `APPLE_TEAM_ID` | Apple notarization — optional                                         |
+| `APPLE_API_KEY` / `APPLE_API_KEY_ID` / `APPLE_API_ISSUER`    | App Store Connect API alternative for notarization                    |
+| `GPG_PRIVATE_KEY` / `GPG_PASSPHRASE`                         | Signing `SHA256SUMS.txt` (produces `SHA256SUMS.txt.asc`) — optional   |
 
 - **Windows:** `WIN_CSC_LINK`/`WIN_CSC_KEY_PASSWORD` are passed to electron-builder; when absent, the build remains unsigned.
 - **macOS:** when `MAC_CSC_LINK` is present, `CSC_IDENTITY_AUTO_DISCOVERY` is enabled automatically, and electron-builder
@@ -399,14 +416,14 @@ Add the following secrets in the GitHub repository (Settings → Secrets and var
 
 The CI/CD is split across focused workflows so each run only lists jobs that actually execute (no conditionally skipped jobs):
 
-- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) - on pull requests to `main`: calls the reusable core workflow (lint, unit/security/fuzz/site tests, PWA sync check, full dependency audit, SBOM, Windows x64 E2E/build/portable ZIP, Linux x64 packages).
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) - on pull requests to `main`: calls the reusable core workflow (formatting check, ESLint 10, actionlint workflow lint, unit/security/fuzz/site tests, PWA sync check, full dependency audit, SBOM, Windows x64 E2E/build/portable ZIP, Linux x64 packages).
 - [`.github/workflows/build.yml`](.github/workflows/build.yml) — on pushes to `main` and manual dispatch from `main`: calls the same core workflow, builds Windows ARM64, Linux ARM64, and Flatpak, then assembles `_site` and deploys GitHub Pages (with optional GPG signing).
 - [`.github/workflows/release.yml`](.github/workflows/release.yml) — on `v*` tag pushes: calls the core workflow, builds Windows ARM64, Linux ARM64, and Flatpak, assembles checksums, and creates the GitHub Release outside the protected `github-pages` environment.
 - [`.github/workflows/macos.yml`](.github/workflows/macos.yml) — manual `workflow_dispatch` only: macOS DMG/ZIP build for Intel and Apple Silicon with optional signing/notarization and build attestation. Kept separate because GitHub-hosted macOS arm64 runners are capacity-constrained; macOS users can use the PWA meanwhile.
 - [`.github/workflows/core.yml`](.github/workflows/core.yml) - reusable `workflow_call` workflow (Node.js 26) defining the `test`, `windows`, and `linux` jobs used by the three workflows above:
-  - `test`: `npm run lint` + `npm test` + verifying that `website/app` is in sync with `src/` + full `npm audit --audit-level=high` + CycloneDX SBOM generation and `sbom-cyclonedx` artifact upload.
-  - `windows`: CDP test + Windows 10/11 x64 build (with electron-builder fuses) + portable ZIP package + build attestation.
-  - `linux`: five x64 packages on `ubuntu-latest` + build attestation.
+    - `test`: `npm run format:check` + `npm run lint` + actionlint 1.7.12 (downloaded from the official release and verified against a pinned SHA-256) + `npm test` + verifying that `website/app` is in sync with `src/` + full `npm audit --audit-level=high` + CycloneDX SBOM generation and `sbom-cyclonedx` artifact upload.
+    - `windows`: CDP test + Windows 10/11 x64 build (with electron-builder fuses) + portable ZIP package + build attestation.
+    - `linux`: five x64 packages on `ubuntu-latest` + build attestation.
 - [`.github/workflows/dependency-review.yml`](.github/workflows/dependency-review.yml) - pull requests only: fails when a newly introduced dependency has a high or critical advisory; runs with read-only permissions so fork PRs work.
 - [Dependabot](.github/dependabot.yml) - weekly grouped npm (minor/patch) and GitHub Actions update PRs.
 - [`.github/workflows/codeql.yml`](.github/workflows/codeql.yml) - CodeQL analysis for GitHub Actions and JavaScript/TypeScript.
@@ -422,20 +439,20 @@ The CI/CD is split across focused workflows so each run only lists jobs that act
 
 ## 🧪 Tests
 
-| File | Coverage |
-| --- | --- |
-| `tests/core.test.mjs` | EFF wordlist, unbiased selection, Fisher-Yates, character-set guarantee, broad exclusion, limits and entropy, Diceware, evaluator, character-set size |
-| `tests/core-fuzz.test.mjs` | OOP core classes + facade compatibility, `secureRandomIndex` bound validation, deterministic property/fuzz tests for passwords, passphrases, shuffle, and strength evaluation (including Unicode and a 100k-character input) |
-| `tests/hardening.test.mjs` | `electronFuses` config, hardened `webPreferences`, navigation/popup/webview/DevTools blocking, session and device permissions, local-only requests, IPC sender validation, frozen preload API, strict CSP and `maxlength` in desktop + web HTML, packaged `--dev`/remote-debugging handling |
-| `tests/settings-store.test.mjs` | `SettingsStore` class/factory API, sanitization limits and hostile types, prototype-pollution resistance, defensive copies, 64 KB cap, missing-directory creation, atomic writes, acceptance of the ten languages, deferred write and `flush`, corrupted file, POSIX `0600` permissions |
-| `tests/i18n.test.mjs` | The ten languages in display order with their native names and flags, normalization and aliases (`tn`/`aeb` → `ar-TN`), RTL/LTR direction, dictionary completeness and absence of missing strings or mismatched placeholders, font checks, and applying translations to the DOM |
-| `tests/clipboard-policy.test.mjs` | Shared clipboard auto-clear policy: exact-match verification, external replacement, failed/denied reads, synchronous and asynchronous clipboard adapters, no blind writes, and static checks that production code clears only through the policy |
-| `tests/site.test.mjs` | Version 1.2.0, `src` matching `website/app` (including `clipboard-policy.js` and `flags/`), presence of the ten flags, PWA manifest and screenshot/icon dimensions, Service Worker v4, `download.html` matching, presence of links and assets, validity of SHA-256 and `downloads.json` and the checksum table, and deploy-time refresh of every download size label |
-| `tests/legacy-retirement.test.mjs` | Retired Electron 22 Legacy build is absent from CI, npm scripts, ZIP/site assembly, runtime code, all 10 translations, landing pages, OS profiles, download metadata, and support docs |
-| `tests/workflow-layout.test.mjs` | Split CI workflows: pull-request CI calls the reusable core workflow, `main` publishes Pages, `v*` tags create releases, macOS is manual, and no workflow keeps job-level conditions that would display gray skipped checks |
-| `tests/workflow-security.test.mjs` | Every external Action pinned to a 40-hex SHA with a version comment, top-level read-only permissions, concurrency, forbidden triggers, `persist-credentials: false` on every checkout, Dependabot ecosystems/schedule, pull-request-only Dependency Review with read-only token, toolchain metadata and CI steps |
-| `tests/sbom-builder.test.mjs` | `CycloneDxSbomBuilder` validates npm SBOM output and rejects invalid or unexpected documents; refuses `--out` paths outside the project root; CLI ignores a malicious `npm_execpath` and writes a real CycloneDX SBOM |
-| `tests/desktop.e2e.mjs` | Running Electron via CDP: generation, passphrase, batches (including trimming when the batch size shrinks), hiding (including the strength input type), evaluation, settings, the ten-language menu with flags and native names and its keyboard navigation and RTL/LTR direction for each language, dark theme, saving, copying and verified automatic clipboard clearing (including externally replaced clipboard and graceful-quit cases), shortcuts |
+| File                               | Coverage                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/core.test.mjs`              | EFF wordlist, unbiased selection, Fisher-Yates, character-set guarantee, broad exclusion, limits and entropy, Diceware, evaluator, character-set size                                                                                                                                                                                                                                                                                                   |
+| `tests/core-fuzz.test.mjs`         | OOP core classes + facade compatibility, `secureRandomIndex` bound validation, deterministic property/fuzz tests for passwords, passphrases (with separator-safe wordlists for hyphenated dictionary words), shuffle, and strength evaluation (including Unicode and a 100k-character input)                                                                                                                                                            |
+| `tests/hardening.test.mjs`         | `electronFuses` config, hardened `webPreferences`, navigation/popup/webview/DevTools blocking, session and device permissions, local-only requests, IPC sender validation, frozen preload API, strict CSP and `maxlength` in desktop + web HTML, packaged `--dev`/remote-debugging handling                                                                                                                                                             |
+| `tests/settings-store.test.mjs`    | `SettingsStore` class/factory API, sanitization limits and hostile types, prototype-pollution resistance, defensive copies, 64 KB cap, missing-directory creation, atomic writes, acceptance of the ten languages, deferred write and `flush`, corrupted file, POSIX `0600` permissions                                                                                                                                                                 |
+| `tests/i18n.test.mjs`              | The ten languages in display order with their native names and flags, normalization and aliases (`tn`/`aeb` → `ar-TN`), RTL/LTR direction, dictionary completeness and absence of missing strings or mismatched placeholders, font checks, and applying translations to the DOM                                                                                                                                                                         |
+| `tests/clipboard-policy.test.mjs`  | Shared clipboard auto-clear policy: exact-match verification, external replacement, failed/denied reads, synchronous and asynchronous clipboard adapters, no blind writes, and static checks that production code clears only through the policy                                                                                                                                                                                                        |
+| `tests/site.test.mjs`              | Version 1.2.0, `src` matching `website/app` (including `clipboard-policy.js` and `flags/`), presence of the ten flags, PWA manifest and screenshot/icon dimensions, Service Worker v4, `download.html` matching, presence of links and assets, validity of SHA-256 and `downloads.json` and the checksum table, and deploy-time refresh of every download size label                                                                                    |
+| `tests/legacy-retirement.test.mjs` | Retired Electron 22 Legacy build is absent from CI, npm scripts, ZIP/site assembly, runtime code, all 10 translations, landing pages, OS profiles, download metadata, and support docs                                                                                                                                                                                                                                                                  |
+| `tests/workflow-layout.test.mjs`   | Split CI workflows: pull-request CI calls the reusable core workflow, `main` publishes Pages, `v*` tags create releases, macOS is manual, and no workflow keeps job-level conditions that would display gray skipped checks                                                                                                                                                                                                                             |
+| `tests/workflow-security.test.mjs` | Every external Action pinned to a 40-hex SHA with a version comment, top-level read-only permissions, concurrency, forbidden triggers, `persist-credentials: false` on every checkout, Dependabot ecosystems/schedule, pull-request-only Dependency Review with read-only token, pinned Prettier/actionlint configuration and CI steps, and toolchain documentation metadata                                                                            |
+| `tests/sbom-builder.test.mjs`      | `CycloneDxSbomBuilder` validates npm SBOM output and rejects invalid or unexpected documents; refuses `--out` paths outside the project root; CLI ignores a malicious `npm_execpath` and writes a real CycloneDX SBOM                                                                                                                                                                                                                                   |
+| `tests/desktop.e2e.mjs`            | Running Electron via CDP: generation, passphrase, batches (including trimming when the batch size shrinks), hiding (including the strength input type), evaluation, settings, the ten-language menu with flags and native names and its keyboard navigation and RTL/LTR direction for each language, dark theme, saving, copying and verified automatic clipboard clearing (including externally replaced clipboard and graceful-quit cases), shortcuts |
 
 `npm test` runs only the `*.test.mjs` tests; the desktop test is run via `npm run test:e2e`.
 
@@ -474,7 +491,9 @@ The CI/CD is split across focused workflows so each run only lists jobs that act
 ├── electron-builder.arm64.yml   # Windows ARM64
 ├── electron-builder.linux-arm64.yml  # Linux ARM64
 ├── .nvmrc                       # Node.js 26 for local development
-├── eslint.config.mjs           # ESLint flat config (app, scripts, tests)
+├── eslint.config.mjs           # ESLint 10 flat config (app, scripts, tests)
+├── .prettierrc.json            # Prettier formatting rules (JS/MJS/JSON/YAML/Markdown)
+├── .prettierignore             # Generated, synced, data, and static HTML/CSS exclusions
 ├── .github/workflows/           # ci.yml, core.yml, build.yml, release.yml, macos.yml, codeql.yml, dependency-review.yml
 ├── .github/dependabot.yml       # Weekly npm and GitHub Actions updates
 ├── CHANGELOG.md

@@ -36,7 +36,10 @@ test("secureRandomIndex rejects out-of-range values (unbiased)", () => {
 test("shuffle returns a Fisher–Yates permutation of the input", () => {
     const list = [1, 2, 3, 4, 5, 6, 7, 8];
     const result = Core.shuffle(list.slice());
-    assert.deepEqual(result.slice().sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.deepEqual(
+        result.slice().sort((a, b) => a - b),
+        [1, 2, 3, 4, 5, 6, 7, 8]
+    );
     assert.equal(new Set(result).size, 8);
 });
 

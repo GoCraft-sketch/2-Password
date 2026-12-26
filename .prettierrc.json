@@ -1,0 +1,17 @@
+{
+  "printWidth": 140,
+  "tabWidth": 4,
+  "trailingComma": "none",
+  "endOfLine": "lf",
+  "proseWrap": "preserve",
+  "overrides": [
+    {
+      "files": ["src/i18n.js"],
+      "options": { "printWidth": 200 }
+    },
+    {
+      "files": ["*.json", "**/*.json", "**/*.webmanifest", "**/*.yml", "**/*.yaml"],
+      "options": { "tabWidth": 2 }
+    }
+  ]
+}

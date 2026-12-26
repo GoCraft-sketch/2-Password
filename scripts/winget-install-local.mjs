@@ -142,7 +142,8 @@ async function main() {
         const winget = "winget";
         const wingetArgs = [
             "install",
-            "--manifest", manifest.dir,
+            "--manifest",
+            manifest.dir,
             "--silent",
             "--accept-package-agreements",
             "--accept-source-agreements",

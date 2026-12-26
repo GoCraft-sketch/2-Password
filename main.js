@@ -1,17 +1,7 @@
 "use strict";
 
 const path = require("node:path");
-const {
-    app,
-    BrowserWindow,
-    Menu,
-    clipboard,
-    dialog,
-    ipcMain,
-    screen,
-    session,
-    nativeTheme
-} = require("electron");
+const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, screen, session, nativeTheme } = require("electron");
 
 const i18n = require("./src/i18n");
 const ClipboardPolicy = require("./src/clipboard-policy.js");
@@ -23,11 +13,7 @@ const APP_TITLE = "2 Password";
 // A packaged build ignores --dev so it always keeps production hardening and updates.
 const isDev = !app.isPackaged && process.argv.includes("--dev");
 const updatesSupported = !isDev;
-const iconPath = path.join(
-    __dirname,
-    "assets",
-    process.platform === "win32" ? "icon.ico" : "icon.png"
-);
+const iconPath = path.join(__dirname, "assets", process.platform === "win32" ? "icon.ico" : "icon.png");
 
 let mainWindow = null;
 let settingsStore = null;
@@ -172,9 +158,7 @@ function hardenWebContents(contents) {
         if (isDev || input.type !== "keyDown") return;
         const key = String(input.key || "").toLowerCase();
         const devToolsShortcut =
-            key === "f12" ||
-            (input.control && input.shift && (key === "i" || key === "j")) ||
-            (input.meta && input.alt && key === "i");
+            key === "f12" || (input.control && input.shift && (key === "i" || key === "j")) || (input.meta && input.alt && key === "i");
         if (devToolsShortcut) event.preventDefault();
     });
 }
@@ -324,10 +308,7 @@ function configureSession() {
     // Block any unexpected network request from renderers; the app is fully local.
     // (Updates run in the main process through the Node networking module and do not pass through this session.)
     defaultSession.webRequest.onBeforeRequest((details, callback) => {
-        const allowed =
-            details.url.startsWith("file://") ||
-            details.url.startsWith("devtools://") ||
-            details.url.startsWith("data:");
+        const allowed = details.url.startsWith("file://") || details.url.startsWith("devtools://") || details.url.startsWith("data:");
         callback({ cancel: !allowed });
     });
 }
@@ -558,13 +539,9 @@ function buildApplicationMenu() {
                     accelerator: "CmdOrCtrl+,",
                     click: requestSettings
                 },
-                ...(!isMac && !updatesSupported
-                    ? [{ type: "separator" }, { label: t("menuUpdatesUnavailable"), enabled: false }]
-                    : []),
+                ...(!isMac && !updatesSupported ? [{ type: "separator" }, { label: t("menuUpdatesUnavailable"), enabled: false }] : []),
                 { type: "separator" },
-                isMac
-                    ? { role: "close", label: t("menuCloseWindow") }
-                    : { role: "quit", label: t("menuQuit") }
+                isMac ? { role: "close", label: t("menuCloseWindow") } : { role: "quit", label: t("menuQuit") }
             ]
         },
         {
@@ -575,7 +552,12 @@ function buildApplicationMenu() {
                 { type: "separator" },
                 { role: "cut", label: t("menuCut"), accelerator: "CmdOrCtrl+X" },
                 // No default accelerator: Ctrl/Cmd+C is handled by the renderer to copy the password or selected text.
-                { label: t("menuCopy"), click: () => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.copy(); } },
+                {
+                    label: t("menuCopy"),
+                    click: () => {
+                        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.copy();
+                    }
+                },
                 { role: "paste", label: t("menuPaste"), accelerator: "CmdOrCtrl+V" },
                 { role: "selectAll", label: t("menuSelectAll"), accelerator: "CmdOrCtrl+A" }
             ]
@@ -585,10 +567,10 @@ function buildApplicationMenu() {
             submenu: [
                 ...(isDev
                     ? [
-                        { role: "reload", label: t("menuReload") },
-                        { role: "toggleDevTools", label: t("menuDevTools") },
-                        { type: "separator" }
-                    ]
+                          { role: "reload", label: t("menuReload") },
+                          { role: "toggleDevTools", label: t("menuDevTools") },
+                          { type: "separator" }
+                      ]
                     : []),
                 { role: "resetZoom", label: t("menuActualSize") },
                 { role: "zoomIn", label: t("menuZoomIn") },
@@ -607,18 +589,18 @@ function buildApplicationMenu() {
         },
         ...(!isMac
             ? [
-                {
-                    label: t("menuHelp"),
-                    submenu: [
-                        { label: t("menuAbout"), click: showAboutDialog },
-                        {
-                            label: updatesSupported ? t("menuCheckUpdates") : t("menuUpdatesUnavailable"),
-                            enabled: updatesSupported && app.isPackaged,
-                            click: checkForUpdates
-                        }
-                    ]
-                }
-            ]
+                  {
+                      label: t("menuHelp"),
+                      submenu: [
+                          { label: t("menuAbout"), click: showAboutDialog },
+                          {
+                              label: updatesSupported ? t("menuCheckUpdates") : t("menuUpdatesUnavailable"),
+                              enabled: updatesSupported && app.isPackaged,
+                              click: checkForUpdates
+                          }
+                      ]
+                  }
+              ]
             : [])
     );
 
@@ -683,12 +665,7 @@ function showChoiceDialog(message, detail, buttons, cancelId) {
 }
 
 function showAboutDialog() {
-    const lines = [
-        `${t("versionLabel")} ${app.getVersion()}`,
-        "",
-        t("aboutDetailIntro"),
-        t("aboutDetailPrivacy")
-    ];
+    const lines = [`${t("versionLabel")} ${app.getVersion()}`, "", t("aboutDetailIntro"), t("aboutDetailPrivacy")];
 
     showInfoDialog(t("aboutTitle"), lines.join("\n"));
 }

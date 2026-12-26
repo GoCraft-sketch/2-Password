@@ -16,10 +16,10 @@ Or a message about `namespace sandbox` / `userns`.
 - **Ubuntu / Debian:** install the `2-Password-Linux-amd64.deb` package (it usually includes a suitable AppArmor profile
   from electron-builder) or Flatpak if available:
 
-  ```bash
-  sudo apt install ./2-Password-Linux-amd64.deb
-  flatpak install --user ./2-Password-Linux-x86_64.flatpak
-  ```
+    ```bash
+    sudo apt install ./2-Password-Linux-amd64.deb
+    flatpak install --user ./2-Password-Linux-x86_64.flatpak
+    ```
 
 - Flatpak runs inside its own environment and does not need user namespaces from the host system in the same way.
 

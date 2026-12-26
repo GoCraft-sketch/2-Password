@@ -8,9 +8,7 @@
 
     var Core = window.PasswordCore;
     var I18N = window.PasswordI18N;
-    var bridge = window.passwordGenerator && typeof window.passwordGenerator.copyText === "function"
-        ? window.passwordGenerator
-        : null;
+    var bridge = window.passwordGenerator && typeof window.passwordGenerator.copyText === "function" ? window.passwordGenerator : null;
 
     var AUTO_CLEAR_MS = Core.AUTO_CLEAR_SECONDS * 1000;
     var HISTORY_LIMIT = 5;
@@ -44,44 +42,44 @@
     }
 
     var ui = {
-        settingsBtn:      $("settingsBtn"),
-        langToggle:       $("langToggle"),
-        langSwitcher:     $("langSwitcher"),
-        langMenu:         $("langMenu"),
-        modePassword:     $("modePassword"),
-        modePassphrase:   $("modePassphrase"),
-        passwordOptions:  $("passwordOptions"),
+        settingsBtn: $("settingsBtn"),
+        langToggle: $("langToggle"),
+        langSwitcher: $("langSwitcher"),
+        langMenu: $("langMenu"),
+        modePassword: $("modePassword"),
+        modePassphrase: $("modePassphrase"),
+        passwordOptions: $("passwordOptions"),
         passphraseOptions: $("passphraseOptions"),
-        lenRange:         $("lenRange"),
-        lenValue:         $("lenValue"),
-        wordRange:        $("wordRange"),
-        wordValue:        $("wordValue"),
-        separatorSelect:  $("separatorSelect"),
-        useUpper:         $("useUpper"),
-        useLower:         $("useLower"),
-        useNumbers:       $("useNumbers"),
-        useSymbols:       $("useSymbols"),
-        noSimilar:        $("noSimilar"),
-        batchSelect:      $("batchSelect"),
-        generateBtn:      $("generateBtn"),
-        entropyBadge:     $("entropyBadge"),
-        output:           $("output"),
-        revealBtn:        $("revealBtn"),
-        copyBtn:          $("copyBtn"),
-        copyHint:         $("copyHint"),
-        batchList:        $("batchList"),
-        historyBox:       $("historyBox"),
-        historyList:      $("historyList"),
-        checkInput:       $("checkInput"),
-        strengthBar:      $("strengthBar"),
-        strengthFill:     $("strengthFill"),
-        strengthLabel:    $("strengthLabel"),
-        strengthBits:     $("strengthBits"),
-        settingsPanel:    $("settingsPanel"),
+        lenRange: $("lenRange"),
+        lenValue: $("lenValue"),
+        wordRange: $("wordRange"),
+        wordValue: $("wordValue"),
+        separatorSelect: $("separatorSelect"),
+        useUpper: $("useUpper"),
+        useLower: $("useLower"),
+        useNumbers: $("useNumbers"),
+        useSymbols: $("useSymbols"),
+        noSimilar: $("noSimilar"),
+        batchSelect: $("batchSelect"),
+        generateBtn: $("generateBtn"),
+        entropyBadge: $("entropyBadge"),
+        output: $("output"),
+        revealBtn: $("revealBtn"),
+        copyBtn: $("copyBtn"),
+        copyHint: $("copyHint"),
+        batchList: $("batchList"),
+        historyBox: $("historyBox"),
+        historyList: $("historyList"),
+        checkInput: $("checkInput"),
+        strengthBar: $("strengthBar"),
+        strengthFill: $("strengthFill"),
+        strengthLabel: $("strengthLabel"),
+        strengthBits: $("strengthBits"),
+        settingsPanel: $("settingsPanel"),
         closeSettingsBtn: $("closeSettingsBtn"),
-        themeSelect:      $("themeSelect"),
-        autoClear:        $("autoClear"),
-        historyToggle:    $("historyToggle")
+        themeSelect: $("themeSelect"),
+        autoClear: $("autoClear"),
+        historyToggle: $("historyToggle")
     };
 
     var state = {
@@ -210,7 +208,8 @@
 
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) {
-            var dark = state.theme === "dark" ||
+            var dark =
+                state.theme === "dark" ||
                 (state.theme === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
             meta.setAttribute("content", dark ? "#0b1220" : "#1e3a5f");
         }
@@ -533,9 +532,13 @@
 
     /* ---------- Temporary in-memory history ---------- */
     function addHistory(password) {
-        state.history = [password].concat(state.history.filter(function (item) {
-            return item !== password;
-        })).slice(0, HISTORY_LIMIT);
+        state.history = [password]
+            .concat(
+                state.history.filter(function (item) {
+                    return item !== password;
+                })
+            )
+            .slice(0, HISTORY_LIMIT);
         renderHistory();
     }
 
@@ -583,10 +586,7 @@
             return;
         }
 
-        var result = Core.evaluateStrength(
-            pwd,
-            bitsOverride !== null && bitsOverride !== undefined ? { bits: bitsOverride } : undefined
-        );
+        var result = Core.evaluateStrength(pwd, bitsOverride !== null && bitsOverride !== undefined ? { bits: bitsOverride } : undefined);
         if (!result) return;
 
         var levelKey = "level" + result.levelKey.charAt(0).toUpperCase() + result.levelKey.slice(1);
@@ -685,7 +685,8 @@
             var expected = state.webClipboardText;
             if (!expected) return;
 
-            var canVerify = window.ClipboardPolicy &&
+            var canVerify =
+                window.ClipboardPolicy &&
                 typeof window.ClipboardPolicy.clearIfUnchanged === "function" &&
                 window.isSecureContext &&
                 document.hasFocus() &&
@@ -907,12 +908,8 @@
         var key = (event.key || "").toLowerCase();
         var target = event.target;
         var isEditable = Boolean(
-            target && (
-                target.tagName === "INPUT" ||
-                target.tagName === "TEXTAREA" ||
-                target.tagName === "SELECT" ||
-                target.isContentEditable
-            )
+            target &&
+            (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)
         );
 
         if (key === "c" && !event.shiftKey) {

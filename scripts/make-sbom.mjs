@@ -64,7 +64,7 @@ export class CycloneDxSbomBuilder {
 
     #runNpmSbom() {
         const args = ["sbom", "--sbom-format=cyclonedx", "--sbom-type=application"];
-        const command = this.#npmCliPath ? process.execPath : (process.platform === "win32" ? "npm.cmd" : "npm");
+        const command = this.#npmCliPath ? process.execPath : process.platform === "win32" ? "npm.cmd" : "npm";
         const commandArgs = this.#npmCliPath ? [this.#npmCliPath, ...args] : args;
 
         return execFileSync(command, commandArgs, {

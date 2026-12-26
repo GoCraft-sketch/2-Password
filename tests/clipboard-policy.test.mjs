@@ -113,7 +113,11 @@ test("a failed or rejected clipboard read leaves the clipboard untouched", async
 });
 
 test("missing readText or missing clear/writeText reports unsupported without writing", async () => {
-    const noRead = { clear() { throw new Error("must not be called"); } };
+    const noRead = {
+        clear() {
+            throw new Error("must not be called");
+        }
+    };
     assert.equal((await Policy.clearIfUnchanged(noRead, "secret")).status, Policy.STATUS.UNSUPPORTED);
     assert.equal((await Policy.clearIfUnchanged(null, "secret")).status, Policy.STATUS.UNSUPPORTED);
     assert.equal((await Policy.clearIfUnchanged(undefined, "secret")).status, Policy.STATUS.UNSUPPORTED);
@@ -172,7 +176,11 @@ test("PWA adapter never blind-writes an empty string when verification fails", a
     assert.deepEqual(denied.calls, ["read"]);
     assert.equal(denied.value(), "browser-token");
 
-    const writeOnly = { writeText() { throw new Error("must not be called without readText"); } };
+    const writeOnly = {
+        writeText() {
+            throw new Error("must not be called without readText");
+        }
+    };
     assert.equal((await Policy.clearIfUnchanged(writeOnly, "browser-token")).status, Policy.STATUS.UNSUPPORTED);
 });
 
@@ -202,7 +210,11 @@ test("production code routes every clipboard clear through the shared policy", (
     assert.match(main, /ClipboardPolicy\.clearIfUnchanged\(clipboard, expectedText\)/);
     assert.doesNotMatch(main, /clipboard\.clear\(/, "main.js must not clear the clipboard without verification");
     assert.match(renderer, /window\.ClipboardPolicy\.clearIfUnchanged\(navigator\.clipboard, expected\)/);
-    assert.doesNotMatch(renderer, /navigator\.clipboard\.writeText\(\s*["'`]["'`]\s*\)/, "renderer must not blind-write an empty clipboard");
+    assert.doesNotMatch(
+        renderer,
+        /navigator\.clipboard\.writeText\(\s*["'`]["'`]\s*\)/,
+        "renderer must not blind-write an empty clipboard"
+    );
     assert.ok(shell.indexOf('src="clipboard-policy.js"') > shell.indexOf('src="core.js"'));
     assert.ok(shell.indexOf('src="clipboard-policy.js"') < shell.indexOf('src="renderer.js"'));
 });

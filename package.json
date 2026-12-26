@@ -24,6 +24,8 @@
     "test": "node --test tests/core.test.mjs tests/core-fuzz.test.mjs tests/clipboard-policy.test.mjs tests/hardening.test.mjs tests/legacy-retirement.test.mjs tests/workflow-layout.test.mjs tests/workflow-security.test.mjs tests/sbom-builder.test.mjs tests/i18n.test.mjs tests/installer-brand.test.mjs tests/settings-store.test.mjs tests/site.test.mjs",
     "test:e2e": "node tests/desktop.e2e.mjs",
     "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "sbom": "node scripts/make-sbom.mjs",
     "sync:web": "node scripts/sync-web.mjs",
     "screenshots": "node scripts/screenshots.mjs",
@@ -51,7 +53,8 @@
     "electron-builder": "26.18.0",
     "eslint": "10.17.0",
     "globals": "17.15.1",
-    "js-yaml": "4.3.3"
+    "js-yaml": "4.3.3",
+    "prettier": "3.10.3"
   },
   "dependencies": {
     "electron-updater": "6.8.11"
