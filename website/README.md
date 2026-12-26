@@ -30,7 +30,7 @@ website/
 
 - **`index.html`**: The complete landing page (hero section, features, platform cards, installation steps,
   FAQ, an «Integrity verification» section for SHA-256 checksums, then the final call-to-action and footer).
-  The main download button automatically detects the visitor's system (modern Windows/Legacy, Linux, macOS, Chrome OS).
+  The main download button automatically detects the visitor's system (Windows 10/11, Linux, macOS, Chrome OS; Windows 7/8/8.1 is directed to the web app).
 - **`download.html`**: Exactly the same page (same design, sections, scripts, and checksum table),
   with the only difference being that the Windows 10/11 links download **`2 Password.exe`** (an identical copy of
   `2 Password Setup.exe`) instead of `2 Password Setup.exe`.
@@ -56,9 +56,6 @@ All links on both pages use stable names independent of the version number:
 | `downloads/2%20Password.exe` | `2 Password.exe` | Windows 10/11 — same installer for the `download.html` page |
 | `downloads/2-Password-Portable.exe` | `2-Password-Portable.exe` | Windows 10/11 — Portable |
 | `downloads/2-Password-Portable.zip` | `2-Password-Portable.zip` | Windows 10/11 — compressed ZIP (unzip then run `2 Password.exe`) |
-| `downloads/2-Password-Legacy-Setup.exe` | `2-Password-Legacy-Setup.exe` | Windows 7/8/8.1 |
-| `downloads/2-Password-Legacy-Portable.exe` | `2-Password-Legacy-Portable.exe` | Windows 7/8/8.1 |
-| `downloads/2-Password-Legacy-Portable.zip` | `2-Password-Legacy-Portable.zip` | Windows 7/8/8.1 — compressed ZIP |
 | `downloads/2-Password-Linux-x86_64.AppImage` | AppImage | Linux x64 |
 | `downloads/2-Password-Linux-amd64.deb` | DEB | Ubuntu/Debian |
 | `downloads/2-Password-Linux-x86_64.rpm` | RPM | Fedora/openSUSE |
@@ -75,7 +72,7 @@ All links on both pages use stable names independent of the version number:
 ## Assembling the website and updating checksums
 
 ```bash
-# 1) Build the outputs in dist/ (modern Windows + Legacy + Linux ...)
+# 1) Build the outputs in dist/ (Windows 10/11 + Linux ...)
 # 2) Assemble them into website/downloads with stable names and update the table:
 npm run assemble:site
 
@@ -89,7 +86,7 @@ npm run checksums
 What does `scripts/assemble-site.mjs` do?
 
 1. Recursively searches inside `--artifacts` (default `dist`) for the latest version of each output (by semantic version).
-2. Copies the required outputs (modern Windows, Legacy, and the five Linux x64 ones) with stable names, and also copies
+2. Copies the required outputs (Windows x64 and the five Linux x64 ones) with stable names, and also copies
    `2 Password Setup.exe` to `2 Password.exe`; optional outputs (Flatpak, ARM64, macOS)
    are copied if present and silently skipped if not built.
 3. Deletes any unknown old download files, then generates `SHA256SUMS.txt` and `downloads.json`.
@@ -139,9 +136,11 @@ npm run screenshots       # update app-screenshot.png + screenshot-wide.png + sc
 
 1. Push the project to a GitHub repository and replace `owner`/`repo` in `electron-builder.yml` with its real details.
 2. From Settings ← Pages, choose **Source: GitHub Actions**.
-3. On pushing to `main` (or creating a `v*` tag), the `.github/workflows/build.yml` workflow will:
+3. On pushing to `main` (or manually dispatching the main workflow from `main`), `.github/workflows/build.yml` will:
    download all build outputs, run `scripts/assemble-site.mjs --out _site`, sign `SHA256SUMS.txt`
-   with GPG if the secret exists, then deploy `_site` via `actions/deploy-pages`.
+   with GPG if the secret exists, then deploy `_site` via `actions/deploy-pages`. Pull requests run
+   `.github/workflows/ci.yml`; `v*` tags run `.github/workflows/release.yml`; macOS builds run through
+   the manual `.github/workflows/macos.yml` workflow.
 
 ## Website tests
 

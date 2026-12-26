@@ -1,0 +1,24 @@
+name: CI
+
+# Pull-request checks only. Contains no main-only, tag-only, or opt-in jobs,
+# so every check shown on a pull request is a green check that actually ran.
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Core checks
+    uses: ./.github/workflows/core.yml
+    permissions:
+      contents: read
+      attestations: write
+      id-token: write

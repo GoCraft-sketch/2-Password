@@ -1,0 +1,79 @@
+name: macOS build (manual)
+
+# Opt-in macOS DMG/ZIP build (Intel x64 + Apple Silicon arm64) with optional
+# signing/notarization, started manually via workflow_dispatch. Kept separate
+# so CI, Pages, and Release runs never show a skipped macOS job.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "22"
+
+jobs:
+  # ============================================================
+  #  macOS (Intel x64 + Apple Silicon arm64) — DMG + ZIP
+  #  Manual workflow_dispatch only: GitHub-hosted macOS arm64 runners are
+  #  capacity-constrained, so this separate workflow keeps normal CI,
+  #  Pages, and Release runs free of conditionally skipped jobs.
+  #  Signing and notarization run automatically when these secrets are provided:
+  #    MAC_CSC_LINK (base64 or a .p12 certificate URL), MAC_CSC_KEY_PASSWORD
+  #    APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
+  #    or APPLE_API_KEY (.p8 path), APPLE_API_KEY_ID, APPLE_API_ISSUER
+  # ============================================================
+  macos:
+    name: macOS (x64 + arm64)
+    runs-on: macos-latest
+    permissions:
+      contents: read
+      attestations: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build macOS (DMG + ZIP)
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.MAC_CSC_LINK != '' && 'true' || 'false' }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: npx electron-builder --mac --publish never --config.directories.output=dist/mac
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: 2password-macos
+          if-no-files-found: error
+          path: |
+            dist/mac/*.dmg
+            dist/mac/*.zip
+            dist/mac/latest-mac.yml
+            dist/mac/*.blockmap
+
+      - name: Attest macOS build provenance
+        if: ${{ github.event_name != 'pull_request' && success() }}
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: |
+            dist/mac/*.dmg
+            dist/mac/*.zip

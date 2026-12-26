@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-1.2.0-2563eb.svg)](CHANGELOG.md)
-[![Electron](https://img.shields.io/badge/Electron-45.8.2%20%7C%2022.3.27%20Legacy-47848F?logo=electron&logoColor=white)](package.json)
+[![Electron](https://img.shields.io/badge/Electron-45.8.2-47848F?logo=electron&logoColor=white)](package.json)
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Chrome%20OS-0a1b3a.svg)](#-platforms-and-build-status)
 [![Tests](https://img.shields.io/badge/tests-node%3Atest%20%2B%20desktop%20E2E-16a34a.svg)](#-tests)
 
@@ -82,7 +82,7 @@ All screenshots show the English interface.
 - **Desktop app** (`main.js`, `preload.js`, `src/`): a fixed 760×600 window, sandboxed renderer, strict Content Security Policy, a narrow validated IPC surface, and fully offline operation.
 - **Shared core and policy** (`src/core.js`, `src/clipboard-policy.js`, `src/i18n.js`, `src/wordlist.js`): one generation, evaluation, clipboard-safety policy, and localization layer used directly by the desktop renderer and synchronized into `website/app/` for the PWA by `scripts/sync-web.mjs` (parity is enforced by `tests/site.test.mjs`).
 - **Website and PWA** (`website/`): self-contained English landing page, generated direct-download page, SHA-256 integrity tables, an installable offline PWA with Service Worker v4, and fixed-name downloadable builds.
-- **Automation** (`.github/workflows/build.yml` + npm scripts): unit/site/desktop tests, multi-platform electron-builder targets, site assembly, checksum generation, WinGet manifest validation, GitHub Pages deployment, and tagged GitHub Releases.
+- **Automation** (`.github/workflows/` + npm scripts): unit/site/desktop tests, multi-platform electron-builder targets, site assembly, checksum generation, WinGet manifest validation, GitHub Pages deployment, and tagged GitHub Releases.
 
 The editable diagram source is [`docs/architecture.svg`](docs/architecture.svg).
 
@@ -93,13 +93,16 @@ The editable diagram source is [`docs/architecture.svg`](docs/architecture.svg).
 | Platform | Version | Status | Notes |
 | --- | --- | --- | --- |
 | **Windows 10 / 11** (x64) | Electron 45.8.2 — Setup + Portable | ✅ Built and tested locally | Multilingual NSIS installer + portable version. Unsigned by default → SmartScreen: **More info → Run anyway**. |
-| **Windows 7 / 8 / 8.1** (x64) | Electron 22.3.27 — Legacy Setup + Portable | ✅ Built locally | ⚠️ Electron 22 is end-of-life (EOL) and receives no security fixes. Auto-update is disabled in it. |
 | **Linux** (x64) | Electron 45.8.2 — AppImage / DEB / RPM / pacman / tar.gz | ✅ Built and tested locally (via WSL) | See the AppArmor section below for running the AppImage on Ubuntu 24.04+. |
 | **macOS** (Intel x64 + Apple Silicon arm64) | Electron 45.8.2 — DMG + ZIP | ⚙️ Built via GitHub Actions (requires a Mac or CI) | The web version (PWA) works immediately on macOS. Signing and notarization are automatic when Apple secrets are provided. |
 | **Chrome OS / ChromeOS Flex** | Web PWA + Linux packages via Crostini | ✅ Via the browser | Install the PWA from Chrome, or use the `.deb`/AppImage inside Crostini. |
 | **Windows ARM64** | `electron-builder.arm64.yml` | ⚙️ CI only (`windows-11-arm`, public repository) | Automatically added to downloads when built. |
 | **Linux ARM64** | `electron-builder.linux-arm64.yml` | ⚙️ CI only (`ubuntu-24.04-arm`, public repository) | AppImage / DEB / RPM / tar.gz. |
 | **Linux Flatpak** (x86_64) | `electron-builder.flatpak.yml` | ⚙️ CI only (`flatpak-builder`) | Limited permissions: no full access to the user's home directory and no network. |
+
+> **Retired platform:** Windows 7 / 8 / 8.1 is no longer supported. The former Legacy build on Electron 22.3.27 is retired
+> from CI, build scripts, and new-release downloads because Electron 22 is end-of-life and receives no security fixes.
+> Historical `v1.2.0` release assets remain unchanged; upgrade to Windows 10/11 or use the web app.
 
 > **Explicit note:** macOS, ARM64, and Flatpak builds cannot be produced on a Windows machine; their configurations
 > and CI workflows are ready, but their outputs are generated when Actions run in a real GitHub repository. Commercial
@@ -119,9 +122,6 @@ All downloadable files are collected in `website/downloads/` under **fixed names
 | `2 Password.exe` | An exact copy of Setup downloaded from `website/download.html` |
 | `2-Password-Portable.exe` | Windows 10/11 — Portable |
 | `2-Password-Portable.zip` | Windows 10/11 — Compressed ZIP archive: extract it, then run `2 Password.exe` without installation |
-| `2-Password-Legacy-Setup.exe` | Windows 7/8/8.1 — Legacy Setup |
-| `2-Password-Legacy-Portable.exe` | Windows 7/8/8.1 — Legacy Portable |
-| `2-Password-Legacy-Portable.zip` | Windows 7/8/8.1 — Compressed ZIP archive for the Legacy version |
 | `2-Password-Linux-x86_64.AppImage` | Linux — AppImage |
 | `2-Password-Linux-amd64.deb` | Ubuntu / Debian |
 | `2-Password-Linux-x86_64.rpm` | Fedora / openSUSE |
@@ -181,8 +181,7 @@ npm run test:e2e   # Desktop integration test via CDP (requires a graphical inte
 | Command | Function |
 | --- | --- |
 | `npm run dist:win` | Build modern Windows (NSIS + Portable) into `dist/` |
-| `npm run dist:legacy` | Build Windows Legacy (Electron 22.3.27) |
-| `npm run zip:win` | Create the two ZIP files `2-Password-1.2.0-win-x64.zip` and `2-Password-Legacy-1.2.0-win-x64.zip` from the `win-unpacked` folders |
+| `npm run zip:win` | Create the ZIP file `2-Password-1.2.0-win-x64.zip` from the `dist/win-modern/win-unpacked` folder |
 | `npm run dist:mac` | Build macOS (dmg + zip, x64 + arm64) — on a Mac |
 | `npm run dist:linux` | Build the five Linux packages (AppImage, deb, rpm, pacman, tar.gz) — on Linux/WSL |
 | `npm run dist:linux:flatpak` | Build Flatpak (requires `flatpak-builder` and runtimes) |
@@ -200,7 +199,7 @@ Example of a full local build on Windows:
 ```powershell
 $env:CSC_IDENTITY_AUTO_DISCOVERY = "false"
 npx electron-builder --win --publish never --config.directories.output=dist/win-modern
-npx electron-builder --config electron-builder.legacy.yml --win --publish never --config.directories.output=dist/win-legacy
+npm run zip:win
 ```
 
 Inside WSL (Kali/Ubuntu) to build Linux packages and copy them to `dist-linux/`:
@@ -210,11 +209,11 @@ bash scripts/build-linux-wsl.sh
 # Or: bash scripts/build-linux-wsl.sh --config electron-builder.flatpak.yml flatpak
 ```
 
-> Each build uses a separate output folder (`dist/win-modern`, `dist/win-legacy`, `dist/linux-x64`, ...)
+> Each build uses a separate output folder (`dist/win-modern`, `dist/linux-x64`, ...)
 > because electron-builder cleans the output folder before building.
 
 ### Application Branding in the Windows Installer
-The NSIS installer (modern and Legacy) uses the application's own logo in all installation locations instead of the default NSIS icons:
+The NSIS installer uses the application's own logo in all installation locations instead of the default NSIS icons:
 
 | Asset | Usage |
 | --- | --- |
@@ -270,10 +269,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-installer-brand
   3. Copy the folder `winget-manifests/manifests/a/Abdo/TwoPassword/1.2.0` into a fork of the `microsoft/winget-pkgs` repository at the path `manifests/a/Abdo/TwoPassword/1.2.0`, then open a Pull Request (or use `wingetcreate submit`).
   > The manifests in `winget-manifests/` point to `GoCraft-sketch/2-Password`; keep the owner/repository values in sync if the project is forked or renamed.
 
-### Windows 7 / 8 / 8.1 (Legacy)
-- `2-Password-Legacy-Setup.exe`, `2-Password-Legacy-Portable.exe`, or the compressed `2-Password-Legacy-Portable.zip` file (extract it, then run `2 Password.exe`).
-- Built on **Electron 22.3.27** (the last version supporting Windows 7/8). **Warning:** Electron 22 is officially
-  end-of-life and receives no security updates; use it only when upgrading to Windows 10/11 is not possible, or use the web version.
+### Windows 7 / 8 / 8.1 (retired)
+- **Not supported.** The former Legacy build on **Electron 22.3.27** is retired from CI, package scripts, portable ZIP
+  packaging, site assembly, and new-release downloads because Electron 22 is end-of-life and receives no security fixes.
+- Historical `v1.2.0` release assets are preserved unchanged but receive no security updates. Upgrade to Windows 10/11
+  to use the desktop app, or use the web app (PWA) in a supported browser.
 
 ### Linux
 ```bash
@@ -353,8 +353,8 @@ website/
   platform calls, a very small race remains if another program writes between the read and the clear.
 - **Settings**: values are sanitized and written atomically to `userData/settings.json` (deferred write with `flush` on exit);
   the window position is restored only if it is visible on an available display. Generated passwords are never saved to disk.
-- **Updates**: `electron-updater` for **manual** checking only from the application menu, and disabled in the Legacy version
-  (Electron 22), in development, and in unpackaged builds. It requires setting `publish.owner/repo` in `electron-builder.yml`
+- **Updates**: `electron-updater` for **manual** checking only from the application menu, and disabled in development
+  and in unpackaged builds. It requires setting `publish.owner/repo` in `electron-builder.yml`
   to `GoCraft-sketch/2-Password` (already configured in `package.json` and `electron-builder.yml`).
 - **Reporting a vulnerability**: see [`SECURITY.md`](SECURITY.md) for supported versions, scope, and private reporting
   through GitHub Security Advisories. Please do not open public issues for security reports.
@@ -383,25 +383,23 @@ Add the following secrets in the GitHub repository (Settings → Secrets and var
 
 ## 🚀 GitHub Actions
 
-The file [`.github/workflows/build.yml`](.github/workflows/build.yml) includes the following jobs:
+The CI/CD is split across focused workflows so each run only lists jobs that actually execute (no conditionally skipped jobs):
 
-- `test`: `npm test` + verifying that `website/app` is in sync with `src/` + `npm audit --omit=dev`.
-- `windows`: CDP test + modern and Legacy Windows builds in two separate folders + build attestation.
-- `windows-arm64`: ARM64 build on `windows-11-arm` (public repository, on push to `main` or tags, or manual dispatch).
-- `macos`: optional DMG/ZIP build for Intel and Apple Silicon with optional signing/notarization + build attestation.
-  It is opt-in (`workflow_dispatch` or the `ENABLE_MACOS` repository variable set to `true`) because GitHub-hosted
-  macOS arm64 runners are capacity-constrained and can cancel queued jobs; macOS users can use the PWA meanwhile.
-- `linux`: five x64 packages on `ubuntu-latest` + build attestation.
-- `linux-arm64`: ARM64 packages on `ubuntu-24.04-arm` (public repository).
-- `flatpak`: Flatpak bundle build on `ubuntu-latest` with 24.08 runtimes.
-- `pages`: on push to `main` only: download all artifacts, assemble `_site`, optional GPG signing, and deploy GitHub Pages.
-- `release`: on `v*` tag pushes: download all artifacts, assemble checksums, collect the release files, and create the
-  GitHub Release. It runs outside the protected `github-pages` environment so tags are not blocked by Pages rules.
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — on pull requests to `main`: calls the reusable core workflow (unit/site tests, PWA sync check, dependency audit, Windows x64 E2E/build/portable ZIP, Linux x64 packages).
+- [`.github/workflows/build.yml`](.github/workflows/build.yml) — on pushes to `main` and manual dispatch from `main`: calls the same core workflow, builds Windows ARM64, Linux ARM64, and Flatpak, then assembles `_site` and deploys GitHub Pages (with optional GPG signing).
+- [`.github/workflows/release.yml`](.github/workflows/release.yml) — on `v*` tag pushes: calls the core workflow, builds Windows ARM64, Linux ARM64, and Flatpak, assembles checksums, and creates the GitHub Release outside the protected `github-pages` environment.
+- [`.github/workflows/macos.yml`](.github/workflows/macos.yml) — manual `workflow_dispatch` only: macOS DMG/ZIP build for Intel and Apple Silicon with optional signing/notarization and build attestation. Kept separate because GitHub-hosted macOS arm64 runners are capacity-constrained; macOS users can use the PWA meanwhile.
+- [`.github/workflows/core.yml`](.github/workflows/core.yml) — reusable `workflow_call` workflow defining the `test`, `windows`, and `linux` jobs used by the three workflows above:
+  - `test`: `npm test` + verifying that `website/app` is in sync with `src/` + `npm audit --omit=dev`.
+  - `windows`: CDP test + Windows 10/11 x64 build + portable ZIP package + build attestation.
+  - `linux`: five x64 packages on `ubuntu-latest` + build attestation.
 - All Actions are pinned to commit SHAs, default permissions are `contents: read` and elevated per job as needed,
-  and build provenance attestations (Sigstore) via `actions/attest-build-provenance` for the executables.
+  and build provenance attestations (Sigstore) via `actions/attest-build-provenance` for the executables. Each run
+  consists only of jobs that run unconditionally for its event, so a successful run shows green checks rather than
+  gray "skipped" entries.
 
-> Names such as `windows-11-arm` and `ubuntu-24.04-arm` are official runners for public repositories; in private
-> repositories, ARM64 jobs are skipped automatically. Build attestations also require a public repository.
+> Names such as `windows-11-arm` and `ubuntu-24.04-arm` are official runners for public repositories (this repository
+> is public). Build attestations also require a public repository.
 
 ---
 
@@ -412,8 +410,10 @@ The file [`.github/workflows/build.yml`](.github/workflows/build.yml) includes t
 | `tests/core.test.mjs` | EFF wordlist, unbiased selection, Fisher–Yates, character-set guarantee, broad exclusion, limits and entropy, Diceware, evaluator, character-set size |
 | `tests/settings-store.test.mjs` | Settings sanitization and limits, acceptance of the ten languages, saving/restoring/resetting `settings.json`, deferred write and `flush`, corrupted file |
 | `tests/i18n.test.mjs` | The ten languages in display order with their native names and flags, normalization and aliases (`tn`/`aeb` → `ar-TN`), RTL/LTR direction, dictionary completeness and absence of missing strings or mismatched placeholders, font checks, and applying translations to the DOM |
-| `tests/clipboard-policy.test.mjs` | Shared clipboard auto-clear policy: exact-match verification, external replacement, failed/denied reads, synchronous Legacy and asynchronous Electron/PWA adapters, no blind writes, and static checks that production code clears only through the policy |
+| `tests/clipboard-policy.test.mjs` | Shared clipboard auto-clear policy: exact-match verification, external replacement, failed/denied reads, synchronous and asynchronous clipboard adapters, no blind writes, and static checks that production code clears only through the policy |
 | `tests/site.test.mjs` | Version 1.2.0, `src` matching `website/app` (including `clipboard-policy.js` and `flags/`), presence of the ten flags, PWA manifest and screenshot/icon dimensions, Service Worker v4, `download.html` matching, presence of links and assets, validity of SHA-256 and `downloads.json` and the checksum table, and deploy-time refresh of every download size label |
+| `tests/legacy-retirement.test.mjs` | Retired Electron 22 Legacy build is absent from CI, npm scripts, ZIP/site assembly, runtime code, all 10 translations, landing pages, OS profiles, download metadata, and support docs |
+| `tests/workflow-layout.test.mjs` | Split CI workflows: pull-request CI calls the reusable core workflow, `main` publishes Pages, `v*` tags create releases, macOS is manual, and no workflow keeps job-level conditions that would display gray skipped checks |
 | `tests/desktop.e2e.mjs` | Running Electron via CDP: generation, passphrase, batches, hiding, evaluation, settings, the ten-language menu with flags and native names and its keyboard navigation and RTL/LTR direction for each language, dark theme, saving, copying and verified automatic clipboard clearing (including externally replaced clipboard and graceful-quit cases), shortcuts |
 
 `npm test` runs only the `*.test.mjs` tests; the desktop test is run via `npm run test:e2e`.
@@ -448,11 +448,11 @@ The file [`.github/workflows/build.yml`](.github/workflows/build.yml) includes t
 │   ├── source-map.md            # File-by-file source code map
 │   └── linux-apparmor.md        # Fix for the AppArmor issue on Ubuntu 24.04+
 ├── electron-builder.yml         # Base configuration (Windows, Linux, macOS, multilingual NSIS, publish)
-├── electron-builder.legacy.yml  # Windows 7/8/8.1 (Electron 22.3.27)
+├── electron-builder.legacy.yml  # Historical reference only: retired Windows 7/8/8.1 Electron 22.3.27 build
 ├── electron-builder.flatpak.yml # Flatpak x86_64
 ├── electron-builder.arm64.yml   # Windows ARM64
 ├── electron-builder.linux-arm64.yml  # Linux ARM64
-├── .github/workflows/build.yml  # Full CI/CD
+├── .github/workflows/           # ci.yml, core.yml, build.yml, release.yml, macos.yml, codeql.yml
 ├── .github/dependabot.yml       # Weekly npm and GitHub Actions updates
 ├── CHANGELOG.md
 └── README.md

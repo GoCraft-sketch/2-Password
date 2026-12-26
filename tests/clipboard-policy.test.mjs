@@ -80,9 +80,9 @@ test("desktop async adapter clears only a matching clipboard and never writes", 
     assert.equal(clipboard.value(), "");
 });
 
-test("desktop Legacy adapter supports a synchronous readText", async () => {
-    const clipboard = syncClipboard("legacy-token");
-    const result = await Policy.clearIfUnchanged(clipboard, "legacy-token");
+test("synchronous clipboard adapter supports a matching readText", async () => {
+    const clipboard = syncClipboard("sync-token");
+    const result = await Policy.clearIfUnchanged(clipboard, "sync-token");
 
     assert.equal(result.status, Policy.STATUS.CLEARED);
     assert.deepEqual(clipboard.calls, ["read", "clear"]);

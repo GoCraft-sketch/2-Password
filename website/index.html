@@ -1585,8 +1585,8 @@
                 <img src="icon.png" width="46" height="46" alt="2 Password logo">
                 <div>
                     <strong>New download files <span class="update-tag">December 22, 2026</span>:</strong>
-                    You can now download the app as a ready-to-run <bdi>ZIP</bdi> archive for Windows 10/11 (<bdi>2-Password-Portable.zip</bdi>) and Windows 7/8/8.1 (<bdi>2-Password-Legacy-Portable.zip</bdi>): extract it and run <bdi>2 Password.exe</bdi> directly without installation.
-                    The Windows installer for <bdi>2 Password</bdi> (modern and Legacy builds) now shows the app's padlock logo in the file icon, installer window, wizard pages, finish page, and uninstaller instead of the default NSIS artwork,
+                    You can now download the app as a ready-to-run <bdi>ZIP</bdi> archive for Windows 10/11 (<bdi>2-Password-Portable.zip</bdi>): extract it and run <bdi>2 Password.exe</bdi> directly without installation. The retired Legacy build for Windows 7/8/8.1 is no longer offered for download.
+                    The Windows installer for <bdi>2 Password</bdi> now shows the app's padlock logo in the file icon, installer window, wizard pages, finish page, and uninstaller instead of the default NSIS artwork,
                     and the padlock logo appears in download history and download bubbles in Chrome, Brave, and Edge once the download finishes.
                     Download the new build and confirm the updated <bdi>SHA-256</bdi> checksums below.
                 </div>
@@ -1636,51 +1636,6 @@
                     <p class="platform-note">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
                         <span>Not signed with a commercial certificate: on first launch, click <bdi>More info</bdi> and then <bdi>Run anyway</bdi> in the SmartScreen prompt.</span>
-                    </p>
-                </article>
-
-                <!-- Windows 7 / 8 / 8.1 -->
-                <article class="platform-card" id="cardLegacy">
-                    <div class="platform-head">
-                        <div class="platform-icon" style="background:#fff3d6;color:#b45309;" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5 10 4.6v6.5H3V5.5Zm8.3-1.1L21 3v8.1h-9.7V4.4ZM3 12.6h7v6.4L3 18.5v-5.9Zm8.3 0H21V21l-9.7-1.3v-7.1Z"/><path d="M9.8 16.1 10.9 17.2 13.4 14.5" stroke-width="2.2"/></svg>
-                        </div>
-                        <div class="platform-title">
-                            <h3>Windows 7 / 8 / 8.1</h3>
-                            <p>64-bit • Legacy build</p>
-                        </div>
-                        <span class="recommend-badge" data-rec-for="win-legacy" hidden>Recommended for your system</span>
-                    </div>
-                    <p class="platform-desc">
-                        Compatibility build for older systems based on <bdi>Electron 22.3.27</bdi> (the last release supporting Windows 7/8),
-                        available as a <bdi>Setup</bdi> installer, a portable <bdi>Portable</bdi> build, or a <bdi>ZIP</bdi> archive ready to extract and run directly.
-                    </p>
-                    <div class="platform-actions">
-                        <a class="btn btn-primary btn-md" href="downloads/2-Password-Legacy-Setup.exe" download="2-Password-Legacy-Setup.exe">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/></svg>
-                            <span class="btn-text">
-                                <strong>Legacy Setup.exe</strong>
-                                <small>2-Password-Legacy-Setup.exe • 67 MB</small>
-                            </span>
-                        </a>
-                        <a class="btn btn-outline btn-md" href="downloads/2-Password-Legacy-Portable.exe" download="2-Password-Legacy-Portable.exe">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/></svg>
-                            <span class="btn-text">
-                                <strong>Legacy Portable.exe</strong>
-                                <small>2-Password-Legacy-Portable.exe • 62 MB</small>
-                            </span>
-                        </a>
-                        <a class="btn btn-soft btn-md" href="downloads/2-Password-Legacy-Portable.zip" download="2-Password-Legacy-Portable.zip">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M4 7h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7Z"/><path d="M10 7v2m4-2v2m-4 2v2m4-2v2m-4 2v2m4-2v2"/></svg>
-                            <span class="btn-text">
-                                <strong>Legacy Portable.zip</strong>
-                                <small>2-Password-Legacy-Portable.zip • 89 MB</small>
-                            </span>
-                        </a>
-                    </div>
-                    <p class="platform-note warn">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 3 19h18L12 4Z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg>
-                        <span><bdi>Electron 22</bdi> is officially end-of-life and no longer receives security updates. Use this build only if you cannot upgrade to Windows 10/11, or use the web app instead.</span>
                     </p>
                 </article>
 
@@ -1868,7 +1823,7 @@
                         <span class="step-num" aria-hidden="true">1</span>
                         <div>
                             <h3>Download the build for your system</h3>
-                            <p>Windows 10/11: <bdi class="file-pill">2 Password Setup.exe</bdi> • Windows 7/8: <bdi>Legacy Setup</bdi> • Linux: <bdi>AppImage</bdi> or your distribution's package • macOS and Chrome OS: use the web app directly (the native macOS build is produced through GitHub Actions).</p>
+                            <p>Windows 10/11: <bdi class="file-pill">2 Password Setup.exe</bdi> • Linux: <bdi>AppImage</bdi> or your distribution's package • macOS and Chrome OS: use the web app directly (the native macOS build is produced through GitHub Actions). Windows 7/8/8.1: use the web app (the Electron 22 Legacy build is retired).</p>
                         </div>
                     </li>
                     <li>
@@ -2012,7 +1967,7 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
                         </span>
                     </summary>
-                    <p>Windows 10/11 (64-bit) via the installer or portable build, and Windows 7/8/8.1 via the Legacy build. Linux (64-bit) via AppImage or DEB, RPM, pacman, and tar.gz packages, with a Flatpak package and ARM64 builds produced in GitHub Actions. macOS and Chrome OS work immediately through the installable web app (PWA), and Chrome OS users can also install Linux packages through Crostini. The app needs no internet connection after download.</p>
+                    <p>Windows 10/11 (64-bit) via the installer or portable build. Windows 7/8/8.1 is no longer supported because the Electron 22 Legacy build has been retired; upgrade to Windows 10/11 or use the web app in a supported browser. Linux (64-bit) via AppImage or DEB, RPM, pacman, and tar.gz packages, with a Flatpak package and ARM64 builds produced in GitHub Actions. macOS and Chrome OS work immediately through the installable web app (PWA), and Chrome OS users can also install Linux packages through Crostini. The app needs no internet connection after download.</p>
                 </details>
 
                 <details class="faq-item">
@@ -2032,7 +1987,7 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
                         </span>
                     </summary>
-                    <p>Yes. Each Windows release has a <bdi>ZIP</bdi> archive containing the complete app ready to run without installation: <bdi>2-Password-Portable.zip</bdi> for Windows 10/11 (64-bit) and <bdi>2-Password-Legacy-Portable.zip</bdi> for Windows 7/8/8.1 (64-bit). Download it from your system card in the Platforms section, right-click it and choose <bdi>Extract All</bdi> (or use any archive tool), then open the extracted folder and run <bdi dir="ltr">2 Password.exe</bdi>. A compressed <bdi>tar.gz</bdi> package is also available for Linux. <bdi>SHA-256</bdi> checksums for every file are in the table below, and the files are not signed with a commercial certificate, so SmartScreen may warn on first launch.</p>
+                    <p>Yes. Each Windows release has a <bdi>ZIP</bdi> archive containing the complete app ready to run without installation: <bdi>2-Password-Portable.zip</bdi> for Windows 10/11 (64-bit). Download it from your system card in the Platforms section, right-click it and choose <bdi>Extract All</bdi> (or use any archive tool), then open the extracted folder and run <bdi dir="ltr">2 Password.exe</bdi>. A compressed <bdi>tar.gz</bdi> package is also available for Linux. <bdi>SHA-256</bdi> checksums for every file are in the table below, and the files are not signed with a commercial certificate, so SmartScreen may warn on first launch.</p>
                 </details>
 
                 <details class="faq-item">
@@ -2072,7 +2027,7 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
                         </span>
                     </summary>
-                    <p>A <bdi>Legacy</bdi> build based on <bdi>Electron 22.3.27</bdi> is available; it is the last release supporting Windows 7/8/8.1, offered as Setup and Portable builds (and a ZIP archive). Important: Electron 22 is end-of-life and receives no security updates, so upgrading to Windows 10/11 or using the web app is recommended when possible.</p>
+                    <p>Windows 7, 8, and 8.1 are no longer supported. The former Legacy build used <bdi>Electron 22</bdi>, which is end-of-life and receives no security updates, so it has been retired and is no longer built or offered for download. Upgrade to Windows 10/11 to use the desktop app, or use the web app (PWA) in a supported browser.</p>
                 </details>
 
                 <details class="faq-item">
@@ -2092,7 +2047,8 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
                         </span>
                     </summary>
-                    <p>A full 10-language interface (Arabic, English, Chinese, German, Turkish, French, Tunisian Arabic, Spanish, Hindi, and Esperanto) selected from a globe-icon dropdown that shows each language's flag and native name, with automatic RTL/LTR direction. Also included: <bdi>Diceware</bdi> passphrases from the 7,776-word EFF list, batch generation of up to 20 results, entropy in bits and an improved strength checker, optional verified clipboard auto-clear after 60 seconds, broader exclusion of similar characters, dark/light/system theme, a fixed-size window (760×600) with no maximize button, saved settings, temporary in-memory history, <bdi dir="ltr">Ctrl/Cmd+C</bdi> and <bdi dir="ltr">Ctrl/Cmd+,</bdi> shortcuts, a multilingual Windows installer, optimized Linux packages, and manual update checks in packaged release builds. The download refresh (December 21–22, 2026) also adds <bdi>2 Password</bdi> padlock branding to the modern and Legacy Windows installers (icon, header, sidebar, and uninstaller pages), fixes the <bdi>EXE</bdi> file icon so the padlock appears in Chrome, Brave, and Edge download history and download bubbles after completion, and provides portable <bdi>ZIP</bdi> downloads directly (<bdi>2-Password-Portable.zip</bdi> and <bdi>2-Password-Legacy-Portable.zip</bdi>).</p>
+                    <p>A full 10-language interface (Arabic, English, Chinese, German, Turkish, French, Tunisian Arabic, Spanish, Hindi, and Esperanto) selected from a globe-icon dropdown that shows each language's flag and native name, with automatic RTL/LTR direction. Also included: <bdi>Diceware</bdi> passphrases from the 7,776-word EFF list, batch generation of up to 20 results, entropy in bits and an improved strength checker, optional verified clipboard auto-clear after 60 seconds, broader exclusion of similar characters, dark/light/system theme, a fixed-size window (760×600) with no maximize button, saved settings, temporary in-memory history, <bdi dir="ltr">Ctrl/Cmd+C</bdi> and <bdi dir="ltr">Ctrl/Cmd+,</bdi> shortcuts, a multilingual Windows installer, optimized Linux packages, and manual update checks in packaged release builds. The download refresh (December 21–22, 2026) also adds <bdi>2 Password</bdi> padlock branding to the Windows installer (icon, header, sidebar, and uninstaller pages), fixes the <bdi>EXE</bdi> file icon so the padlock appears in Chrome, Brave, and Edge download history and download bubbles after completion, and provides portable <bdi>ZIP</bdi> downloads directly (<bdi>2-Password-Portable.zip</bdi>).</p>
+
                 </details>
 
                 <details class="faq-item">
@@ -2102,7 +2058,7 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
                         </span>
                     </summary>
-                    <p>Yes. The Windows installer (modern and Legacy) uses the app's padlock logo in the installer file icon, title bar, wizard page header, finish-page sidebar, and uninstall pages instead of the default NSIS icons and artwork. New <bdi>EXE</bdi> files also carry a Chrome-, Brave-, and Edge-compatible icon, so the padlock appears in download history and download bubbles once the download completes. During an active download, the browser keeps the generic icon because the file is incomplete (<bdi>.crdownload</bdi>), then replaces it with the app logo as soon as it finishes. If you downloaded an earlier build, delete the old file from your download history and download the new build to see the correct icon.</p>
+                    <p>Yes. The Windows installer uses the app's padlock logo in the installer file icon, title bar, wizard page header, finish-page sidebar, and uninstall pages instead of the default NSIS icons and artwork. New <bdi>EXE</bdi> files also carry a Chrome-, Brave-, and Edge-compatible icon, so the padlock appears in download history and download bubbles once the download completes. During an active download, the browser keeps the generic icon because the file is incomplete (<bdi>.crdownload</bdi>), then replaces it with the app logo as soon as it finishes. If you downloaded an earlier build, delete the old file from your download history and download the new build to see the correct icon.</p>
                 </details>
 
                 <details class="faq-item">
@@ -2112,7 +2068,7 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
                         </span>
                     </summary>
-                    <p>No. There is no automatic network connection. The app menu includes a “Check for Updates” option that works manually only in packaged release builds (not in development mode), and is disabled in the <bdi>Legacy</bdi> build. Update checks require a valid update repository URL configured at build time.</p>
+                    <p>No. There is no automatic network connection. The app menu includes a “Check for Updates” option that works manually only in packaged release builds (not in development mode). Update checks require a valid update repository URL configured at build time.</p>
                 </details>
 
                 <details class="faq-item">
@@ -2132,7 +2088,7 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
                         </span>
                     </summary>
-                    <p>These outputs build in their native environments (macOS, Linux ARM64, and Flatpak) through the GitHub Actions workflow when the project is pushed to GitHub, and cannot be built on Windows. When the build completes they are collected automatically into the downloads section and their checksums appear here. The current local build includes Windows (modern and Legacy) and the five Linux x64 packages.</p>
+                    <p>These outputs build in their native environments (macOS, Linux ARM64, and Flatpak) through the GitHub Actions workflow when the project is pushed to GitHub, and cannot be built on Windows. When the build completes they are collected automatically into the downloads section and their checksums appear here. The current local build includes Windows (x64) and the five Linux x64 packages.</p>
                 </details>
             </div>
         </div>
@@ -2173,21 +2129,6 @@
                     <span class="checksum-name" role="cell"><bdi dir="ltr">2 Password.exe</bdi></span>
                     <span class="checksum-size" role="cell"><bdi dir="ltr">109 MB</bdi></span>
                     <code class="checksum-hash" role="cell" dir="ltr">6D850BE1C21691A726B4664011C07ACA1EFB50F2D784E33150245F4D798E3A34</code>
-                </div>
-                <div class="checksum-row" role="row">
-                    <span class="checksum-name" role="cell"><bdi dir="ltr">2-Password-Legacy-Portable.exe</bdi></span>
-                    <span class="checksum-size" role="cell"><bdi dir="ltr">62 MB</bdi></span>
-                    <code class="checksum-hash" role="cell" dir="ltr">7DB93FB44A577631C79EA95D3C9EAB247C070FF973D910FD81FD516CBA1F38EB</code>
-                </div>
-                <div class="checksum-row" role="row">
-                    <span class="checksum-name" role="cell"><bdi dir="ltr">2-Password-Legacy-Portable.zip</bdi></span>
-                    <span class="checksum-size" role="cell"><bdi dir="ltr">89 MB</bdi></span>
-                    <code class="checksum-hash" role="cell" dir="ltr">21E9A4F099846FA14408C726012CB0E73AC3A5737AD7982853CC9F3D36C4E528</code>
-                </div>
-                <div class="checksum-row" role="row">
-                    <span class="checksum-name" role="cell"><bdi dir="ltr">2-Password-Legacy-Setup.exe</bdi></span>
-                    <span class="checksum-size" role="cell"><bdi dir="ltr">67 MB</bdi></span>
-                    <code class="checksum-hash" role="cell" dir="ltr">2F54E302B2FDE5994B37431B23A94DCF4A56B7F10B6F8B4B776B5137C040BB14</code>
                 </div>
                 <div class="checksum-row" role="row">
                     <span class="checksum-name" role="cell"><bdi dir="ltr">2-Password-Linux-aarch64.rpm</bdi></span>
@@ -2332,7 +2273,7 @@
 
             if (/CrOS/i.test(ua)) return "chromeos";
             if (/iPhone|iPad|iPod|Android/i.test(ua)) return "other";
-            if (/Windows NT 6\.(1|2|3)\b/i.test(ua)) return "win-legacy";
+            if (/Windows NT 6\.(1|2|3)\b/i.test(ua)) return "other";
             if (/Windows/i.test(ua)) return "win";
             if (/Mac OS X|Macintosh/i.test(ua)) return "mac";
             if (/Linux|X11/i.test(ua)) return "linux";
@@ -2366,28 +2307,6 @@
                 clickStatus: "Starting the installer download…",
                 doneStatus: "Download started! If the file does not appear, wait a moment and check your Downloads folder.",
                 notice: ""
-            },
-            "win-legacy": {
-                group: "win-legacy",
-                kind: "download",
-                href: "downloads/2-Password-Legacy-Setup.exe",
-                file: "2-Password-Legacy-Setup.exe",
-                navLabel: "Download Legacy",
-                heroTitle: "Download Windows 7/8 Build",
-                heroSub: "Legacy Setup • 67 MB",
-                cardPlatform: "Windows 7/8/8.1 — 64-bit",
-                cardFile: "2-Password-Legacy-Setup.exe",
-                cardFileDir: "ltr",
-                cardFormat: "EXE",
-                cardSize: "67 MB",
-                cardBtnTitle: "Download Legacy Setup",
-                cardBtnSub: "Windows 7/8 build • 67 MB",
-                ctaTitle: "Download Legacy Build",
-                ctaSub: "Legacy Setup • 67 MB",
-                note: "The Legacy download compatible with Windows 7/8/8.1 will start (Electron 22 is end-of-life).",
-                clickStatus: "Starting the Legacy download…",
-                doneStatus: "Download started! If the file does not appear, wait a moment and check your Downloads folder.",
-                notice: "Warning: the Legacy build uses Electron 22, which is end-of-life and receives no security updates. Upgrading to Windows 10/11 or using the web app is recommended."
             },
             "mac": {
                 group: "mac",
@@ -2475,7 +2394,7 @@
                 note: "The web app runs directly in your browser on every operating system.",
                 clickStatus: "Opening the web app…",
                 doneStatus: "Web app opened! You can install it as an app from the browser menu.",
-                notice: ""
+                notice: "The web app runs directly in your browser on every operating system. The Electron 22 Legacy build for Windows 7/8/8.1 has been retired; upgrade to Windows 10/11 or use the web app."
             }
         };
 
@@ -2529,7 +2448,6 @@
         // Highlight the current system's card in the Platforms section.
         var cardIds = {
             "win": "cardWindows",
-            "win-legacy": "cardLegacy",
             "mac": "cardMac",
             "linux": "cardLinux",
             "chromeos": "cardChrome"

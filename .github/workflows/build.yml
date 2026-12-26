@@ -1,122 +1,32 @@
 name: Build, test & publish 2 Password
 
+# Runs on pushes to main and manual dispatch (from main), deploying GitHub
+# Pages. It contains no tag-only or opt-in jobs, so every job in this run
+# actually executes and succeeds.
+
 on:
   push:
     branches: [main]
-    tags: ["v*"]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
-# Least privilege by default; each job elevates only the permissions it needs.
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+  cancel-in-progress: true
 
 env:
   NODE_VERSION: "22"
 
 jobs:
-  # ============================================================
-  #  Tests + PWA sync check + dependency audit
-  # ============================================================
-  test:
-    name: Tests & static checks
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Unit & site tests
-        run: npm test
-
-      - name: Verify PWA files are in sync with src/
-        run: |
-          npm run sync:web
-          git diff --exit-code -- website/app
-
-      - name: Audit production dependencies
-        run: npm audit --omit=dev --audit-level=high
-
-  # ============================================================
-  #  Modern Windows 10/11 (x64) + Windows 7/8/8.1 (Legacy)
-  # ============================================================
-  windows:
-    name: Windows x64 (modern + legacy)
-    runs-on: windows-latest
+  core:
+    name: Core checks
+    uses: ./.github/workflows/core.yml
     permissions:
       contents: read
       attestations: write
       id-token: write
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Desktop smoke test (CDP)
-        run: npm run test:e2e
-
-      - name: Build modern Windows (10/11)
-        shell: pwsh
-        env:
-          # Optional Windows signing: when WIN_CSC_LINK / WIN_CSC_KEY_PASSWORD are set, electron-builder signs the files.
-          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
-          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: npx electron-builder --win --publish never --config.directories.output=dist/win-modern
-
-      - name: Build legacy Windows (7/8/8.1, Electron 22)
-        shell: pwsh
-        env:
-          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
-          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: npx electron-builder --config electron-builder.legacy.yml --win --publish never --config.directories.output=dist/win-legacy
-
-      - name: Build portable ZIP packages (Windows 10/11 + Legacy)
-        shell: pwsh
-        run: npm run zip:win
-
-      - name: Upload Windows artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: 2password-windows
-          if-no-files-found: error
-          path: |
-            dist/win-modern/*.exe
-            dist/win-modern/*.exe.blockmap
-            dist/win-modern/*.zip
-            dist/win-modern/latest.yml
-            dist/win-legacy/*.exe
-            dist/win-legacy/*.exe.blockmap
-            dist/win-legacy/*.zip
-            dist/win-legacy/latest.yml
-
-      - name: Attest Windows build provenance
-        if: ${{ github.event_name != 'pull_request' && success() }}
-        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
-        with:
-          subject-path: |
-            dist/win-modern/*.exe
-            dist/win-modern/*.zip
-            dist/win-legacy/*.exe
-            dist/win-legacy/*.zip
 
   # ============================================================
   #  Windows ARM64 (Windows 11 on ARM) — for public repositories
@@ -124,7 +34,6 @@ jobs:
   windows-arm64:
     name: Windows ARM64
     runs-on: windows-11-arm
-    if: ${{ github.event.repository.visibility == 'public' && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') }}
     permissions:
       contents: read
       attestations: write
@@ -165,132 +74,12 @@ jobs:
             dist/win-arm64/*.exe
 
   # ============================================================
-  #  macOS (Intel x64 + Apple Silicon arm64) — DMG + ZIP
-  #  Signing and notarization run automatically when these secrets are provided:
-  #    MAC_CSC_LINK (base64 or a .p12 certificate URL), MAC_CSC_KEY_PASSWORD
-  #    APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
-  #    or APPLE_API_KEY (.p8 path), APPLE_API_KEY_ID, APPLE_API_ISSUER
-  # ============================================================
-  macos:
-    name: macOS (x64 + arm64)
-    runs-on: macos-latest
-    # GitHub-hosted macOS arm64 runners are frequently capacity-constrained:
-    # queued jobs are eventually cancelled ("The job was not acquired by
-    # Runner of type hosted even after multiple attempts"), which marks the
-    # whole workflow run as failed and delays Pages/Release. Keep macOS
-    # opt-in via the ENABLE_MACOS repository variable or a manual dispatch;
-    # macOS users can still use the PWA in the meantime.
-    if: ${{ github.event_name == 'workflow_dispatch' || vars.ENABLE_MACOS == 'true' }}
-    permissions:
-      contents: read
-      attestations: write
-      id-token: write
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build macOS (DMG + ZIP)
-        env:
-          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
-          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.MAC_CSC_LINK != '' && 'true' || 'false' }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-        run: npx electron-builder --mac --publish never --config.directories.output=dist/mac
-
-      - name: Upload macOS artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: 2password-macos
-          if-no-files-found: error
-          path: |
-            dist/mac/*.dmg
-            dist/mac/*.zip
-            dist/mac/latest-mac.yml
-            dist/mac/*.blockmap
-
-      - name: Attest macOS build provenance
-        if: ${{ github.event_name != 'pull_request' && success() }}
-        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
-        with:
-          subject-path: |
-            dist/mac/*.dmg
-            dist/mac/*.zip
-
-  # ============================================================
-  #  Linux x64 (AppImage / DEB / RPM / pacman / tar.gz)
-  # ============================================================
-  linux:
-    name: Linux x64 packages
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      attestations: write
-      id-token: write
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
-      - name: Install packaging tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y rpm libarchive-tools
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build Linux x64 packages
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: npx electron-builder --linux --publish never --config.directories.output=dist/linux-x64
-
-      - name: Upload Linux x64 artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: 2password-linux-x64
-          if-no-files-found: error
-          path: |
-            dist/linux-x64/*.AppImage
-            dist/linux-x64/*.deb
-            dist/linux-x64/*.rpm
-            dist/linux-x64/*.pkg.tar.xz
-            dist/linux-x64/*.tar.gz
-            dist/linux-x64/latest-linux.yml
-
-      - name: Attest Linux x64 build provenance
-        if: ${{ github.event_name != 'pull_request' && success() }}
-        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
-        with:
-          subject-path: |
-            dist/linux-x64/*.AppImage
-            dist/linux-x64/*.deb
-            dist/linux-x64/*.rpm
-            dist/linux-x64/*.pkg.tar.xz
-            dist/linux-x64/*.tar.gz
-
-  # ============================================================
   #  Linux ARM64 (aarch64) — AppImage / DEB / RPM / tar.gz
   #  Requires a public repository (runner: ubuntu-24.04-arm).
   # ============================================================
   linux-arm64:
     name: Linux ARM64 packages
     runs-on: ubuntu-24.04-arm
-    if: ${{ github.event.repository.visibility == 'public' && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') }}
     permissions:
       contents: read
       attestations: write
@@ -343,7 +132,6 @@ jobs:
   flatpak:
     name: Linux Flatpak (x86_64)
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main' }}
     permissions:
       contents: read
       attestations: write
@@ -388,13 +176,13 @@ jobs:
 
   # ============================================================
   #  Assemble the site + optional GPG signing + deploy GitHub Pages
-  #  Runs on pushes to main only: the github-pages environment is
-  #  protected to allow deployments from the default branch.
+  #  This workflow runs on pushes to main (or manual dispatch from main):
+  #  the github-pages environment is protected to allow deployments from
+  #  the default branch.
   # ============================================================
   pages:
     name: Assemble site & deploy GitHub Pages
-    needs: [test, windows, windows-arm64, macos, linux, linux-arm64, flatpak]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.test.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' }}
+    needs: [core, windows-arm64, linux-arm64, flatpak]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -444,67 +232,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
-
-  # ============================================================
-  #  GitHub Release (tags v*)
-  #  Kept outside the github-pages environment so tag pushes are not
-  #  blocked by Pages branch protection rules.
-  # ============================================================
-  release:
-    name: Create GitHub Release
-    needs: [test, windows, windows-arm64, macos, linux, linux-arm64, flatpak]
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && github.event_name != 'pull_request' && needs.test.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      attestations: write
-    env:
-      GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
-      GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
-      - name: Download all build artifacts
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: 2password-*
-          path: release
-          merge-multiple: false
-
-      - name: Assemble static site with checksums
-        run: node scripts/assemble-site.mjs --artifacts release --out _site
-
-      - name: Sign SHA256SUMS.txt with GPG (optional)
-        if: ${{ env.GPG_PRIVATE_KEY != '' }}
-        run: |
-          echo "$GPG_PRIVATE_KEY" | gpg --batch --import
-          gpg --batch --yes --pinentry-mode loopback --passphrase "$GPG_PASSPHRASE" \
-            --armor --detach-sign --output _site/downloads/SHA256SUMS.txt.asc _site/downloads/SHA256SUMS.txt
-          gpg --verify _site/downloads/SHA256SUMS.txt.asc _site/downloads/SHA256SUMS.txt
-
-      - name: Collect release assets
-        run: |
-          mkdir -p release-assets
-          find release -type f \( \
-            -name '*.exe' -o -name '*.dmg' -o -name '*.zip' \
-            -o -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' \
-            -o -name '*.pkg.tar.xz' -o -name '*.tar.gz' -o -name '*.flatpak' \
-            -o -name '*.blockmap' \) -exec cp -n {} release-assets/ \;
-          MODERN_YML="$(find release -path '*win-modern/latest.yml' -print -quit)"
-          if [ -n "$MODERN_YML" ]; then cp "$MODERN_YML" release-assets/latest.yml; fi
-          MAC_YML="$(find release -path '*latest-mac.yml' -print -quit)"
-          if [ -n "$MAC_YML" ]; then cp "$MAC_YML" release-assets/latest-mac.yml; fi
-          cp _site/downloads/SHA256SUMS.txt _site/downloads/downloads.json release-assets/
-          if [ -f _site/downloads/SHA256SUMS.txt.asc ]; then cp _site/downloads/SHA256SUMS.txt.asc release-assets/; fi
-          ls -lh release-assets
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
-        with:
-          generate_release_notes: true
-          files: release-assets/*

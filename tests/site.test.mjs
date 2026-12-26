@@ -209,14 +209,12 @@ test("landing pages show the current download sizes and the installer/download i
         `• ${modern}`,
         `2-Password-Portable.exe • ${size("2-Password-Portable.exe")}`,
         `2-Password-Portable.zip • ${size("2-Password-Portable.zip")}`,
-        `2-Password-Legacy-Setup.exe • ${size("2-Password-Legacy-Setup.exe")}`,
-        `2-Password-Legacy-Portable.exe • ${size("2-Password-Legacy-Portable.exe")}`,
-        `2-Password-Legacy-Portable.zip • ${size("2-Password-Legacy-Portable.zip")}`,
         `General package • ${size("2-Password-Linux-x64.tar.gz")}`,
     ];
     for (const html of [indexHtml, downloadHtml]) {
         assert.ok(html.includes('href="downloads/2-Password-Portable.zip"'), "missing modern Windows ZIP download link");
-        assert.ok(html.includes('href="downloads/2-Password-Legacy-Portable.zip"'), "missing legacy Windows ZIP download link");
+        assert.ok(!html.includes('href="downloads/2-Password-Legacy'), "retired Legacy download link must be absent");
+        assert.ok(!html.includes("2-Password-Legacy"), "retired Legacy download file must be absent from landing pages");
         assert.ok(html.includes("Can I download the app as a"), "missing ZIP download FAQ");
         assert.ok(!html.includes("__ZIP_"), "landing page still contains a ZIP size placeholder");
         for (const needle of expected) {
@@ -243,9 +241,6 @@ test("deploy-time size labels follow the rebuilt artifacts on both landing pages
         ["2 Password.exe", 114823099],
         ["2-Password-Portable.exe", 104304445],
         ["2-Password-Portable.zip", 151487097],
-        ["2-Password-Legacy-Setup.exe", 70677874],
-        ["2-Password-Legacy-Portable.exe", 64525580],
-        ["2-Password-Legacy-Portable.zip", 93500686],
         ["2-Password-Linux-amd64.deb", 100629540],
         ["2-Password-Linux-x86_64.AppImage", 99974297],
         ["2-Password-Linux-x86_64.rpm", 89583777],

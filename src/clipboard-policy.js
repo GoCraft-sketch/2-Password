@@ -39,8 +39,8 @@
      * expectedText exactly. The clipboard is never written or cleared unless a
      * successful read returned the expected non-empty text.
      *
-     * Supports asynchronous APIs (Electron 45, modern browsers) and synchronous
-     * APIs (Electron 22 Legacy build) through the same adapter shape.
+     * Supports asynchronous APIs (Electron, modern browsers) and synchronous
+     * clipboard adapters through the same shape.
      *
      * @param {{ readText?: Function, clear?: Function, writeText?: Function } | null | undefined} clipboard
      * @param {string} expectedText

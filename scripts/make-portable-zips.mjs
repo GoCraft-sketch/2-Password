@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
- * Builds compressed portable ZIP packages (no installation) from win-unpacked directories:
+ * Builds a compressed portable ZIP package (no installation) from the Windows win-unpacked directory:
  *   dist/win-modern/win-unpacked  -> dist/win-modern/2-Password-<version>-win-x64.zip
- *   dist/win-legacy/win-unpacked  -> dist/win-legacy/2-Password-Legacy-<version>-win-x64.zip
  *
  * The ZIP contains the win-unpacked files directly at the archive root (2 Password.exe + resources/ ...),
  * so the user can extract it and run "2 Password.exe" immediately.
@@ -10,7 +9,7 @@
  * We use Node built-in zlib (Deflate, level 6) instead of the electron-builder zip target
  * because the latter uses 7za at maximum compression (-mx=9) and takes tens of minutes per package.
  *
- * Usage: node scripts/make-portable-zips.mjs [--only modern|legacy]
+ * Usage: node scripts/make-portable-zips.mjs [--only modern]
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -28,11 +27,6 @@ const TARGETS = [
         key: "modern",
         src: path.join(root, "dist", "win-modern", "win-unpacked"),
         out: path.join(root, "dist", "win-modern", `2-Password-${version}-win-x64.zip`)
-    },
-    {
-        key: "legacy",
-        src: path.join(root, "dist", "win-legacy", "win-unpacked"),
-        out: path.join(root, "dist", "win-legacy", `2-Password-Legacy-${version}-win-x64.zip`)
     }
 ];
 

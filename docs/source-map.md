@@ -44,7 +44,7 @@ inside it, regardless of where you cloned or extracted the project on your machi
 | `scripts/make-download-page.mjs` | Generates `website/download.html` from `website/index.html`, changing the download link to `2 Password.exe`. |
 | `scripts/checksums.mjs` | Computes the SHA-256 and sizes of the files in `website/downloads` and writes `SHA256SUMS.txt` and `downloads.json`. |
 | `scripts/assemble-site.mjs` | Copies the latest build outputs from `dist/` and `dist-linux/` to `website/downloads/`, updates the checksum tables, and refreshes every download size label (buttons, platform cards, FAQ copy, and the `PROFILES` data) in the two pages so they match the assembled files. |
-| `scripts/make-portable-zips.mjs` | Compresses the two `win-unpacked` folders (modern and Legacy) into two directly runnable ZIP files (Deflate via built-in zlib). |
+| `scripts/make-portable-zips.mjs` | Compresses the Windows `win-modern/win-unpacked` folder into a directly runnable ZIP file (Deflate via built-in zlib). |
 | `scripts/winget-manifests.mjs` | Generates the three WinGet files (version, installer, locale) from `package.json` and the local installer, supports `--installer-url` and `--out`; callable programmatically. |
 | `scripts/winget-install-local.mjs` | Installs the latest version locally via `winget install --manifest` with a local HTTP server on `127.0.0.1`, a temporary manifest, and SHA-256 verification. |
 | `scripts/screenshots.mjs` | Captures the English interface screenshots (desktop and web) used on the website (`website/app-screenshot.png`, PWA screenshots), in `docs/screenshot.png`, and in the `docs/screenshots/` gallery. |
@@ -59,6 +59,8 @@ inside it, regardless of where you cloned or extracted the project on your machi
 | `tests/i18n.test.mjs` | The ten languages, native names, RTL/LTR, translation, symbol normalization. |
 | `tests/settings-store.test.mjs` | Reading/writing/sanitizing settings. |
 | `tests/installer-brand.test.mjs` | Installer icons, ICO frames (DIB + PNG), NSIS images, generation scripts. |
+| `tests/legacy-retirement.test.mjs` | Confirms the retired Electron 22 Legacy build is absent from CI, build scripts, portable ZIPs, site assembly, runtime code, translations, landing pages, download metadata, and support docs. |
+| `tests/workflow-layout.test.mjs` | Confirms the split workflows only contain jobs that run for their trigger (PR CI calls the reusable core workflow, `main` publishes Pages, `v*` tags create releases, macOS is manual) and have no job-level `if` conditions that would show gray skipped checks. |
 | `tests/site.test.mjs` | Website pages, checksums, deploy-time size refresh, download links, and the presence of all assets. |
 | `tests/desktop.e2e.mjs` | Comprehensive test of the real application via Electron: languages, theme, copying and verified auto-clear (including graceful quit), window stability, saving settings. |
 
@@ -69,11 +71,16 @@ inside it, regardless of where you cloned or extracted the project on your machi
 | `package.json` | Application name, version 1.2.0, commands (`start`, `test`, `dist:*`), and dependencies. |
 | `package-lock.json` | Exact pinning of dependency versions. |
 | `electron-builder.yml` | Modern build configuration: Windows x64, NSIS, Portable, Linux, icons, installer branding, and publishing. |
-| `electron-builder.legacy.yml` | Windows 7/8/8.1 build on Electron 22.3.27. |
+| `electron-builder.legacy.yml` | Historical reference only: retired Windows 7/8/8.1 Electron 22.3.27 build (not used for new releases). |
 | `electron-builder.arm64.yml` | Windows ARM64 build. |
 | `electron-builder.linux-arm64.yml` | Linux ARM64 build. |
 | `electron-builder.flatpak.yml` | Flatpak build. |
-| `.github/workflows/build.yml` | Automated build on GitHub Actions for all platforms + site assembly + GitHub Pages + release. |
+| `.github/workflows/core.yml` | Reusable workflow with the `test`, `windows`, and `linux` jobs called by the PR, main, and release workflows. |
+| `.github/workflows/ci.yml` | Pull-request checks only: calls the reusable core workflow (no conditionally skipped jobs). |
+| `.github/workflows/build.yml` | Pushes to `main` and manual dispatch from `main`: core checks + Windows ARM64 + Linux ARM64 + Flatpak + site assembly + GitHub Pages. |
+| `.github/workflows/release.yml` | `v*` tag pushes: core checks + Windows ARM64 + Linux ARM64 + Flatpak + checksums + GitHub Release. |
+| `.github/workflows/macos.yml` | Manual `workflow_dispatch` macOS DMG/ZIP build with optional signing/notarization and attestation. |
+| `.github/workflows/codeql.yml` | CodeQL analysis for GitHub Actions and JavaScript/TypeScript. |
 | `.gitignore` | Excludes `node_modules`, build outputs, and temporary files. |
 
 ## 🌐 Official website
@@ -83,7 +90,7 @@ inside it, regardless of where you cloned or extracted the project on your machi
 | `website/index.html` | The complete landing page (English LTR) — downloads `2 Password Setup.exe`. |
 | `website/download.html` | A complete copy of the page — downloads `2 Password.exe`. |
 | `website/app/` | The installable web version (PWA) with Service Worker and icons. |
-| `website/downloads/` | Final download files, including the two compressed files `2-Password-Portable.zip` and `2-Password-Legacy-Portable.zip` + `SHA256SUMS.txt` + `downloads.json`. |
+| `website/downloads/` | Final download files, including the compressed file `2-Password-Portable.zip` + `SHA256SUMS.txt` + `downloads.json`. |
 | `website/icon.png`, `website/app-screenshot.png` | Website icon and application screenshot. |
 | `website/README.md` | Explains deploying the website and updating checksums. |
 
@@ -121,7 +128,6 @@ npm run test:e2e   # comprehensive Electron test
 
 ```bash
 npm run dist:win          # modern Windows 10/11
-npm run dist:legacy       # Windows 7/8/8.1
 npm run dist:portable     # portable version
 npm run dist:linux        # Linux
 npm run assemble:site     # update website files and checksums

@@ -16,7 +16,7 @@
   "scripts": {
     "start": "electron .",
     "dev": "electron . --dev",
-    "test": "node --test tests/core.test.mjs tests/clipboard-policy.test.mjs tests/i18n.test.mjs tests/installer-brand.test.mjs tests/settings-store.test.mjs tests/site.test.mjs",
+    "test": "node --test tests/core.test.mjs tests/clipboard-policy.test.mjs tests/legacy-retirement.test.mjs tests/workflow-layout.test.mjs tests/i18n.test.mjs tests/installer-brand.test.mjs tests/settings-store.test.mjs tests/site.test.mjs",
     "test:e2e": "node tests/desktop.e2e.mjs",
     "sync:web": "node scripts/sync-web.mjs",
     "screenshots": "node scripts/screenshots.mjs",
@@ -32,7 +32,6 @@
     "dist:portable": "electron-builder --win portable --publish never",
     "zip:win": "node scripts/make-portable-zips.mjs",
     "dist:win:arm64": "electron-builder --config electron-builder.arm64.yml --win --publish never",
-    "dist:legacy": "electron-builder --config electron-builder.legacy.yml --win --publish never",
     "dist:mac": "electron-builder --mac --publish never",
     "dist:linux": "electron-builder --linux --publish never",
     "dist:linux:arm64": "electron-builder --config electron-builder.linux-arm64.yml --linux --publish never",

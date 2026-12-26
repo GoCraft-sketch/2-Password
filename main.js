@@ -20,10 +20,7 @@ const { createSettingsStore, sanitizeBounds } = require("./settings-store");
 const APP_ID = "com.abdo.twopassword";
 const APP_TITLE = "2 Password";
 const isDev = process.argv.includes("--dev");
-const electronMajor = Number.parseInt(String(process.versions.electron || "0").split(".")[0], 10);
-// Electron 22 is the last release that supports Windows 7/8/8.1 and is end-of-life; updates are disabled for it.
-const isLegacy = electronMajor > 0 && electronMajor <= 22;
-const updatesSupported = !isLegacy && !isDev;
+const updatesSupported = !isDev;
 const iconPath = path.join(
     __dirname,
     "assets",
@@ -307,13 +304,9 @@ function isAuthorizedSender(event) {
     return Boolean(mainWindow && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents);
 }
 
-// In Electron 45 the clipboard API became asynchronous (Promise), while it remained synchronous
-// in Electron 22 (Legacy build); these helpers support both forms.
+// Electron 45 clipboard APIs return Promises; await them while keeping call sites async.
 async function writeClipboardText(text) {
-    const result = clipboard.writeText(text);
-    if (result && typeof result.then === "function") {
-        await result;
-    }
+    await clipboard.writeText(text);
 }
 
 function cancelClipboardClear() {
@@ -470,19 +463,7 @@ function setupAutoUpdater() {
 }
 
 function checkForUpdates() {
-    if (!updatesSupported) {
-        const legacy = isLegacy;
-        showInfoDialog(
-            t(legacy ? "updateLegacyTitle" : "updateUnavailableTitle"),
-            t(legacy ? "updateLegacyDetail" : "updateUnavailableDetail")
-        );
-        return;
-    }
-    if (!app.isPackaged) {
-        showInfoDialog(t("updateUnavailableTitle"), t("updateUnavailableDetail"));
-        return;
-    }
-    if (!autoUpdater) {
+    if (!updatesSupported || !app.isPackaged || !autoUpdater) {
         showInfoDialog(t("updateUnavailableTitle"), t("updateUnavailableDetail"));
         return;
     }
@@ -669,8 +650,7 @@ function showAboutDialog() {
         `${t("versionLabel")} ${app.getVersion()}`,
         "",
         t("aboutDetailIntro"),
-        t("aboutDetailPrivacy"),
-        ...(isLegacy ? ["", t("aboutDetailLegacy")] : [])
+        t("aboutDetailPrivacy")
     ];
 
     showInfoDialog(t("aboutTitle"), lines.join("\n"));
