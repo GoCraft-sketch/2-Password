@@ -37,13 +37,18 @@ directories:
   output: dist
   buildResources: assets
 
+# Package only the compiled JavaScript runtime and static renderer assets.
+# TypeScript sources (.ts/.mts) stay out of the installer and app.asar.
 files:
   - main.js
   - preload.js
   - settings-store.js
   - application/**/*.js
   - electron/**/*.js
-  - src/**/*
+  - src/**/*.js
+  - src/index.html
+  - src/styles.css
+  - src/flags/**/*
   - assets/icon.ico
   - assets/icon.png
   - package.json

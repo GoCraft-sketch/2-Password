@@ -5,14 +5,18 @@
     "moduleResolution": "bundler",
     "moduleDetection": "legacy",
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
-    "types": []
+    "types": [],
+    "rootDir": "."
   },
   "include": [
-    "src/core.js",
-    "src/core/*.js",
-    "src/clipboard-policy.js",
-    "src/i18n.js",
-    "src/renderer.js",
+    "src/core.ts",
+    "src/core/*.ts",
+    "src/clipboard-policy.ts",
+    "src/i18n.ts",
+    "src/renderer.ts",
+    "src/web.ts",
+    "src/sw.ts",
+    "src/wordlist.ts",
     "types/shared/**/*.d.ts",
     "types/renderer/**/*.d.ts"
   ],

@@ -5,16 +5,15 @@
     "moduleResolution": "NodeNext",
     "lib": ["ES2024"],
     "types": ["node"],
-    "typeRoots": ["./node_modules/@types"]
+    "typeRoots": ["./node_modules/@types"],
+    "rootDir": "."
   },
   "include": [
-    "main.js",
-    "preload.js",
-    "settings-store.js",
-    "application/**/*.js",
-    "electron/**/*.js",
-    "src/i18n.js",
-    "src/clipboard-policy.js",
+    "main.ts",
+    "preload.ts",
+    "settings-store.ts",
+    "application/**/*.ts",
+    "electron/**/*.ts",
     "types/shared/**/*.d.ts",
     "types/main/**/*.d.ts"
   ],
