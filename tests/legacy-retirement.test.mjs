@@ -15,8 +15,8 @@ const mainJs = read("main.js");
 const i18nJs = read("src", "i18n.js");
 const webI18nJs = read("website", "app", "i18n.js");
 const legacyConfig = read("electron-builder.legacy.yml");
-const assembleSite = read("scripts", "assemble-site.mjs");
-const portableZips = read("scripts", "make-portable-zips.mjs");
+const assembleSite = read("scripts", "assemble-site.mjs") + "\n" + read("build", "site-assembler.mjs");
+const portableZips = read("scripts", "make-portable-zips.mjs") + "\n" + read("build", "portable-zip-builder.mjs");
 const indexHtml = read("website", "index.html");
 const downloadHtml = read("website", "download.html");
 const downloads = JSON.parse(read("website", "downloads", "downloads.json"));
@@ -87,7 +87,7 @@ test("desktop runtime and all 10 translations contain no Legacy Electron 22 bran
     }
 });
 
-test("landing/download pages, OS profiles, and checksum metadata contain no Legacy offer", () => {
+test("landing/download pages, OS profiles, and checksum metadata contain no retired-build offer or mentions", () => {
     for (const [name, html] of [
         ["index.html", indexHtml],
         ["download.html", downloadHtml]
@@ -97,9 +97,10 @@ test("landing/download pages, OS profiles, and checksum metadata contain no Lega
         }
         assert.doesNotMatch(html, /href="downloads\/2-Password-Legacy/);
         assert.doesNotMatch(html, /data-rec-for="win-legacy"/);
-        assert.doesNotMatch(html, /Electron 22\.3\.27/);
-        assert.match(html, /no longer supported\. The former Legacy build used <bdi>Electron 22<\/bdi>, which is end-of-life/);
-        assert.match(html, /The Electron 22 Legacy build for Windows 7\/8\/8\.1 has been retired/);
+        assert.doesNotMatch(html, /legacy/i, `${name} must not mention the retired Legacy build`);
+        assert.doesNotMatch(html, /electron\s*22/i, `${name} must not mention Electron 22`);
+        assert.match(html, /Windows 7\/8\/8\.1 is no longer supported/);
+        assert.match(html, /Windows 7, 8, and 8\.1 are no longer supported/);
     }
 
     assert.ok(Array.isArray(downloads.files) && downloads.files.length > 0);
@@ -114,7 +115,10 @@ test("README, SECURITY, website README, and source map state the Legacy retireme
     assert.match(readme, /Windows 7 \/ 8 \/ 8\.1 \(retired\)/);
     assert.match(security, /It has been retired/);
     assert.match(websiteReadme, /Windows 7\/8\/8\.1 is directed to the web app/);
-    assert.match(sourceMap, /Historical reference only: retired Windows 7\/8\/8\.1 Electron 22\.3\.27 build/);
+    assert.match(sourceMap, /Historical reference only: retired Windows 7\/8\/8\.1 build/);
+    for (const doc of [readme, security, websiteReadme]) {
+        assert.doesNotMatch(doc, /Electron\s*22/i, "user-facing support docs must not name the retired runtime");
+    }
 
     for (const token of ["2-Password-Legacy", "win-legacy", "dist:legacy", "dist/win-legacy"]) {
         assert.ok(!readme.includes(token), `README must not advertise ${token}`);

@@ -32,7 +32,7 @@ export default [
         ]
     },
     {
-        files: ["main.js", "preload.js", "settings-store.js"],
+        files: ["main.js", "preload.js", "settings-store.js", "application/**/*.js", "electron/**/*.js"],
         languageOptions: {
             ecmaVersion: 2024,
             sourceType: "commonjs",
@@ -41,7 +41,21 @@ export default [
         rules: sharedRules
     },
     {
-        files: ["src/core.js", "src/i18n.js", "src/renderer.js"],
+        files: ["src/core.js", "src/core/*.js"],
+        languageOptions: {
+            ecmaVersion: 2024,
+            sourceType: "script",
+            globals: {
+                ...globals.browser,
+                module: "readonly",
+                exports: "writable",
+                require: "readonly"
+            }
+        },
+        rules: sharedRules
+    },
+    {
+        files: ["src/i18n.js", "src/renderer.js", "src/clipboard-policy.js"],
         languageOptions: {
             ecmaVersion: 2024,
             sourceType: "script",
@@ -54,7 +68,7 @@ export default [
         rules: sharedRules
     },
     {
-        files: ["scripts/**/*.mjs", "tests/**/*.mjs", "eslint.config.mjs"],
+        files: ["scripts/**/*.mjs", "build/**/*.mjs", "tests/**/*.mjs", "eslint.config.mjs"],
         languageOptions: {
             ecmaVersion: 2024,
             sourceType: "module",

@@ -7,7 +7,7 @@
 | 1.2.x   | ✅ Security fixes |
 | < 1.2.0 | ❌ Not supported  |
 
-The **Legacy** build for Windows 7 / 8 / 8.1 ran on Electron 22, which is end-of-life and receives no security
+The Windows 7 / 8 / 8.1 desktop build relied on an end-of-life runtime that receives no security
 updates. It has been retired: it is no longer built, published, or offered for download in new releases, and it is
 outside security support. Historical `v1.2.0` release assets remain for reference only; upgrade to Windows 10/11 or
 use the web app.
@@ -46,7 +46,7 @@ In scope:
 Out of scope:
 
 - Known limitations documented in the README: the absence of commercial code-signing certificates for
-  installers/packages, and historical `v1.2.0` Legacy assets (retired Electron 22 runtime, unsupported, no security updates).
+  installers/packages, and historical `v1.2.0` Windows 7 / 8 / 8.1 assets (older unsupported runtime, no security updates).
 - Vulnerabilities that require an attacker to already control the user's device, browser profile, or OS account.
 - Reports about third-party dependencies with no practical impact path in this project (still welcome, but they may
   be redirected upstream).

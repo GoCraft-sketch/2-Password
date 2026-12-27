@@ -135,12 +135,19 @@ test("PWA manifest is complete and every referenced file exists", () => {
 
 test("service worker cache shell lists existing files and new shared modules", () => {
     const sw = fs.readFileSync(path.join(appDir, "sw.js"), "utf8");
-    assert.match(sw, /twopassword-web-v4/);
+    assert.match(sw, /twopassword-web-v5/);
     const shellMatch = sw.match(/var APP_SHELL = \[([\s\S]*?)\];/);
     assert.ok(shellMatch, "APP_SHELL array not found");
     const entries = [...shellMatch[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
     for (const required of [
         "./index.html",
+        "./core/constants.js",
+        "./core/secure-random.js",
+        "./core/charset-policy.js",
+        "./core/entropy-calculator.js",
+        "./core/password-generator.js",
+        "./core/passphrase-generator.js",
+        "./core/strength-estimator.js",
         "./core.js",
         "./clipboard-policy.js",
         "./i18n.js",
@@ -151,6 +158,9 @@ test("service worker cache shell lists existing files and new shared modules", (
     ]) {
         assert.ok(entries.includes(required), `APP_SHELL is missing ${required}`);
     }
+    // Core modules must be cached before the core.js facade that composes them.
+    assert.ok(entries.indexOf("./core/constants.js") < entries.indexOf("./core.js"));
+    assert.ok(entries.indexOf("./core/strength-estimator.js") < entries.indexOf("./core.js"));
     for (const entry of entries) {
         if (entry === "./") continue;
         const file = entry.replace(/^\.\//, "");

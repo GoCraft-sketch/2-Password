@@ -11,6 +11,8 @@
     "main.js",
     "preload.js",
     "settings-store.js",
+    "application/**/*.js",
+    "electron/**/*.js",
     "src/i18n.js",
     "src/clipboard-policy.js",
     "types/shared/**/*.d.ts",
