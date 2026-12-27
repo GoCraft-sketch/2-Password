@@ -6,7 +6,7 @@
   "proseWrap": "preserve",
   "overrides": [
     {
-      "files": ["src/i18n.js"],
+      "files": ["src/i18n.ts"],
       "options": { "printWidth": 200 }
     },
     {

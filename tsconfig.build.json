@@ -5,8 +5,9 @@
     "moduleResolution": "NodeNext",
     "lib": ["ES2024"],
     "types": ["node"],
-    "typeRoots": ["./node_modules/@types"]
+    "typeRoots": ["./node_modules/@types"],
+    "rootDir": "."
   },
-  "include": ["build/**/*.mjs", "types/shared/**/*.d.ts"],
+  "include": ["build/**/*.mts", "scripts/**/*.mts", "types/shared/**/*.d.ts"],
   "exclude": ["node_modules", "dist", "dist-linux", "_site", "website", "release", "artifacts"]
 }

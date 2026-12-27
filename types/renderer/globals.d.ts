@@ -6,16 +6,17 @@
  * main-process types are intentionally absent.
  */
 
+import type { ClipboardPolicyModule, I18nModule, PasswordCoreFacade } from "../shared/facades";
 import type { PasswordGeneratorBridge } from "../shared/ipc";
 
 declare global {
     interface Window {
         /** Shared generation core (`src/core.js`). */
-        PasswordCore: typeof import("../../src/core.js");
+        PasswordCore: PasswordCoreFacade;
         /** Shared localization module (`src/i18n.js`). */
-        PasswordI18N: typeof import("../../src/i18n.js");
+        PasswordI18N: I18nModule;
         /** Shared clipboard auto-clear policy (`src/clipboard-policy.js`). */
-        ClipboardPolicy: typeof import("../../src/clipboard-policy.js");
+        ClipboardPolicy: ClipboardPolicyModule;
         /** Desktop preload bridge; undefined in the web app (PWA). */
         passwordGenerator?: PasswordGeneratorBridge;
     }

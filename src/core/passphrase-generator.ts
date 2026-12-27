@@ -1,0 +1,100 @@
+/* ============================================================
+   2 Password - Passphrase generator (Diceware)
+   Shared by the desktop app (Electron), the web app (PWA),
+   and automated tests (Node.js). It does not depend on the DOM or network.
+   ============================================================ */
+import type { CryptoSource, GenerationFailure, PassphraseGeneratorOptions, PassphraseResult } from "../../types/shared/core";
+import type {
+    CoreConstantsModule,
+    CoreEntropyCalculatorModule,
+    CorePassphraseGeneratorModule,
+    CoreSecureRandomModule
+} from "../../types/shared/core-modules";
+
+declare var module: { exports: unknown };
+declare function require(id: string): unknown;
+
+(function (
+    root: any,
+    factory: (
+        constants: CoreConstantsModule,
+        secureRandom: CoreSecureRandomModule,
+        entropyCalculator: CoreEntropyCalculatorModule
+    ) => CorePassphraseGeneratorModule
+) {
+    if (typeof module === "object" && module.exports) {
+        module.exports = factory(
+            require("./constants.js") as CoreConstantsModule,
+            require("./secure-random.js") as CoreSecureRandomModule,
+            require("./entropy-calculator.js") as CoreEntropyCalculatorModule
+        );
+    } else {
+        root.PasswordCorePassphraseGenerator = factory(
+            root.PasswordCoreConstants,
+            root.PasswordCoreSecureRandom,
+            root.PasswordCoreEntropyCalculator
+        );
+    }
+})(
+    typeof globalThis !== "undefined" ? globalThis : this,
+    function (
+        constants: CoreConstantsModule,
+        secureRandom: CoreSecureRandomModule,
+        entropyCalculator: CoreEntropyCalculatorModule
+    ): CorePassphraseGeneratorModule {
+        "use strict";
+
+        const LIMITS = constants.LIMITS;
+        const MIN_WORDLIST_SIZE = constants.MIN_WORDLIST_SIZE;
+        const clampInt = constants.clampInt;
+        const SecureRandom = secureRandom.SecureRandom;
+        const EntropyCalculator = entropyCalculator.EntropyCalculator;
+
+        /* ---------- Passphrase generation (Diceware) ---------- */
+        class PassphraseGenerator {
+            random: InstanceType<CoreSecureRandomModule["SecureRandom"]>;
+
+            constructor(cryptoImpl?: CryptoSource | null) {
+                this.random = new SecureRandom(cryptoImpl);
+            }
+
+            static resolveWordlist(options?: PassphraseGeneratorOptions | null): readonly string[] | null {
+                if (options && Array.isArray(options.wordlist) && options.wordlist.length > 0) {
+                    return options.wordlist;
+                }
+                const globalWords = (globalThis as any).TWO_PASSWORD_WORDS;
+                if (Array.isArray(globalWords)) {
+                    return globalWords as readonly string[];
+                }
+                return null;
+            }
+
+            generate(options?: PassphraseGeneratorOptions | null): PassphraseResult | GenerationFailure {
+                const opts = options || {};
+                const wordCount = clampInt(opts.wordCount, LIMITS.minWords, LIMITS.maxWords, LIMITS.defaultWords);
+                const list = PassphraseGenerator.resolveWordlist(opts);
+
+                if (!list || list.length < MIN_WORDLIST_SIZE) {
+                    return { error: "NO_WORDLIST" };
+                }
+
+                const separator = typeof opts.separator === "string" && opts.separator.length > 0 ? opts.separator : "-";
+                const words: string[] = [];
+                for (let i = 0; i < wordCount; i++) {
+                    words.push(list[this.random.nextIndex(list.length)]);
+                }
+
+                return {
+                    password: words.join(separator),
+                    words: wordCount,
+                    wordlistSize: list.length,
+                    entropyBits: EntropyCalculator.forPassphrase(wordCount, list.length)
+                };
+            }
+        }
+
+        return {
+            PassphraseGenerator: PassphraseGenerator
+        };
+    }
+);

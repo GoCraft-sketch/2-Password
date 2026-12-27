@@ -7,15 +7,26 @@ _site/
 artifacts/
 sbom.cdx.json
 
+# TypeScript compiler output (generated from .ts/.mts sources)
+/main.js
+/preload.js
+/settings-store.js
+/application/*.js
+/electron/*.js
+/src/**/*.js
+/build/*.mjs
+/scripts/*.mjs
+/tests/*.mjs
+
 # Generated, synced, or npm-owned files
 package-lock.json
-src/wordlist.js
+src/wordlist.ts
 winget-manifests/
 website/app/
 website/downloads/
 website/download.html
 
 # Static HTML/CSS (including the landing pages with inline scripts) stay outside
-# the JavaScript/config/docs Prettier pass.
+# the TypeScript/config/docs Prettier pass.
 *.html
 *.css
