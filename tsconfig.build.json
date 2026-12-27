@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2024"],
+    "types": ["node"],
+    "typeRoots": ["./node_modules/@types"]
+  },
+  "include": ["build/**/*.mjs", "types/shared/**/*.d.ts"],
+  "exclude": ["node_modules", "dist", "dist-linux", "_site", "website", "release", "artifacts"]
+}

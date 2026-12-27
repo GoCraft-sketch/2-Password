@@ -4,11 +4,18 @@
    ============================================================ */
 "use strict";
 
-var CACHE_NAME = "twopassword-web-v4";
+var CACHE_NAME = "twopassword-web-v5";
 var APP_SHELL = [
     "./",
     "./index.html",
     "./styles.css",
+    "./core/constants.js",
+    "./core/secure-random.js",
+    "./core/charset-policy.js",
+    "./core/entropy-calculator.js",
+    "./core/password-generator.js",
+    "./core/passphrase-generator.js",
+    "./core/strength-estimator.js",
     "./core.js",
     "./clipboard-policy.js",
     "./i18n.js",

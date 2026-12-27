@@ -9,6 +9,8 @@ const read = (...parts) => fs.readFileSync(path.join(root, ...parts), "utf8");
 
 const builder = read("electron-builder.yml");
 const mainJs = read("main.js");
+const windowManagerJs = read("electron", "window-manager.js");
+const ipcControllerJs = read("electron", "ipc-controller.js");
 const preloadJs = read("preload.js");
 const indexHtml = read("src", "index.html");
 const webIndexHtml = read("website", "app", "index.html");
@@ -46,7 +48,11 @@ test("packaged builds ignore --dev and strip remote debugging switches", () => {
 });
 
 test("renderer BrowserWindow uses the hardened webPreferences baseline", () => {
+    // The sandbox switch stays at the top of the main-process entry point, before app.whenReady().
     assert.match(mainJs, /app\.enableSandbox\(\)/);
+    assert.ok(mainJs.indexOf("app.enableSandbox()") < mainJs.indexOf("app.whenReady()"));
+
+    // The BrowserWindow options live in electron/window-manager.js (PR-M4 module extraction).
     for (const setting of [
         /contextIsolation:\s*true/,
         /nodeIntegration:\s*false/,
@@ -62,10 +68,21 @@ test("renderer BrowserWindow uses the hardened webPreferences baseline", () => {
         /spellcheck:\s*false/,
         /devTools:\s*isDev/
     ]) {
-        assert.match(mainJs, setting);
+        assert.match(windowManagerJs, setting, `electron/window-manager.js must keep ${setting}`);
     }
-    assert.doesNotMatch(mainJs, /nodeIntegration:\s*true|webSecurity:\s*false|contextIsolation:\s*false|sandbox:\s*false/);
-    assert.doesNotMatch(mainJs, /webPreferences[\s\S]{0,600}enableRemoteModule/);
+    for (const [name, source] of [
+        ["main.js", mainJs],
+        ["electron/window-manager.js", windowManagerJs]
+    ]) {
+        assert.doesNotMatch(
+            source,
+            /nodeIntegration:\s*true|webSecurity:\s*false|contextIsolation:\s*false|sandbox:\s*false/,
+            `${name} must not weaken the webPreferences baseline`
+        );
+        assert.doesNotMatch(source, /webPreferences[\s\S]{0,900}enableRemoteModule/, `${name} must not re-enable remote module`);
+    }
+    // main.js must not construct its own BrowserWindow outside WindowManager.
+    assert.doesNotMatch(mainJs, /new BrowserWindow\(/);
 });
 
 test("navigation, popups, webviews and DevTools shortcuts are denied by default", () => {
@@ -95,10 +112,18 @@ test("session permissions are denied and renderer network requests are blocked",
 });
 
 test("every IPC handler validates the sender and the preload exposes a minimal frozen API", () => {
-    const handlerCount = (mainJs.match(/ipcMain\.handle\(/g) || []).length;
+    // Handlers live in electron/ipc-controller.js (PR-M4 module extraction); main.js only wires the controller.
+    const handlerCount = (ipcControllerJs.match(/ipcMain\.handle\(/g) || []).length;
     assert.equal(handlerCount, 3);
-    assert.equal((mainJs.match(/if \(!isAuthorizedSender\(event\)\)/g) || []).length, handlerCount);
+    assert.equal((ipcControllerJs.match(/if \(!isAuthorizedSender\(event\)\)/g) || []).length, handlerCount);
+    assert.equal((mainJs.match(/ipcMain\.handle\(/g) || []).length, 0, "main.js must not register IPC handlers directly");
+    assert.match(ipcControllerJs, /ipcMain\.handle\("clipboard:write-text"/);
+    assert.match(ipcControllerJs, /ipcMain\.handle\("settings:load"/);
+    assert.match(ipcControllerJs, /ipcMain\.handle\("settings:save"/);
+    // The authorization predicate is defined in main.js and bound to the main window's webContents.
     assert.match(mainJs, /event\.sender === mainWindow\.webContents/);
+    assert.match(mainJs, /isAuthorizedSender/);
+    assert.match(mainJs, /new IpcController\(\{[\s\S]*?isAuthorizedSender,[\s\S]*?\}\);/);
 
     assert.match(preloadJs, /contextBridge\.exposeInMainWorld\(\s*"passwordGenerator",\s*Object\.freeze\(\{/);
     const invokes = [...preloadJs.matchAll(/ipcRenderer\.invoke\("([^"]+)"/g)].map((match) => match[1]).sort();

@@ -9,6 +9,7 @@
   },
   "include": [
     "src/core.js",
+    "src/core/*.js",
     "src/clipboard-policy.js",
     "src/i18n.js",
     "src/renderer.js",

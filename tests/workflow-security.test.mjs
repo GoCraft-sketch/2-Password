@@ -133,6 +133,14 @@ test("toolchain metadata and scripts are declared for reproducible local and CI 
     assert.match(pkg.scripts.test, /tests\/workflow-security\.test\.mjs/);
     assert.match(pkg.scripts.test, /tests\/hardening\.test\.mjs/);
     assert.match(pkg.scripts.test, /tests\/core-fuzz\.test\.mjs/);
+    for (const testFile of [
+        "tests/core-modules.test.mjs",
+        "tests/application-services.test.mjs",
+        "tests/electron-modules.test.mjs",
+        "tests/build-modules.test.mjs"
+    ]) {
+        assert.ok(pkg.scripts.test.includes(testFile), `npm test must run ${testFile}`);
+    }
     assert.equal(fs.readFileSync(path.join(root, ".nvmrc"), "utf8").trim(), "26");
 
     const core = workflows["core.yml"];
@@ -182,6 +190,7 @@ test("formatting and workflow-lint tooling are pinned and enforced in CI", () =>
 test("TypeScript foundation is strict, boundary-scoped, and enforced in CI", () => {
     assert.match(pkg.scripts.typecheck, /\btsc -p tsconfig\.main\.json\b/);
     assert.match(pkg.scripts.typecheck, /\btsc -p tsconfig\.renderer\.json\b/);
+    assert.match(pkg.scripts.typecheck, /\btsc -p tsconfig\.build\.json\b/);
     assert.match(pkg.devDependencies.typescript, /^\d+\.\d+\.\d+$/);
 
     const readJson = (name) => JSON.parse(fs.readFileSync(path.join(root, name), "utf8"));
@@ -198,7 +207,15 @@ test("TypeScript foundation is strict, boundary-scoped, and enforced in CI", () 
     assert.equal(mainOptions.moduleResolution, "NodeNext");
     assert.deepEqual(mainOptions.lib, ["ES2024"]);
     assert.ok(mainOptions.types.includes("node"), "Electron main scope must include Node.js types");
-    for (const entry of ["main.js", "preload.js", "settings-store.js", "types/shared/**/*.d.ts", "types/main/**/*.d.ts"]) {
+    for (const entry of [
+        "main.js",
+        "preload.js",
+        "settings-store.js",
+        "application/**/*.js",
+        "electron/**/*.js",
+        "types/shared/**/*.d.ts",
+        "types/main/**/*.d.ts"
+    ]) {
         assert.ok(main.include.includes(entry), `tsconfig.main.json must include ${entry}`);
     }
     assert.ok(!main.include.some((entry) => entry.includes("renderer")), "Electron main config must not include renderer files");
@@ -211,6 +228,7 @@ test("TypeScript foundation is strict, boundary-scoped, and enforced in CI", () 
     assert.deepEqual(rendererOptions.types, [], "renderer scope must not include Node.js types");
     for (const entry of [
         "src/core.js",
+        "src/core/*.js",
         "src/clipboard-policy.js",
         "src/i18n.js",
         "src/renderer.js",
@@ -223,14 +241,59 @@ test("TypeScript foundation is strict, boundary-scoped, and enforced in CI", () 
         assert.ok(!renderer.include.includes(forbidden), `renderer config must not include ${forbidden}`);
     }
 
+    const build = readJson("tsconfig.build.json");
+    const buildOptions = build.compilerOptions;
+    assert.equal(build.extends, "./tsconfig.base.json");
+    assert.equal(buildOptions.module, "NodeNext");
+    assert.equal(buildOptions.moduleResolution, "NodeNext");
+    assert.deepEqual(buildOptions.lib, ["ES2024"]);
+    assert.ok(buildOptions.types.includes("node"), "build scope must include Node.js types");
+    for (const entry of ["build/**/*.mjs", "types/shared/**/*.d.ts"]) {
+        assert.ok(build.include.includes(entry), `tsconfig.build.json must include ${entry}`);
+    }
+    for (const forbidden of ["main.js", "preload.js", "settings-store.js", "src/renderer.js"]) {
+        assert.ok(!build.include.includes(forbidden), `build config must not include ${forbidden}`);
+    }
+
+    const rootConfig = readJson("tsconfig.json");
+    assert.deepEqual(rootConfig.references.map((reference) => reference.path).sort(), [
+        "./tsconfig.build.json",
+        "./tsconfig.main.json",
+        "./tsconfig.renderer.json"
+    ]);
+
     for (const declaration of [
         "types/shared/ipc.d.ts",
         "types/shared/settings.d.ts",
         "types/shared/core.d.ts",
+        "types/shared/core-modules.d.ts",
         "types/main/globals.d.ts",
         "types/renderer/globals.d.ts"
     ]) {
         assert.ok(fs.existsSync(path.join(root, declaration)), `${declaration} must exist`);
+    }
+
+    for (const modulePath of [
+        "src/core/constants.js",
+        "src/core/secure-random.js",
+        "src/core/charset-policy.js",
+        "src/core/entropy-calculator.js",
+        "src/core/password-generator.js",
+        "src/core/passphrase-generator.js",
+        "src/core/strength-estimator.js",
+        "application/settings-repository.js",
+        "application/i18n-service.js",
+        "application/clipboard-service.js",
+        "application/update-service.js",
+        "electron/window-manager.js",
+        "electron/menu-builder.js",
+        "electron/ipc-controller.js",
+        "build/site-assembler.mjs",
+        "build/checksum-service.mjs",
+        "build/portable-zip-builder.mjs",
+        "build/winget-manifest-builder.mjs"
+    ]) {
+        assert.ok(fs.existsSync(path.join(root, modulePath)), `${modulePath} must exist`);
     }
 
     const ipc = fs.readFileSync(path.join(root, "types/shared/ipc.d.ts"), "utf8");

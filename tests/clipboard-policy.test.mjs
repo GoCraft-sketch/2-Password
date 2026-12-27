@@ -204,11 +204,16 @@ test("Unicode clipboard values are cleared only on an exact match", async () => 
 
 test("production code routes every clipboard clear through the shared policy", () => {
     const main = fs.readFileSync(path.join(root, "main.js"), "utf8");
+    const clipboardService = fs.readFileSync(path.join(root, "application", "clipboard-service.js"), "utf8");
     const renderer = fs.readFileSync(path.join(root, "src", "renderer.js"), "utf8");
     const shell = fs.readFileSync(path.join(root, "src", "index.html"), "utf8");
 
-    assert.match(main, /ClipboardPolicy\.clearIfUnchanged\(clipboard, expectedText\)/);
+    // The verified clear lives in application/clipboard-service.js (PR-M4 module extraction).
+    assert.match(clipboardService, /ClipboardPolicy\.clearIfUnchanged\(clipboard, expectedText\)/);
+    assert.doesNotMatch(clipboardService, /clipboard\.clear\(/, "clipboard service must not clear the clipboard without verification");
     assert.doesNotMatch(main, /clipboard\.clear\(/, "main.js must not clear the clipboard without verification");
+    assert.doesNotMatch(main, /clipboard\.writeText\(/, "main.js must delegate clipboard writes to ClipboardService");
+    assert.match(main, /new ClipboardService\(\{/);
     assert.match(renderer, /window\.ClipboardPolicy\.clearIfUnchanged\(navigator\.clipboard, expected\)/);
     assert.doesNotMatch(
         renderer,
