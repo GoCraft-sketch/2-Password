@@ -41,6 +41,8 @@ files:
   - main.js
   - preload.js
   - settings-store.js
+  - application/**/*.js
+  - electron/**/*.js
   - src/**/*
   - assets/icon.ico
   - assets/icon.png

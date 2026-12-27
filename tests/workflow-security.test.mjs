@@ -43,6 +43,9 @@ test("all workflow, Dependabot, and builder YAML files parse with the expected s
     const builderDoc = yaml.load(fs.readFileSync(path.join(root, "electron-builder.yml"), "utf8"));
     assert.ok(builderDoc.electronFuses && typeof builderDoc.electronFuses === "object");
     assert.equal(builderDoc.asar, true);
+    for (const required of ["main.js", "preload.js", "settings-store.js", "application/**/*.js", "electron/**/*.js", "src/**/*"]) {
+        assert.ok(builderDoc.files.includes(required), `electron-builder.yml must package ${required}`);
+    }
 });
 
 test("every external GitHub Action is pinned to a full commit SHA with a version comment", () => {

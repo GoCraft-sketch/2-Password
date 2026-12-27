@@ -279,7 +279,9 @@ test("WinGetManifestBuilder parses CLI arguments and generates the three manifes
         assert.equal(parsed.installerUrl, "https://example.invalid/2-Password-Setup-1.2.3.exe");
         assert.equal(parsed.out, path.resolve(out));
 
-        // --repo-full and GITHUB_REPOSITORY supply owner/repo when flags are omitted.
+        // --repo-full supplies owner/repo when flags are omitted and wins over the environment.
+        delete process.env.GITHUB_REPOSITORY;
+        process.env.GITHUB_REPOSITORY = "env-owner/env-repo";
         assert.deepEqual(
             [
                 builder.parseArgs(["node", "s", "--repo-full", "acme/tool"]).owner,

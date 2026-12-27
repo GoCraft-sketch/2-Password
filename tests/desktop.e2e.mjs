@@ -280,6 +280,22 @@ async function main() {
             strength: document.getElementById('strengthLabel').textContent,
             copyHint: document.getElementById('copyHint').textContent,
             hasCore: typeof PasswordCore,
+            coreGlobals: [
+                typeof window.TWO_PASSWORD_WORDS,
+                typeof window.PasswordCoreConstants,
+                typeof window.PasswordCoreSecureRandom,
+                typeof window.PasswordCoreCharsetPolicy,
+                typeof window.PasswordCoreEntropyCalculator,
+                typeof window.PasswordCorePasswordGenerator,
+                typeof window.PasswordCorePassphraseGenerator,
+                typeof window.PasswordCoreStrengthEstimator,
+                typeof window.PasswordCore
+            ],
+            browserCoreMatches: Boolean(
+                window.PasswordCore &&
+                window.PasswordCore.classes.PasswordGenerator === window.PasswordCorePasswordGenerator.PasswordGenerator &&
+                window.PasswordCore.generatePassword({ length: 14, upper: true, lower: true, numbers: true, symbols: false }).password.length === 14
+            ),
             hasI18n: typeof PasswordI18n !== 'undefined' || typeof window.PasswordI18N,
             hasBridge: typeof window.passwordGenerator,
             bridgeMethods: Object.keys(window.passwordGenerator || {}).sort(),
@@ -291,6 +307,11 @@ async function main() {
             "generates a 16-char password on startup",
             typeof s.output === "string" && s.output.length === 16,
             `length=${typeof s.output === "string" ? s.output.length : typeof s.output}`
+        );
+        check(
+            "browser globals publish the shared core modules",
+            s.coreGlobals.every((type) => type === "object") && s.browserCoreMatches === true,
+            JSON.stringify({ coreGlobals: s.coreGlobals, browserCoreMatches: s.browserCoreMatches })
         );
         check("shows entropy badge", /104/.test(s.entropy), s.entropy);
         check("shows strength evaluation", /\(/.test(s.strength), s.strength);

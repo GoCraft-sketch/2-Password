@@ -135,7 +135,7 @@ export class WinGetManifestBuilder {
             }
         }
         if (!args.owner || !args.repo) {
-            const envRepo = process.env.GITHUB_REPOSITORY || args.repoFull;
+            const envRepo = args.repoFull || process.env.GITHUB_REPOSITORY;
             if (envRepo && envRepo.includes("/")) {
                 [args.owner, args.repo] = envRepo.split("/");
             }
