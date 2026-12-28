@@ -163,3 +163,35 @@ test("focused core modules keep the charset policy and strength estimator contra
     const result = Core.evaluateStrength("Tr0ub4dor&3");
     assert.ok(result && typeof result.bits === "number" && typeof result.score === "number" && typeof result.levelKey === "string");
 });
+
+test("clampInt rejects trailing junk and non-numeric input", () => {
+    assert.equal(constants.clampInt("20abc", 1, 60, 16), 16);
+    assert.equal(constants.clampInt(" 24 ", 1, 60, 16), 24);
+    assert.equal(constants.clampInt(24.9, 1, 60, 16), 24);
+    assert.equal(constants.clampInt(Number.NaN, 1, 60, 16), 16);
+    assert.equal(constants.clampInt(Infinity, 1, 60, 16), 16);
+    assert.equal(constants.clampInt(null, 1, 60, 16), 16);
+    assert.equal(constants.clampInt("999", 1, 60, 16), 60);
+    assert.equal(constants.clampInt("1", 1, 60, 16), 1);
+});
+
+test("PassphraseGenerator rejects wordlists with empty or non-string entries", () => {
+    const valid = Array.from({ length: 120 }, (_, index) => `word${index}`);
+    assert.equal(passphraseGenerator.PassphraseGenerator.isValidWordlist(valid), true);
+    assert.equal(passphraseGenerator.PassphraseGenerator.isValidWordlist(["a", ""]), false);
+    assert.equal(passphraseGenerator.PassphraseGenerator.isValidWordlist(["a", 42]), false);
+
+    assert.deepEqual(Core.generatePassphrase({ wordCount: 4, wordlist: ["too", "short"] }), { error: "NO_WORDLIST" });
+
+    const withEmpty = valid.slice();
+    withEmpty[5] = "";
+    assert.deepEqual(Core.generatePassphrase({ wordCount: 4, wordlist: withEmpty }), { error: "NO_WORDLIST" });
+
+    const withNonString: any[] = valid.slice();
+    withNonString[3] = 42;
+    assert.deepEqual(Core.generatePassphrase({ wordCount: 4, wordlist: withNonString }), { error: "NO_WORDLIST" });
+
+    const generated = Core.generatePassphrase({ wordCount: 4, wordlist: valid });
+    assert.equal(typeof generated.password, "string");
+    assert.equal(generated.words, 4);
+});

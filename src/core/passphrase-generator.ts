@@ -58,6 +58,15 @@ declare function require(id: string): unknown;
                 this.random = new SecureRandom(cryptoImpl);
             }
 
+            /** Rejects wordlists containing non-string or empty entries. */
+            static isValidWordlist(list: readonly unknown[]): boolean {
+                for (let i = 0; i < list.length; i++) {
+                    const word = list[i];
+                    if (typeof word !== "string" || word.length === 0) return false;
+                }
+                return true;
+            }
+
             static resolveWordlist(options?: PassphraseGeneratorOptions | null): readonly string[] | null {
                 if (options && Array.isArray(options.wordlist) && options.wordlist.length > 0) {
                     return options.wordlist;
@@ -74,7 +83,7 @@ declare function require(id: string): unknown;
                 const wordCount = clampInt(opts.wordCount, LIMITS.minWords, LIMITS.maxWords, LIMITS.defaultWords);
                 const list = PassphraseGenerator.resolveWordlist(opts);
 
-                if (!list || list.length < MIN_WORDLIST_SIZE) {
+                if (!list || list.length < MIN_WORDLIST_SIZE || !PassphraseGenerator.isValidWordlist(list)) {
                     return { error: "NO_WORDLIST" };
                 }
 

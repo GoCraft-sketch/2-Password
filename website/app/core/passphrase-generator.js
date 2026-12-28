@@ -18,6 +18,15 @@
         constructor(cryptoImpl) {
             this.random = new SecureRandom(cryptoImpl);
         }
+        /** Rejects wordlists containing non-string or empty entries. */
+        static isValidWordlist(list) {
+            for (let i = 0; i < list.length; i++) {
+                const word = list[i];
+                if (typeof word !== "string" || word.length === 0)
+                    return false;
+            }
+            return true;
+        }
         static resolveWordlist(options) {
             if (options && Array.isArray(options.wordlist) && options.wordlist.length > 0) {
                 return options.wordlist;
@@ -32,7 +41,7 @@
             const opts = options || {};
             const wordCount = clampInt(opts.wordCount, LIMITS.minWords, LIMITS.maxWords, LIMITS.defaultWords);
             const list = PassphraseGenerator.resolveWordlist(opts);
-            if (!list || list.length < MIN_WORDLIST_SIZE) {
+            if (!list || list.length < MIN_WORDLIST_SIZE || !PassphraseGenerator.isValidWordlist(list)) {
                 return { error: "NO_WORDLIST" };
             }
             const separator = typeof opts.separator === "string" && opts.separator.length > 0 ? opts.separator : "-";

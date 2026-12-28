@@ -1398,7 +1398,13 @@ declare const module: { exports: unknown } | undefined;
         }
         if (vars && typeof value === "string") {
             Object.keys(vars).forEach(function (name) {
-                value = value.replace(new RegExp("\\{" + name + "\\}", "g"), String(vars[name]));
+                // Escape regex metacharacters in the placeholder name and insert the
+                // replacement through a function so "$&"/"$1" sequences stay literal.
+                const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                const replacement = String(vars[name]);
+                value = value.replace(new RegExp("\\{" + escaped + "\\}", "g"), function () {
+                    return replacement;
+                });
             });
         }
         return value;

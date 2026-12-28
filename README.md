@@ -188,6 +188,7 @@ npm run sbom         # Write a CycloneDX SBOM to sbom.cdx.json
 - **ESLint 10 (flat config)**: `eslint.config.mjs` uses the ESLint 10 flat-config format, `@eslint/js` recommended rules, and `@babel/eslint-parser` with its TypeScript parser plugin so `.ts` and `.mts` sources are linted directly. The scopes cover Electron main/application/electron TypeScript files, browser/PWA TypeScript files (`src/`), and Node TypeScript files (`scripts/`, `build/`, `tests/`), plus the config itself. Because core ESLint does not understand type-only references, TypeScript files delegate `no-undef` and unused locals/imports to the compiler (`strict` and `noUnusedLocals` in `tsconfig.base.json`); `no-console` is allowed for CLI scripts, and `no-regex-spaces` is disabled because workflow/SBOM tests intentionally assert literal YAML indentation. Run `npm run lint` locally; CI runs the same command before tests.
 - **Prettier 3.10.3**: `.prettierrc.json` sets `printWidth: 140`, `tabWidth: 4`, `trailingComma: "none"`, LF line endings, and preserved prose wrapping; JSON/YAML/Webmanifest files use two-space indentation, and `src/i18n.ts` uses `printWidth: 200` so long translations are not reflowed. `.prettierignore` excludes dependencies/build outputs, npm-owned `package-lock.json`, generated or synced files (`website/app/`, `website/download.html`, `website/downloads/`, `winget-manifests/`), the EFF data file `src/wordlist.ts`, and static HTML/CSS. Use `npm run format` to write changes and `npm run format:check` to verify; after building shared files in `src/`, run `npm run sync:web` to regenerate the tracked `website/app/` JavaScript.
 - **actionlint 1.7.12**: CI downloads the official `actionlint_1.7.12_linux_amd64.tar.gz` release archive, verifies its pinned SHA-256 checksum, and runs `actionlint -oneline -shellcheck=` over `.github/workflows/*.yml`. Local contributors can install actionlint 1.7.12 (for example `go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12` or a release binary) and run the same command.
+- **js-yaml 5.6.1**: pinned exactly for the workflow/manifest YAML tests; version 5 ships its own TypeScript declarations, so no local ambient declaration is needed. Every other direct dev/runtime dependency (`typescript` 7.1.2, `electron` 45.8.2, `electron-builder` 26.18.0, `eslint` 10.17.0, `@eslint/js` 10.0.1, `prettier` 3.10.3, `globals` 17.15.1, `@babel/core` 8.1.9, `@babel/eslint-parser` 8.1.8, `electron-updater` 6.8.11) is at its latest dist-tag.
 - **TypeScript 7.1.2 (full migration)**: the entire project is authored in TypeScript — Electron main/preload/settings, `application/`, `electron/`, shared core/renderer/PWA scripts, `build/`, `scripts/`, and `tests/`. `npm run build` runs `tsc -p` for the four project configs with `strict`, `noImplicitAny`, `strictNullChecks`, `noUnusedLocals`, and `noEmitOnError`, emitting runnable `.js`/`.mjs` files beside the sources; generated output is gitignored and excluded from Prettier/ESLint. `tsconfig.main.json` covers the Electron main scope (`main.ts`, `preload.ts`, `settings-store.ts`, `application/`, `electron/`; Node.js types, no DOM library, `NodeNext`), `tsconfig.renderer.json` covers the renderer/PWA scope (`src/core.ts`, `src/core/*.ts`, shared browser scripts, `renderer.ts`, `web.ts`, `sw.ts`, `wordlist.ts`; DOM types, no Node.js types, `preserve` modules), `tsconfig.build.json` covers `build/**/*.mts` and `scripts/**/*.mts` (`NodeNext`, Node.js types), and `tsconfig.test.json` covers `tests/**/*.mts`. Shared IPC, settings, core, and core-module contracts live in `types/shared/`, with separate `types/main/` and `types/renderer/` boundary declarations. `npm run typecheck` runs all four configs with `--noEmit`. Electron and the PWA consume the compiled JavaScript; `website/app/` keeps tracked, synced copies of the compiled PWA scripts.
 
 ### Build and Release Commands
@@ -359,7 +360,7 @@ website/
 - **PWA manifest**: `id`, `display_override`, two screenshots (`wide` 1280×720 and `narrow` 720×1280),
   shortcuts "Generate Password" and "Passphrase" (`?mode=password|passphrase`).
 - **Service Worker v5** (`twopassword-web-v5`): caches the full app shell including `core.js`, the seven `core/*.js` modules before `core.js`, `clipboard-policy.js`, `i18n.js`, `wordlist.js`, and the ten `flags/*.svg` flags,
-  and uses a cache-first strategy with network update on success.
+  uses a cache-first strategy that stores only successful same-origin responses, and falls back to the cached index page only for offline navigations.
 - **Deployment via GitHub Pages**: the workflow assembles `_site` from the actual build outputs, then uploads and deploys it.
   To enable it: Settings → Pages → Source: **GitHub Actions**.
 
@@ -368,13 +369,13 @@ website/
 ## 🔒 Security and Privacy
 
 - **No network**: no accounts, ads, or tracking; the desktop CSP blocks any connection (`connect-src 'none'`),
-  and the session layer denies all permissions and allows only `file://`, `devtools://`, and `data:` requests.
+  and the session layer denies all permissions and allows `file://` requests only inside the application directory, `data:` URLs, and `devtools://` only in development mode.
 - **Process isolation**: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`,
   `app.enableSandbox()`, `webviewTag: false`, `nodeIntegrationInWorker: false`, `nodeIntegrationInSubFrames: false`,
   `navigateOnDragDrop: false`, `safeDialogs: true`, `enableWebSQL: false`, and a preload restricted to a frozen
   `window.passwordGenerator` interface. All main-frame and sub-frame navigations, redirects, popups, webviews, and
   permission/device-permission requests are denied; packaged builds disable DevTools, block inspector shortcuts,
-  ignore `--dev`, and strip Chromium remote-debugging switches.
+  ignore `--dev`, and strip Chromium remote-debugging and Node inspector switches (`--inspect`, `--inspect-brk`).
 - **Packaged runtime (Electron fuses)**: `runAsNode` disabled, `NODE_OPTIONS` and `--inspect` disabled, cookie
   encryption enabled, `onlyLoadAppFromAsar` and `enableEmbeddedAsarIntegrityValidation` enabled, and the browser
   V8 snapshot fuse disabled. `grantFileProtocolExtraPrivileges` stays enabled while the UI is loaded from `file://`;
@@ -516,7 +517,7 @@ The CI/CD is split across focused workflows so each run only lists jobs that act
 ├── tsconfig.build.json         # Node ESM build-script scope: build/**/*.mts + scripts/**/*.mts (NodeNext, Node.js types)
 ├── tsconfig.test.json          # Node ESM test scope: tests/**/*.mts (NodeNext, Node.js types)
 ├── types/
-│   ├── shared/                 # IPC channels/bridge, settings, core, core-module, UMD facade contracts, and the js-yaml declaration
+│   ├── shared/                 # IPC channels/bridge, settings, core, core-module, and UMD facade contracts
 │   ├── main/                   # Electron main-process boundary declarations
 │   ├── renderer/               # Renderer/PWA globals (Window bridge and shared modules)
 ├── .github/workflows/           # ci.yml, core.yml, build.yml, release.yml, macos.yml, codeql.yml, dependency-review.yml

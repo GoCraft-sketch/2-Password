@@ -114,7 +114,11 @@ interface RendererState {
     });
 
     function $<T extends HTMLElement>(id: string): T {
-        return document.getElementById(id) as T;
+        const element = document.getElementById(id);
+        if (!element) {
+            throw new Error("Missing required element: #" + id);
+        }
+        return element as T;
     }
 
     const ui: UiElements = {
@@ -186,9 +190,22 @@ interface RendererState {
         return SUPPORTED_LANGUAGES.includes(lang as LanguageCode) ? (lang as LanguageCode) : DEFAULT_SETTINGS.language;
     }
 
+    function parseStrictInt(value: unknown): number | null {
+        if (typeof value === "number") {
+            return Number.isFinite(value) ? Math.trunc(value) : null;
+        }
+        if (typeof value === "string") {
+            const trimmed = value.trim();
+            if (!/^[+-]?\d+$/.test(trimmed)) return null;
+            const parsed = Number(trimmed);
+            return Number.isSafeInteger(parsed) ? parsed : null;
+        }
+        return null;
+    }
+
     function clampInt(value: unknown, min: number, max: number, fallback: number): number {
-        let parsed = parseInt(String(value), 10);
-        if (!isFinite(parsed)) parsed = fallback;
+        const parsed = parseStrictInt(value);
+        if (parsed === null) return fallback;
         return Math.max(min, Math.min(max, parsed));
     }
 
@@ -198,7 +215,7 @@ interface RendererState {
 
         const theme = src.theme as ThemeSetting;
         const separator = src.separator as Separator;
-        const batch = parseInt(String(src.batchCount), 10) as BatchCount;
+        const batch = parseStrictInt(src.batchCount) as BatchCount | null;
 
         out.language = normalizeLanguage(src.language);
         out.theme = THEMES.includes(theme) ? theme : "system";
@@ -213,7 +230,7 @@ interface RendererState {
             if (typeof value === "boolean") out[key] = value;
         });
 
-        out.batchCount = BATCH_OPTIONS.includes(batch) ? batch : DEFAULT_SETTINGS.batchCount;
+        out.batchCount = batch !== null && BATCH_OPTIONS.includes(batch) ? batch : DEFAULT_SETTINGS.batchCount;
         return out;
     }
 
@@ -683,6 +700,8 @@ interface RendererState {
     }
 
     /* ---------- Copy and auto-clear ---------- */
+    let webCopySequence = 0;
+
     function clearButtonTimer(button: CopyButton | null | undefined): void {
         if (button && button._resetTimer) {
             clearTimeout(button._resetTimer);
@@ -725,23 +744,31 @@ interface RendererState {
     }
 
     function fallbackCopy(text: string): boolean {
+        const body = document.body;
+        if (!body || typeof document.execCommand !== "function") return false;
         const textarea = document.createElement("textarea");
         textarea.value = text;
         textarea.setAttribute("readonly", "");
+        textarea.setAttribute("aria-hidden", "true");
+        textarea.tabIndex = -1;
         textarea.style.position = "fixed";
         textarea.style.left = "-9999px";
-        document.body.appendChild(textarea);
-        textarea.select();
+        textarea.style.top = "0";
 
-        var succeeded = false;
         try {
-            succeeded = Boolean(document.execCommand("copy"));
+            body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            if (typeof textarea.setSelectionRange === "function") {
+                textarea.setSelectionRange(0, text.length);
+            }
+            return Boolean(document.execCommand("copy"));
         } catch (error) {
             // execCommand can throw when the document is not focused or the browser blocks it.
+            return false;
+        } finally {
+            if (textarea.parentNode === body) body.removeChild(textarea);
         }
-
-        document.body.removeChild(textarea);
-        return succeeded;
     }
 
     function cancelWebClipboardClear(): void {
@@ -815,6 +842,7 @@ interface RendererState {
 
     async function copyValue(text: string, button: CopyButton | null | undefined, isItem: boolean): Promise<void> {
         if (!text) return;
+        const sequence = ++webCopySequence;
 
         try {
             if (bridge) {
@@ -822,7 +850,8 @@ interface RendererState {
                 if (!copied) throw new Error("Clipboard rejected the text");
             } else if (navigator.clipboard && window.isSecureContext) {
                 await navigator.clipboard.writeText(text);
-                scheduleWebClipboardClear(text);
+                // A newer copy owns the pending clear if this write finished late.
+                if (sequence === webCopySequence) scheduleWebClipboardClear(text);
             } else {
                 cancelWebClipboardClear();
                 if (!fallbackCopy(text)) {

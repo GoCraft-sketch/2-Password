@@ -51,6 +51,7 @@ export class ClipboardService {
     #logger: Pick<Console, "error">;
     #clearTimer: TimerHandle | null = null;
     #pendingText: string | null = null;
+    #writeQueue: Promise<void> = Promise.resolve();
     #quitCheckInProgress = false;
     #quitCheckComplete = false;
 
@@ -80,6 +81,17 @@ export class ClipboardService {
             return false;
         }
 
+        // Serialize writes so a slower older write can never resolve after a newer
+        // copy and cancel or overwrite the newer pending auto-clear state.
+        const result = this.#writeQueue.then(() => this.#performCopy(text, clearAfterMs));
+        this.#writeQueue = result.then(
+            () => undefined,
+            () => undefined
+        );
+        return result;
+    }
+
+    async #performCopy(text: string, clearAfterMs?: unknown): Promise<boolean> {
         try {
             const clipboard = this.#clipboard;
             if (!clipboard || typeof clipboard.writeText !== "function") {

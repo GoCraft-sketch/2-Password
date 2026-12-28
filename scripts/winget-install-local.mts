@@ -53,9 +53,15 @@ function parseArgs(argv: string[]): LocalInstallArgs {
             args.extraWinget = argv.slice(i + 1);
             break;
         }
-        if (arg === "--installer") args.installer = path.resolve(argv[++i]);
-        else if (arg === "--version") args.version = argv[++i];
-        else if (arg === "--help" || arg === "-h") {
+        if (arg === "--installer" || arg === "--version") {
+            const value = argv[i + 1];
+            if (typeof value !== "string" || value.length === 0 || value.startsWith("--")) {
+                throw new Error(`Missing value for ${arg}`);
+            }
+            i++;
+            if (arg === "--installer") args.installer = path.resolve(value);
+            else args.version = value;
+        } else if (arg === "--help" || arg === "-h") {
             console.log("Usage: node scripts/winget-install-local.mjs [--installer file] [--version x.y.z] [-- <extra winget args>]");
             process.exit(0);
         } else {
@@ -70,7 +76,14 @@ function startInstallerServer(filePath: string): Promise<InstallerServer> {
     const stat = fs.statSync(filePath);
     const name = path.basename(filePath);
     const server = http.createServer((req, res) => {
-        const requestPath = decodeURIComponent((req.url || "/").split("?")[0]);
+        let requestPath: string;
+        try {
+            requestPath = decodeURIComponent((req.url || "/").split("?")[0]);
+        } catch (error) {
+            res.writeHead(400, { "Content-Type": "text/plain" });
+            res.end("Bad request");
+            return;
+        }
         if (req.method !== "GET" && req.method !== "HEAD") {
             res.writeHead(405, { Allow: "GET, HEAD" });
             res.end();

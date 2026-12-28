@@ -241,6 +241,65 @@ test("ClipboardService leaves replaced clipboard content untouched and cancels s
     assert.equal(service.hasPendingText(), false);
 });
 
+test("ClipboardService serializes concurrent writes so an older copy cannot cancel the newer clear", async () => {
+    const timers = createManualTimers();
+    const pending: Array<{ text: string; finish: () => void }> = [];
+    let value = "";
+    const clipboard = {
+        readText() {
+            return value;
+        },
+        writeText(text: string) {
+            return new Promise<void>((resolve) => {
+                pending.push({
+                    text,
+                    finish: () => {
+                        value = text;
+                        resolve();
+                    }
+                });
+            });
+        },
+        clear() {
+            value = "";
+        }
+    };
+    let notifications = 0;
+    const service = new ClipboardService({
+        clipboard,
+        onCleared: () => notifications++,
+        setTimeoutFn: timers.setTimeoutFn,
+        clearTimeoutFn: timers.clearTimeoutFn
+    });
+
+    const first = service.copyText("first-secret", 5000);
+    const second = service.copyText("second-secret", 5000);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(pending.length, 1, "the second write must wait for the first");
+    assert.equal(pending[0].text, "first-secret");
+
+    pending[0].finish();
+    await new Promise((resolve) => setImmediate(resolve));
+    const firstTimerId = [...timers.scheduled.keys()][0];
+    assert.equal(timers.scheduled.size, 1);
+    assert.equal(pending.length, 2);
+    assert.equal(pending[1].text, "second-secret");
+
+    pending[1].finish();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(timers.cleared.includes(firstTimerId), true, "the newer copy replaces the older timer");
+    assert.equal(timers.scheduled.size, 1);
+    assert.equal(value, "second-secret");
+    assert.equal(await first, true);
+    assert.equal(await second, true);
+
+    timers.fireAll();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(value, "");
+    assert.equal(notifications, 1);
+    assert.equal(service.hasPendingText(), false);
+});
+
 test("ClipboardService reports write failures without scheduling a clear", async () => {
     const errors: any[] = [];
     const clipboard = {
@@ -304,14 +363,17 @@ test("ClipboardService coordinates graceful quit with verified clearing", async 
 function createFakeUpdater() {
     const handlers = new Map();
     const calls: any[] = [];
+    const onCalls: any[] = [];
     return {
         handlers,
         calls,
+        onCalls,
         autoDownload: true,
         autoInstallOnAppQuit: false,
         allowPrerelease: true,
         allowDowngrade: true,
         on(event: any, handler: any) {
+            onCalls.push(event);
             handlers.set(event, handler);
         },
         emit(event: any, payload?: any) {
@@ -378,6 +440,37 @@ test("UpdateService.setup configures electron-updater safely and returns false w
     assert.equal(updater.allowPrerelease, false);
     assert.equal(updater.allowDowngrade, false);
     assert.deepEqual([...updater.handlers.keys()].sort(), ["error", "update-available", "update-downloaded", "update-not-available"]);
+});
+
+test("UpdateService.setup is idempotent and contains async dialog failures", async () => {
+    const updater = createFakeUpdater();
+    const { service } = createUpdateService(updater);
+    assert.equal(service.setup(), true);
+    assert.equal(service.setup(), true);
+    assert.deepEqual(updater.onCalls.sort(), ["error", "update-available", "update-downloaded", "update-not-available"]);
+
+    const failingUpdater = createFakeUpdater();
+    const failing = createUpdateService(failingUpdater, {
+        showChoiceDialog: () => Promise.reject(new Error("dialog failed"))
+    });
+    failing.service.setup();
+    await assert.doesNotReject(async () => {
+        await failingUpdater.emit("update-available", { version: "2.0.0" });
+        await failingUpdater.emit("update-downloaded", { version: "2.0.0" });
+    });
+    assert.equal(failing.record.errors.length, 2);
+    assert.match(failing.record.errors[0], /dialog failed/);
+
+    // Error details are clipped and control characters are flattened before display.
+    failingUpdater.emit("error", { message: "line1\nline2\u0000" + "x".repeat(400) });
+    const detail: string = failing.record.info.at(-1).detail;
+    assert.equal(detail.includes("\nline2"), false);
+    const rawDetail = detail.slice(detail.indexOf("(") + 1, -1);
+    assert.equal(
+        [...rawDetail].some((char) => char.charCodeAt(0) < 0x20 || char.charCodeAt(0) === 0x7f),
+        false
+    );
+    assert.ok(detail.length < 300);
 });
 
 test("UpdateService handlers show localized dialogs and only act on explicit choices", async () => {

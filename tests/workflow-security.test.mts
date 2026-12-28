@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import yaml from "js-yaml";
+import * as yaml from "js-yaml";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const workflowDir = path.join(root, ".github", "workflows");
@@ -222,6 +222,11 @@ test("TypeScript migration is strict, boundary-scoped, builds every source tree,
     assert.match(pkg.scripts.build, /tsc -p/);
     assert.match(pkg.scripts.pretest, /npm run build/);
     assert.match(pkg.devDependencies.typescript, /^\d+\.\d+\.\d+$/);
+    assert.match(pkg.devDependencies["js-yaml"], /^\d+\.\d+\.\d+$/);
+    assert.ok(
+        !fs.existsSync(path.join(root, "types", "shared", "js-yaml.d.ts")),
+        "js-yaml 5 ships its own types; an ambient declaration must not shadow them"
+    );
 
     const readJson = (name: any) => JSON.parse(fs.readFileSync(path.join(root, name), "utf8"));
     const base = readJson("tsconfig.base.json");
@@ -322,7 +327,6 @@ test("TypeScript migration is strict, boundary-scoped, builds every source tree,
         "types/shared/core.d.ts",
         "types/shared/core-modules.d.ts",
         "types/shared/facades.d.ts",
-        "types/shared/js-yaml.d.ts",
         "types/main/globals.d.ts",
         "types/renderer/globals.d.ts"
     ]) {

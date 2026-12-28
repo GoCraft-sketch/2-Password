@@ -119,6 +119,16 @@ test("translation lookup interpolates variables and falls back safely", () => {
     }
 });
 
+test("interpolation escapes placeholder metacharacters and keeps replacement text literal", () => {
+    // Replacement strings containing special "$" patterns must be inserted verbatim.
+    assert.equal(I18N.t("en", "entropyBadge", { bits: "$& $1 $$ $`" }), "Entropy: $& $1 $$ $` bits");
+    assert.equal(I18N.t("en", "copyBtnAria", { index: "$&" }), "Copy result $&");
+
+    // Regex metacharacters in variable names must neither throw nor act as a pattern.
+    assert.equal(I18N.t("en", "entropyBadge", { ".*": 1, bits: 64 }), "Entropy: 64 bits");
+    assert.equal(I18N.t("en", "entropyBadge", { "(bits)": 1, bits: 64 }), "Entropy: 64 bits");
+});
+
 test("each language uses its own script and native name", () => {
     const scriptChecks: Record<string, RegExp> = {
         ar: /[\u0600-\u06FF]/,

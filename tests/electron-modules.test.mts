@@ -276,6 +276,35 @@ test("WindowManager persists debounced bounds and flushes on close", () => {
     assert.equal(closed.length, 1);
 });
 
+test("WindowManager reuses a live main window and logs loadFile rejections", async () => {
+    const { manager } = createWindowManager();
+    const first = manager.createMainWindow();
+    const second = manager.createMainWindow();
+    assert.equal(second, first, "a second create call must return the live window");
+    assert.equal(FakeBrowserWindow.instances.length, 1);
+
+    // A destroyed window no longer blocks creating a fresh one.
+    first.destroyed = true;
+    const third = manager.createMainWindow();
+    assert.notEqual(third, first);
+    assert.equal(FakeBrowserWindow.instances.length, 2);
+
+    const errors: string[] = [];
+    class RejectingWindow extends FakeBrowserWindow {
+        loadFile() {
+            return Promise.reject(new Error("missing index.html"));
+        }
+    }
+    const { manager: rejectingManager } = createWindowManager({
+        BrowserWindow: RejectingWindow,
+        logger: { error: (...args: any[]) => errors.push(args.join(" ")) }
+    });
+    rejectingManager.createMainWindow();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /missing index\.html/);
+});
+
 test("WindowManager ignores invalid bounds and exposes showMainWindow/dispose", () => {
     const { manager, saved, timers } = createWindowManager();
     assert.equal(manager.showMainWindow(), false);
@@ -428,8 +457,13 @@ test("MenuBuilder handles macOS layout, dev entries, and unavailable updates", (
 
 function createIpcHarness(overrides: any = {}) {
     const handlers = new Map();
+    let handleCount = 0;
     const ipcMain = {
         handle(channel: any, handler: any) {
+            if (handlers.has(channel)) {
+                throw new Error(`Attempted to register a second handler for '${channel}'`);
+            }
+            handleCount++;
             handlers.set(channel, handler);
         }
     };
@@ -458,12 +492,14 @@ function createIpcHarness(overrides: any = {}) {
         onSettingsSaved: (next: any) => record.saved.push(next),
         ...overrides
     });
-    return { controller, handlers, record, validEvent };
+    return { controller, handlers, record, validEvent, handleCalls: () => handleCount };
 }
 
 test("IpcController registers the three channels and rejects unauthorized senders", async () => {
-    const { controller, handlers, record, validEvent } = createIpcHarness();
+    const { controller, handlers, record, validEvent, handleCalls } = createIpcHarness();
     controller.register();
+    controller.register();
+    assert.equal(handleCalls(), 3, "register() must be idempotent");
     assert.deepEqual([...handlers.keys()].sort(), ["clipboard:write-text", "settings:load", "settings:save"]);
 
     const foreign = { sender: { id: "other" } };

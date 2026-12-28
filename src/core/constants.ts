@@ -52,9 +52,22 @@ declare var module: { exports: unknown };
         lang: "ar"
     });
 
+    function parseStrictInt(value: unknown): number | null {
+        if (typeof value === "number") {
+            return Number.isFinite(value) ? Math.trunc(value) : null;
+        }
+        if (typeof value === "string") {
+            const trimmed = value.trim();
+            if (!/^[+-]?\d+$/.test(trimmed)) return null;
+            const parsed = Number(trimmed);
+            return Number.isSafeInteger(parsed) ? parsed : null;
+        }
+        return null;
+    }
+
     function clampInt(value: unknown, min: number, max: number, fallback: number): number {
-        let parsed = parseInt(value as string, 10);
-        if (!isFinite(parsed)) parsed = fallback;
+        const parsed = parseStrictInt(value);
+        if (parsed === null) return fallback;
         return Math.max(min, Math.min(max, parsed));
     }
 

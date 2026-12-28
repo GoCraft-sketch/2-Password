@@ -30,6 +30,7 @@ export interface WindowManagerOptions {
     onWindowClosed?: (window: BrowserWindowInstance) => void;
     setTimeoutFn?: (callback: () => void, ms: number) => TimerHandle;
     clearTimeoutFn?: (handle: TimerHandle) => void;
+    logger?: Pick<Console, "error">;
 }
 
 const FIXED_WIDTH = 760;
@@ -53,6 +54,7 @@ export class WindowManager {
     #onWindowClosed: ((window: BrowserWindowInstance) => void) | undefined;
     #setTimeoutFn: (callback: () => void, ms: number) => TimerHandle;
     #clearTimeoutFn: (handle: TimerHandle) => void;
+    #logger: Pick<Console, "error">;
     #window: BrowserWindowInstance | null = null;
     #windowStateTimer: TimerHandle | null = null;
 
@@ -70,6 +72,7 @@ export class WindowManager {
         this.#onWindowClosed = options.onWindowClosed;
         this.#setTimeoutFn = options.setTimeoutFn || ((callback, ms) => setTimeout(callback, ms));
         this.#clearTimeoutFn = options.clearTimeoutFn || ((handle) => clearTimeout(handle));
+        this.#logger = options.logger || console;
     }
 
     get window(): BrowserWindowInstance | null {
@@ -80,6 +83,12 @@ export class WindowManager {
      * Creates the fixed-size main window and attaches lifecycle handlers.
      */
     createMainWindow(): BrowserWindowInstance {
+        // Single-window invariant: never replace a live window reference.
+        const existing = this.#window;
+        if (existing && !existing.isDestroyed()) {
+            return existing;
+        }
+
         const { workArea } = this.#screen.getPrimaryDisplay();
         const fixedWidth = Math.min(FIXED_WIDTH, workArea.width);
         const fixedHeight = Math.min(FIXED_HEIGHT, workArea.height);
@@ -193,7 +202,12 @@ export class WindowManager {
             if (this.#onWindowClosed) this.#onWindowClosed(window);
         });
 
-        window.loadFile(this.#indexHtmlPath);
+        const loaded = window.loadFile(this.#indexHtmlPath) as Promise<unknown> | undefined;
+        if (loaded && typeof loaded.catch === "function") {
+            loaded.catch((error: unknown) => {
+                this.#logger.error("Failed to load main window:", error instanceof Error ? error.message : String(error));
+            });
+        }
         return window;
     }
 

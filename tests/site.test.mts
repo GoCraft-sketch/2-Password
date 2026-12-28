@@ -164,6 +164,10 @@ test("service worker cache shell lists existing files and new shared modules", (
     // Core modules must be cached before the core.js facade that composes them.
     assert.ok(entries.indexOf("./core/constants.js") < entries.indexOf("./core.js"));
     assert.ok(entries.indexOf("./core/strength-estimator.js") < entries.indexOf("./core.js"));
+    // Only successful same-origin responses are cached; offline fallback is for navigations only.
+    assert.match(sw, /response\.type !== "basic"/);
+    assert.match(sw, /event\.request\.mode !== "navigate"/);
+    assert.match(sw, /Response\.error\(\)/);
     for (const entry of entries) {
         if (entry === "./") continue;
         const file = entry.replace(/^\.\//, "");
