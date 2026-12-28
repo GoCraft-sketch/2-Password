@@ -182,7 +182,7 @@ npm run sbom         # generate sbom.cdx.json (CycloneDX)
 
 ### Full TypeScript project (TypeScript 7.1.2)
 
-The entire project is authored in TypeScript. `npm run build` runs `tsc -p` for the four project configs with `strict`, `noImplicitAny`, `strictNullChecks`, `noUnusedLocals`, and `noEmitOnError`, emitting runnable `.js`/`.mjs` files beside the sources. Compiled output is gitignored and excluded from Prettier/ESLint; Electron and the PWA load the compiled JavaScript, and `website/app/` keeps tracked, synced copies of the compiled PWA scripts.
+The entire project is authored in TypeScript. `npm run build` runs `tsc -p` for the four project configs with `strict`, `noImplicitAny`, `strictNullChecks`, `noUnusedLocals`, and `noEmitOnError`, emitting runnable `.js`/`.mjs` files beside the sources. Compiled output is gitignored and excluded from Prettier/ESLint; Electron and the PWA load the compiled JavaScript, and `website/app/` keeps tracked, synced copies of the compiled PWA scripts. `.gitattributes` marks `website/app/**` as generated and not detectable by Linguist, so GitHub reports the TypeScript sources instead of the synced PWA output.
 
 - `tsconfig.base.json` holds the shared strict options; `tsconfig.json` is the editor/solution entry that references all four scopes.
 - `tsconfig.main.json` covers `main.ts`, `preload.ts`, `settings-store.ts`, `application/**/*.ts`, `electron/**/*.ts`, `types/shared/`, and `types/main/` with `module: NodeNext` and Node.js types but no DOM library.
