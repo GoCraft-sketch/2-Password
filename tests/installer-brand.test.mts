@@ -9,7 +9,7 @@ const assetsDir = path.join(root, "assets");
 const builderConfig = fs.readFileSync(path.join(root, "electron-builder.yml"), "utf8");
 const brandScript = fs.readFileSync(path.join(root, "scripts", "make-installer-brand.ps1"), "utf8");
 
-function readBmp(filePath: any) {
+function readBmp(filePath: string) {
     const buffer = fs.readFileSync(filePath);
     assert.equal(buffer.subarray(0, 2).toString("ascii"), "BM", `${filePath} is not a BMP`);
     const dibSize = buffer.readUInt32LE(14);
@@ -24,7 +24,7 @@ function readBmp(filePath: any) {
     };
 }
 
-function readIcoSizes(filePath: any) {
+function readIcoSizes(filePath: string) {
     const buffer = fs.readFileSync(filePath);
     assert.equal(buffer.readUInt16LE(0), 0, `${filePath} reserved field`);
     assert.equal(buffer.readUInt16LE(2), 1, `${filePath} is not an ICO`);
@@ -39,7 +39,7 @@ function readIcoSizes(filePath: any) {
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-function readIcoFrames(filePath: any) {
+function readIcoFrames(filePath: string) {
     const buffer = fs.readFileSync(filePath);
     const count = buffer.readUInt16LE(4);
     const frames = [];

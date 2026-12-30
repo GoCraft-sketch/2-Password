@@ -8,10 +8,23 @@
  * only run when the user explicitly requests them from the menu.
  */
 
+import type { TextTranslator } from "../types/shared/facades.js";
+
 export type MessageBoxType = "none" | "info" | "error" | "question" | "warning";
 
-export interface UpdateTranslator {
-    t(key: string, vars?: Record<string, string | number>): string;
+export type UpdateTranslator = TextTranslator;
+
+/** Release metadata carried by electron-updater's update events. */
+export interface UpdateInfoLike {
+    version?: string;
+}
+
+/** Event-specific listener signatures used by the updater adapter. */
+export interface AutoUpdaterEvents {
+    "update-not-available": (info?: UpdateInfoLike | null) => void;
+    "update-available": (info?: UpdateInfoLike | null) => void;
+    "update-downloaded": (info?: UpdateInfoLike | null) => void;
+    error: (error?: unknown) => void;
 }
 
 export interface AutoUpdaterLike {
@@ -19,7 +32,7 @@ export interface AutoUpdaterLike {
     autoInstallOnAppQuit: boolean;
     allowPrerelease: boolean;
     allowDowngrade: boolean;
-    on(event: string, listener: (...args: any[]) => void): unknown;
+    on<E extends keyof AutoUpdaterEvents>(event: E, listener: AutoUpdaterEvents[E]): unknown;
     downloadUpdate(): Promise<unknown>;
     quitAndInstall(): void;
     checkForUpdates(): Promise<unknown>;
@@ -27,6 +40,16 @@ export interface AutoUpdaterLike {
 
 function defaultLoadUpdater(): AutoUpdaterLike {
     return require("electron-updater").autoUpdater as AutoUpdaterLike;
+}
+
+/** Replaces ASCII control characters so updater error text stays single-line and safe to display. */
+function flattenControlCharacters(value: string): string {
+    let result = "";
+    for (const char of value) {
+        const code = char.charCodeAt(0);
+        result += code < 0x20 || code === 0x7f ? " " : char;
+    }
+    return result;
 }
 
 export interface UpdateServiceOptions {
@@ -52,6 +75,7 @@ export class UpdateService {
     #setImmediateFn: (callback: () => void) => void;
     #logger: Pick<Console, "error">;
     #autoUpdater: AutoUpdaterLike | null = null;
+    #setupComplete = false;
 
     constructor(options: UpdateServiceOptions) {
         this.#supported = options.supported !== false;
@@ -73,12 +97,54 @@ export class UpdateService {
         return this.#i18n.t(key, vars);
     }
 
+    #logError(context: string, error: unknown): void {
+        this.#logger.error(context, error instanceof Error ? error.message : String(error));
+    }
+
+    async #handleUpdateAvailable(info?: UpdateInfoLike | null): Promise<void> {
+        try {
+            const version = info && info.version ? String(info.version) : "";
+            const choice = await this.#showChoiceDialog(
+                this.#t("updateAvailableTitle"),
+                this.#t("updateAvailableDetail", { version }),
+                [this.#t("updateDownload"), this.#t("updateLater")],
+                1
+            );
+            const activeUpdater = this.#autoUpdater;
+            if (choice === 0 && activeUpdater) {
+                activeUpdater.downloadUpdate().catch((error) => this.#logError("Update download failed:", error));
+            }
+        } catch (error) {
+            this.#logError("Update dialog failed:", error);
+        }
+    }
+
+    async #handleUpdateDownloaded(info?: UpdateInfoLike | null): Promise<void> {
+        try {
+            const version = info && info.version ? String(info.version) : "";
+            const choice = await this.#showChoiceDialog(
+                this.#t("updateDownloadedTitle"),
+                this.#t("updateDownloadedDetail", { version }),
+                [this.#t("updateRestart"), this.#t("updateLater")],
+                1
+            );
+            const activeUpdater = this.#autoUpdater;
+            if (choice === 0 && activeUpdater) {
+                this.#setImmediateFn(() => activeUpdater.quitAndInstall());
+            }
+        } catch (error) {
+            this.#logError("Update dialog failed:", error);
+        }
+    }
+
     /**
      * Initializes electron-updater and registers its event handlers. Returns
      * false when updates are disabled or the updater module cannot be loaded.
+     * Calling setup() again after a successful initialization is a no-op.
      */
     setup(): boolean {
         if (!this.#supported) return false;
+        if (this.#setupComplete && this.#autoUpdater) return true;
 
         let updater: AutoUpdaterLike;
         try {
@@ -102,39 +168,18 @@ export class UpdateService {
             this.#showInfoDialog(this.#t("updateNotAvailableTitle"), this.#t("updateNotAvailableDetail", { version: this.#appVersion }));
         });
 
-        updater.on("update-available", async (info: { version?: string } | null | undefined) => {
-            const version = (info && info.version) || "";
-            const choice = await this.#showChoiceDialog(
-                this.#t("updateAvailableTitle"),
-                this.#t("updateAvailableDetail", { version }),
-                [this.#t("updateDownload"), this.#t("updateLater")],
-                1
-            );
-            const activeUpdater = this.#autoUpdater;
-            if (choice === 0 && activeUpdater) {
-                activeUpdater.downloadUpdate().catch(() => {});
-            }
-        });
+        updater.on("update-available", (info) => this.#handleUpdateAvailable(info));
 
-        updater.on("update-downloaded", async (info: { version?: string } | null | undefined) => {
-            const version = (info && info.version) || "";
-            const choice = await this.#showChoiceDialog(
-                this.#t("updateDownloadedTitle"),
-                this.#t("updateDownloadedDetail", { version }),
-                [this.#t("updateRestart"), this.#t("updateLater")],
-                1
-            );
-            const activeUpdater = this.#autoUpdater;
-            if (choice === 0 && activeUpdater) {
-                this.#setImmediateFn(() => activeUpdater.quitAndInstall());
-            }
-        });
+        updater.on("update-downloaded", (info) => this.#handleUpdateDownloaded(info));
 
-        updater.on("error", (error: { message?: unknown } | null | undefined) => {
-            const extra = error && error.message ? `\n\n(${String(error.message).slice(0, 240)})` : "";
+        updater.on("error", (error) => {
+            const message = error && typeof error === "object" && "message" in error ? (error as { message?: unknown }).message : undefined;
+            const raw = message ? flattenControlCharacters(String(message)).slice(0, 240) : "";
+            const extra = raw ? `\n\n(${raw})` : "";
             this.#showInfoDialog(this.#t("updateErrorTitle"), this.#t("updateErrorDetail") + extra, "error");
         });
 
+        this.#setupComplete = true;
         return true;
     }
 

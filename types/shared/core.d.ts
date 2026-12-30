@@ -79,6 +79,17 @@ export interface ClipboardClearResult {
     status: ClipboardClearStatus;
 }
 
+/**
+ * Minimal clipboard surface consumed by the shared auto-clear policy.
+ * Electron's clipboard and the browser Clipboard API both satisfy it;
+ * handlers may be synchronous or return promises.
+ */
+export interface ClipboardAdapter {
+    readText?: () => unknown;
+    clear?: () => unknown;
+    writeText?: (text: string) => unknown;
+}
+
 export interface StrengthResult {
     score: number;
     level: number;

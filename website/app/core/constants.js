@@ -38,10 +38,23 @@
         autoClear: true,
         lang: "ar"
     });
+    function parseStrictInt(value) {
+        if (typeof value === "number") {
+            return Number.isFinite(value) ? Math.trunc(value) : null;
+        }
+        if (typeof value === "string") {
+            const trimmed = value.trim();
+            if (!/^[+-]?\d+$/.test(trimmed))
+                return null;
+            const parsed = Number(trimmed);
+            return Number.isSafeInteger(parsed) ? parsed : null;
+        }
+        return null;
+    }
     function clampInt(value, min, max, fallback) {
-        let parsed = parseInt(value, 10);
-        if (!isFinite(parsed))
-            parsed = fallback;
+        const parsed = parseStrictInt(value);
+        if (parsed === null)
+            return fallback;
         return Math.max(min, Math.min(max, parsed));
     }
     return {

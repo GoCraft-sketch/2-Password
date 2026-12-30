@@ -79,6 +79,7 @@ export interface CorePassphraseGeneratorModule {
             random: unknown;
             generate(options?: PassphraseGeneratorOptions | null): PassphraseResult | GenerationFailure;
         };
+        isValidWordlist(list: readonly unknown[]): boolean;
         resolveWordlist(options?: PassphraseGeneratorOptions | null): readonly string[] | null;
     };
 }

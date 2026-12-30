@@ -99,16 +99,33 @@ interface SwGlobal {
 
                 return fetch(event.request)
                     .then(function (response) {
-                        if (response && response.ok) {
-                            const copy = response.clone();
-                            caches.open(CACHE_NAME).then(function (cache) {
-                                cache.put(event.request, copy);
-                            });
+                        // Only cache successful same-origin ("basic") responses. The cache
+                        // write is awaited so it finishes within the fetch event lifetime.
+                        if (!response || !response.ok || response.type !== "basic") {
+                            return response;
                         }
-                        return response;
+                        const copy = response.clone();
+                        return caches
+                            .open(CACHE_NAME)
+                            .then(function (cache) {
+                                return cache.put(event.request, copy);
+                            })
+                            .catch(function () {
+                                // Storage quota or private-mode errors must never break the response.
+                            })
+                            .then(function () {
+                                return response;
+                            });
                     })
                     .catch(function () {
-                        return caches.match("./index.html") as Promise<Response>;
+                        // Offline fallback only applies to page navigations; failed assets
+                        // report a network error instead of receiving HTML.
+                        if (event.request.mode !== "navigate") {
+                            return Response.error();
+                        }
+                        return caches.match("./index.html").then(function (fallback) {
+                            return fallback || Response.error();
+                        });
                     });
             })
         );

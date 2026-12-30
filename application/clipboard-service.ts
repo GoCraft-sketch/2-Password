@@ -9,22 +9,15 @@
  * callback; tests can supply fakes and deterministic timers.
  */
 
-import type { ClipboardClearResult } from "../types/shared/core.js";
+import type { ClipboardAdapter, ClipboardClearResult } from "../types/shared/core.js";
 
-export type ClipboardAdapter =
-    | {
-          readText?: () => unknown;
-          clear?: () => unknown;
-          writeText?: (text: string) => unknown;
-      }
-    | null
-    | undefined;
+export type { ClipboardAdapter };
 
 type TimerHandle = ReturnType<typeof setTimeout>;
 
 export interface ClipboardPolicyLike {
-    STATUS: { CLEARED: string; UNVERIFIED: string };
-    clearIfUnchanged(clipboard: ClipboardAdapter, expectedText: string): Promise<ClipboardClearResult>;
+    STATUS: { CLEARED: "cleared"; UNVERIFIED: "unverified" };
+    clearIfUnchanged(clipboard: ClipboardAdapter | null | undefined, expectedText: string): Promise<ClipboardClearResult>;
 }
 
 const defaultPolicy = require("../src/clipboard-policy.js") as ClipboardPolicyLike;
@@ -34,7 +27,7 @@ const MIN_CLEAR_DELAY_MS = 1000;
 const MAX_CLEAR_DELAY_MS = 600000;
 
 export interface ClipboardServiceOptions {
-    clipboard: ClipboardAdapter;
+    clipboard: ClipboardAdapter | null | undefined;
     policy?: ClipboardPolicyLike;
     onCleared?: () => void;
     setTimeoutFn?: (callback: () => void, ms: number) => TimerHandle;
@@ -43,7 +36,7 @@ export interface ClipboardServiceOptions {
 }
 
 export class ClipboardService {
-    #clipboard: ClipboardAdapter;
+    #clipboard: ClipboardAdapter | null | undefined;
     #policy: ClipboardPolicyLike;
     #onCleared: () => void;
     #setTimeoutFn: (callback: () => void, ms: number) => TimerHandle;
@@ -51,6 +44,7 @@ export class ClipboardService {
     #logger: Pick<Console, "error">;
     #clearTimer: TimerHandle | null = null;
     #pendingText: string | null = null;
+    #writeQueue: Promise<void> = Promise.resolve();
     #quitCheckInProgress = false;
     #quitCheckComplete = false;
 
@@ -80,6 +74,17 @@ export class ClipboardService {
             return false;
         }
 
+        // Serialize writes so a slower older write can never resolve after a newer
+        // copy and cancel or overwrite the newer pending auto-clear state.
+        const result = this.#writeQueue.then(() => this.#performCopy(text, clearAfterMs));
+        this.#writeQueue = result.then(
+            () => undefined,
+            () => undefined
+        );
+        return result;
+    }
+
+    async #performCopy(text: string, clearAfterMs?: unknown): Promise<boolean> {
         try {
             const clipboard = this.#clipboard;
             if (!clipboard || typeof clipboard.writeText !== "function") {
@@ -130,7 +135,7 @@ export class ClipboardService {
             const ClipboardPolicy = this.#policy;
             result = await ClipboardPolicy.clearIfUnchanged(clipboard, expectedText);
         } catch (error) {
-            result = { status: this.#policy.STATUS.UNVERIFIED as ClipboardClearResult["status"] };
+            result = { status: this.#policy.STATUS.UNVERIFIED };
         }
 
         // If a newer copy replaced the pending text while the read was in flight,

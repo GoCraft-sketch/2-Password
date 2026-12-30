@@ -4,6 +4,7 @@
  */
 
 import type {
+    ClipboardAdapter,
     ClipboardClearResult,
     CryptoSource,
     GenerateOptions,
@@ -54,20 +55,24 @@ export interface PasswordCoreFacade {
     };
 }
 
+export interface ClipboardPolicyStatus {
+    readonly CLEARED: "cleared";
+    readonly CHANGED: "changed";
+    readonly UNVERIFIED: "unverified";
+    readonly UNSUPPORTED: "unsupported";
+    readonly INVALID: "invalid";
+    readonly CLEAR_FAILED: "clear-failed";
+}
+
 export interface ClipboardPolicyModule {
-    STATUS: {
-        CLEARED: string;
-        CHANGED: string;
-        UNVERIFIED: string;
-        UNSUPPORTED: string;
-        INVALID: string;
-        CLEAR_FAILED: string;
-    };
+    STATUS: ClipboardPolicyStatus;
     shouldClearClipboard(expectedText: unknown, currentText: unknown): boolean;
-    clearIfUnchanged(
-        clipboard: { readText?: () => unknown; clear?: () => unknown; writeText?: (text: string) => unknown } | null | undefined,
-        expectedText: string
-    ): Promise<ClipboardClearResult>;
+    clearIfUnchanged(clipboard: ClipboardAdapter | null | undefined, expectedText: string): Promise<ClipboardClearResult>;
+}
+
+/** Minimal translation surface consumed by services, menus, and dialogs. */
+export interface TextTranslator {
+    t(key: string, vars?: Record<string, string | number>): string;
 }
 
 export interface LanguageEntry {
@@ -91,7 +96,7 @@ export interface I18nDocument {
 export interface I18nModule {
     LANGUAGES: LanguageEntry[];
     STRINGS: Record<LanguageCode, Record<string, string>>;
-    normalize(lang?: string): LanguageCode;
+    normalize(lang?: string | null): LanguageCode;
     getLanguage(lang: string): LanguageEntry;
     isRtl(lang: string): boolean;
     t(lang: string, key: string, vars?: Record<string, string | number>): string;

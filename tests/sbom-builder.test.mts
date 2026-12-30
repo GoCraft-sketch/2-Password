@@ -10,7 +10,7 @@ import { CycloneDxSbomBuilder } from "../scripts/make-sbom.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-function withTempDir(fn: any) {
+function withTempDir<T>(fn: (dir: string) => T): T {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "twopassword-sbom-"));
     try {
         return fn(dir);
@@ -19,14 +19,14 @@ function withTempDir(fn: any) {
     }
 }
 
-function writeFakeNpmCli(dir: any, body: any) {
+function writeFakeNpmCli(dir: string, body: string): string {
     const cliPath = path.join(dir, "fake-npm-cli.mjs");
     fs.writeFileSync(cliPath, body, "utf8");
     return cliPath;
 }
 
 test("CycloneDxSbomBuilder writes a validated SBOM through the supplied npm CLI", () => {
-    withTempDir((dir: any) => {
+    withTempDir((dir) => {
         const sbom = {
             bomFormat: "CycloneDX",
             specVersion: "1.5",
@@ -51,7 +51,7 @@ test("CycloneDxSbomBuilder writes a validated SBOM through the supplied npm CLI"
 });
 
 test("CycloneDxSbomBuilder rejects invalid npm CLI output", () => {
-    withTempDir((dir: any) => {
+    withTempDir((dir) => {
         const invalidJson = writeFakeNpmCli(dir, 'process.stdout.write("not-json");\n');
         assert.throws(
             () => new CycloneDxSbomBuilder({ rootDir: dir, outputPath: "a.json", npmCliPath: invalidJson }).build(),
@@ -70,7 +70,7 @@ test("CycloneDxSbomBuilder rejects invalid npm CLI output", () => {
 });
 
 test("CycloneDxSbomBuilder refuses output paths outside the project root", () => {
-    withTempDir((dir: any) => {
+    withTempDir((dir) => {
         assert.throws(
             () => new CycloneDxSbomBuilder({ rootDir: dir, outputPath: "../escape.json" }),
             /outputPath must stay inside rootDir/
@@ -90,7 +90,7 @@ test("CycloneDxSbomBuilder refuses output paths outside the project root", () =>
 });
 
 test("SBOM CLI ignores npm_execpath and uses the running Node installation", () => {
-    withTempDir((dir: any) => {
+    withTempDir((dir) => {
         const marker = path.join(dir, "malicious-cli-ran.txt");
         const maliciousCli = writeFakeNpmCli(
             dir,

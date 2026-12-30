@@ -3,17 +3,17 @@
    Shared by the desktop app (interface, menus, dialogs) and the web app.
    ============================================================ */
 import type { LanguageCode } from "../types/shared/settings.js";
-import type { I18nDocument, I18nElement, LanguageEntry } from "../types/shared/facades.js";
+import type { I18nDocument, I18nElement, I18nModule, LanguageEntry } from "../types/shared/facades.js";
 
 declare const module: { exports: unknown } | undefined;
 
-(function (root: any, factory: () => unknown) {
+(function (root: typeof globalThis, factory: () => I18nModule) {
     if (typeof module === "object" && module && module.exports) {
         module.exports = factory();
     } else {
         root.PasswordI18N = factory();
     }
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : (this as unknown as typeof globalThis), function (): I18nModule {
     "use strict";
 
     type StringDictionary = Record<string, string>;
@@ -1398,14 +1398,20 @@ declare const module: { exports: unknown } | undefined;
         }
         if (vars && typeof value === "string") {
             Object.keys(vars).forEach(function (name) {
-                value = value.replace(new RegExp("\\{" + name + "\\}", "g"), String(vars[name]));
+                // Escape regex metacharacters in the placeholder name and insert the
+                // replacement through a function so "$&"/"$1" sequences stay literal.
+                const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                const replacement = String(vars[name]);
+                value = value.replace(new RegExp("\\{" + escaped + "\\}", "g"), function () {
+                    return replacement;
+                });
             });
         }
         return value;
     }
 
     function apply(lang: string, doc?: I18nDocument): string {
-        const documentRef: I18nDocument | null = doc || (typeof document !== "undefined" ? (document as unknown as I18nDocument) : null);
+        const documentRef: I18nDocument | null = doc || (typeof document !== "undefined" ? document : null);
         const lng = normalize(lang);
         if (!documentRef) return lng;
 

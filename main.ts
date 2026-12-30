@@ -1,6 +1,7 @@
 "use strict";
 
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, screen, session, nativeTheme } from "electron";
 import type { IpcMainInvokeEvent, MessageBoxOptions, WebContents } from "electron";
 
@@ -20,6 +21,28 @@ const APP_TITLE = "2 Password";
 const isDev = !app.isPackaged && process.argv.includes("--dev");
 const updatesSupported = !isDev;
 const iconPath = path.join(__dirname, "assets", process.platform === "win32" ? "icon.ico" : "icon.png");
+const APP_ROOT_PATH = path.resolve(__dirname);
+
+/**
+ * Returns true only for file:// URLs that resolve inside the application
+ * directory (src/index.html and its local assets). Traversal, sibling prefixes,
+ * malformed URLs, and arbitrary local files are rejected.
+ */
+function isAllowedLocalFileUrl(url: string): boolean {
+    try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== "file:") return false;
+        const target = path.resolve(fileURLToPath(parsed));
+        if (process.platform === "win32") {
+            const root = APP_ROOT_PATH.toLowerCase();
+            const candidate = target.toLowerCase();
+            return candidate === root || candidate.startsWith(root + path.sep);
+        }
+        return target === APP_ROOT_PATH || target.startsWith(APP_ROOT_PATH + path.sep);
+    } catch (error) {
+        return false;
+    }
+}
 
 let mainWindow: BrowserWindow | null = null;
 let settingsRepository: SettingsRepository | null = null;
@@ -39,6 +62,8 @@ app.setAppUserModelId(APP_ID);
 if (app.isPackaged) {
     app.commandLine.removeSwitch("remote-debugging-port");
     app.commandLine.removeSwitch("remote-debugging-pipe");
+    app.commandLine.removeSwitch("inspect");
+    app.commandLine.removeSwitch("inspect-brk");
 }
 
 function t(key: string, vars?: Record<string, string | number>): string {
@@ -166,6 +191,7 @@ if (!gotSingleInstanceLock) {
         }
 
         if (windowManager) windowManager.dispose();
+        if (clipboardService) clipboardService.dispose();
         if (settingsRepository) settingsRepository.flush();
     });
 
@@ -240,7 +266,10 @@ function configureSession(): void {
     // Block any unexpected network request from renderers; the app is fully local.
     // (Updates run in the main process through the Node networking module and do not pass through this session.)
     defaultSession.webRequest.onBeforeRequest((details, callback) => {
-        const allowed = details.url.startsWith("file://") || details.url.startsWith("devtools://") || details.url.startsWith("data:");
+        const allowed =
+            (details.url.startsWith("file://") && isAllowedLocalFileUrl(details.url)) ||
+            details.url.startsWith("data:") ||
+            (isDev && details.url.startsWith("devtools://"));
         callback({ cancel: !allowed });
     });
 }

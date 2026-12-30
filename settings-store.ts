@@ -77,19 +77,33 @@ function hasOwn(object: object, key: string): boolean {
     return Object.prototype.hasOwnProperty.call(object, key);
 }
 
+function parseStrictInt(value: unknown): number | null {
+    if (typeof value === "number") {
+        return Number.isFinite(value) ? Math.trunc(value) : null;
+    }
+    if (typeof value === "string") {
+        const trimmed = value.trim();
+        if (!/^[+-]?\d+$/.test(trimmed)) return null;
+        const parsed = Number(trimmed);
+        return Number.isSafeInteger(parsed) ? parsed : null;
+    }
+    return null;
+}
+
 function clampInt(value: unknown, min: number, max: number, fallback: number): number {
-    if (typeof value !== "number" && typeof value !== "string") return fallback;
-    const parsed = Number.parseInt(String(value), 10);
-    if (!Number.isFinite(parsed)) return fallback;
+    const parsed = parseStrictInt(value);
+    if (parsed === null) return fallback;
     return Math.max(min, Math.min(max, parsed));
 }
 
 function sanitizeBounds(raw: unknown): WindowBounds | null {
     if (!isRecord(raw)) return null;
-    const x = Number(raw.x);
-    const y = Number(raw.y);
-    const width = Number(raw.width);
-    const height = Number(raw.height);
+    // Bounds must already be finite numbers: coercing strings/booleans/null
+    // would turn garbage into plausible window rectangles.
+    const { x, y, width, height } = raw;
+    if (typeof x !== "number" || typeof y !== "number" || typeof width !== "number" || typeof height !== "number") {
+        return null;
+    }
     if (![x, y, width, height].every(Number.isFinite)) return null;
     if (width < 480 || height < 560 || width > 10000 || height > 10000) return null;
     return {
@@ -97,7 +111,7 @@ function sanitizeBounds(raw: unknown): WindowBounds | null {
         y: Math.round(y),
         width: Math.round(width),
         height: Math.round(height),
-        maximized: Boolean(raw.maximized)
+        maximized: raw.maximized === true
     };
 }
 
@@ -115,7 +129,7 @@ function sanitizeSettings(input: unknown, defaults: Readonly<UserSettings> = DEF
 
     result.language = LIMITS.languages.includes(language) ? language : defaults.language;
     result.theme = LIMITS.themes.includes(theme) ? theme : defaults.theme;
-    result.mode = src.mode === "passphrase" ? "passphrase" : "password";
+    result.mode = src.mode === "password" || src.mode === "passphrase" ? src.mode : defaults.mode;
     result.length = clampInt(src.length, LIMITS.minLength, LIMITS.maxLength, defaults.length);
     result.wordCount = clampInt(src.wordCount, LIMITS.minWords, LIMITS.maxWords, defaults.wordCount);
     result.separator = LIMITS.separators.includes(separator) ? separator : defaults.separator;
@@ -125,10 +139,9 @@ function sanitizeSettings(input: unknown, defaults: Readonly<UserSettings> = DEF
         if (typeof value === "boolean") result[key] = value;
     }
 
-    const batch =
-        typeof src.batchCount === "number" || typeof src.batchCount === "string" ? Number.parseInt(String(src.batchCount), 10) : Number.NaN;
+    const batch = parseStrictInt(src.batchCount);
     const batchCount = batch as BatchCount;
-    result.batchCount = LIMITS.batchOptions.includes(batchCount) ? batchCount : defaults.batchCount;
+    result.batchCount = batch !== null && LIMITS.batchOptions.includes(batchCount) ? batchCount : defaults.batchCount;
 
     result.windowBounds = hasOwn(src, "windowBounds") ? sanitizeBounds(src.windowBounds) : defaults.windowBounds;
 
@@ -160,8 +173,10 @@ export class SettingsStore {
 
     #readFromDisk(): UserSettings {
         try {
-            const stat = fs.statSync(this.#filePath);
-            if (!stat.isFile() || stat.size > MAX_SETTINGS_BYTES) {
+            // lstatSync refuses to follow a symlink placed at the settings path,
+            // so a hostile link cannot redirect reads to arbitrary files.
+            const stat = fs.lstatSync(this.#filePath);
+            if (stat.isSymbolicLink() || !stat.isFile() || stat.size > MAX_SETTINGS_BYTES) {
                 return sanitizeSettings({});
             }
             return sanitizeSettings(JSON.parse(fs.readFileSync(this.#filePath, "utf8")));

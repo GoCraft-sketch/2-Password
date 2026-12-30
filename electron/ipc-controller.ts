@@ -34,6 +34,7 @@ export class IpcController {
     #clipboardService: ClipboardServiceLike | null;
     #settingsRepository: SettingsRepositoryLike | null;
     #onSettingsSaved: (settings: UserSettings) => void;
+    #registered = false;
 
     constructor(options: IpcControllerOptions) {
         this.#ipcMain = options.ipcMain;
@@ -60,8 +61,11 @@ export class IpcController {
     /**
      * Registers the three authorized invoke handlers. Every handler rejects
      * events that do not originate from the main window's webContents.
+     * Calling register() more than once is a no-op so channels are never
+     * registered twice.
      */
     register(): void {
+        if (this.#registered) return;
         const ipcMain = this.#ipcMain;
         const isAuthorizedSender = this.#isAuthorizedSender;
 
@@ -87,5 +91,6 @@ export class IpcController {
             this.#onSettingsSaved(next);
             return next;
         });
+        this.#registered = true;
     }
 }

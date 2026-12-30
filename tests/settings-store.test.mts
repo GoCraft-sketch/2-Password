@@ -95,6 +95,34 @@ test("sanitizeBounds rejects off-screen or too-small rectangles", () => {
     });
 });
 
+test("sanitizeBounds only accepts real finite numbers, never coercible values", () => {
+    assert.equal(sanitizeBounds({ x: true, y: 0, width: 800, height: 700 }), null);
+    assert.equal(sanitizeBounds({ x: null, y: 0, width: 800, height: 700 }), null);
+    assert.equal(sanitizeBounds({ x: "", y: 0, width: 800, height: 700 }), null);
+    assert.equal(sanitizeBounds({ x: "10", y: 0, width: 800, height: 700 }), null);
+    assert.equal(sanitizeBounds({ x: 0, y: 0, width: "800", height: "700" }), null);
+    assert.equal(sanitizeBounds({ x: Number.NaN, y: 0, width: 800, height: 700 }), null);
+    assert.equal(sanitizeBounds({ x: 0, y: 0, width: Infinity, height: 700 }), null);
+    assert.equal(sanitizeBounds({ x: 0, y: 0, width: 800, height: 700, maximized: "yes" })!.maximized, false);
+});
+
+test("sanitizeSettings rejects trailing junk and respects custom defaults for mode", () => {
+    assert.equal(sanitizeSettings({ length: "20abc" }).length, DEFAULT_SETTINGS.length);
+    assert.equal(sanitizeSettings({ wordCount: "8xyz" }).wordCount, DEFAULT_SETTINGS.wordCount);
+    assert.equal(sanitizeSettings({ batchCount: "10abc" }).batchCount, DEFAULT_SETTINGS.batchCount);
+    assert.equal(sanitizeSettings({ length: "24.9" }).length, DEFAULT_SETTINGS.length);
+    assert.equal(sanitizeSettings({ length: Infinity }).length, DEFAULT_SETTINGS.length);
+    assert.equal(sanitizeSettings({ length: Number.NaN }).length, DEFAULT_SETTINGS.length);
+    assert.equal(sanitizeSettings({ length: " 24 " }).length, 24);
+    assert.equal(sanitizeSettings({ wordCount: "7" }).wordCount, 7);
+    assert.equal(sanitizeSettings({ batchCount: "10" }).batchCount, 10);
+
+    const passphraseDefaults = { ...DEFAULT_SETTINGS, mode: "passphrase" };
+    assert.equal(sanitizeSettings({}, passphraseDefaults).mode, "passphrase");
+    assert.equal(sanitizeSettings({ mode: "password" }, passphraseDefaults).mode, "password");
+    assert.equal(sanitizeSettings({ mode: "pin" }, passphraseDefaults).mode, "passphrase");
+});
+
 test("settings store persists and reloads sanitized settings", () => {
     const dir = tempDir();
     try {
@@ -180,7 +208,7 @@ test("sanitizeSettings drops unknown keys and resists prototype pollution", () =
     assert.equal(clean.evil, undefined);
     assert.equal(clean.length, 20);
     assert.equal(Object.getPrototypeOf(clean), Object.prototype);
-    assert.equal(({} as any).polluted, undefined);
+    assert.equal(({} as Record<string, unknown>).polluted, undefined);
     assert.deepEqual(Object.keys(clean).sort(), Object.keys(DEFAULT_SETTINGS).sort());
 
     // Arrays and non-objects are treated as invalid input.
@@ -250,6 +278,25 @@ test("settings store rejects oversized or non-object files and creates missing d
             fs.readdirSync(dir).filter((name) => name.endsWith(".tmp")),
             []
         );
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test("settings store refuses a symlinked settings file and never writes through it", { skip: process.platform === "win32" }, () => {
+    const dir = tempDir();
+    try {
+        const target = path.join(dir, "outside.json");
+        fs.writeFileSync(target, JSON.stringify({ length: 30, language: "en" }), "utf8");
+        fs.symlinkSync(target, path.join(dir, "settings.json"));
+
+        const store = createSettingsStore(dir);
+        assert.deepEqual(store.get(), { ...DEFAULT_SETTINGS });
+
+        store.set({ theme: "dark", length: 24 }, { immediate: true });
+        assert.equal(JSON.parse(fs.readFileSync(target, "utf8")).length, 30, "write must not modify the symlink target");
+        assert.equal(createSettingsStore(dir).get().theme, "dark");
+        assert.equal(fs.lstatSync(store.filePath).isSymbolicLink(), false, "the settings file must be replaced by a real file");
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });
     }

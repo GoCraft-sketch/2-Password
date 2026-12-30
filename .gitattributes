@@ -18,3 +18,8 @@
 *.jpg binary
 *.zip binary
 *.exe binary
+
+# website/app is generated from the TypeScript sources by scripts/sync-web.mts.
+# Keep the generated runtime out of GitHub's language statistics so the
+# repository is reported by its actual TypeScript sources.
+website/app/** linguist-generated=true linguist-detectable=false

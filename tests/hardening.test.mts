@@ -37,14 +37,16 @@ test("packaged Electron runtime flips security fuses on", () => {
     }
 });
 
-test("packaged builds ignore --dev and strip remote debugging switches", () => {
+test("packaged builds ignore --dev and strip remote debugging and inspector switches", () => {
     assert.match(mainSource, /const isDev = !app\.isPackaged && process\.argv\.includes\("--dev"\);/);
     assert.match(
         mainSource,
-        /if \(app\.isPackaged\) \{\s*app\.commandLine\.removeSwitch\("remote-debugging-port"\);\s*app\.commandLine\.removeSwitch\("remote-debugging-pipe"\);\s*\}/
+        /if \(app\.isPackaged\) \{\s*app\.commandLine\.removeSwitch\("remote-debugging-port"\);\s*app\.commandLine\.removeSwitch\("remote-debugging-pipe"\);\s*app\.commandLine\.removeSwitch\("inspect"\);\s*app\.commandLine\.removeSwitch\("inspect-brk"\);\s*\}/
     );
-    // The remote-debugging switches must be removed before app.whenReady().
+    // The debugging switches must be removed before app.whenReady().
     assert.ok(mainSource.indexOf('removeSwitch("remote-debugging-port")') < mainSource.indexOf("app.whenReady()"));
+    assert.ok(mainSource.indexOf('removeSwitch("inspect")') < mainSource.indexOf("app.whenReady()"));
+    assert.ok(mainSource.indexOf('removeSwitch("inspect-brk")') < mainSource.indexOf("app.whenReady()"));
 });
 
 test("renderer BrowserWindow uses the hardened webPreferences baseline", () => {
@@ -104,11 +106,24 @@ test("session permissions are denied and renderer network requests are blocked",
     const requestHandler = /setPermissionCheckHandler[\s\S]*?webRequest\.onBeforeRequest\(\(details, callback\) => \{([\s\S]*?)\n    \}\);/;
     const block = requestHandler.exec(mainSource);
     assert.ok(block, "onBeforeRequest handler must exist after the permission handlers");
-    assert.match(block[1], /details\.url\.startsWith\("file:\/\/"\)/);
-    assert.match(block[1], /details\.url\.startsWith\("devtools:\/\/"\)/);
+    assert.match(block[1], /details\.url\.startsWith\("file:\/\/"\) && isAllowedLocalFileUrl\(details\.url\)/);
+    assert.match(block[1], /isDev && details\.url\.startsWith\("devtools:\/\/"\)/);
     assert.match(block[1], /details\.url\.startsWith\("data:"\)/);
     assert.match(block[1], /callback\(\{ cancel: !allowed \}\)/);
     assert.doesNotMatch(block[1], /https?:|wss?:|ftp:/, "renderer requests must not allow remote schemes");
+
+    // file:// requests are restricted to the application directory via a resolved path check.
+    assert.match(mainSource, /const APP_ROOT_PATH = path\.resolve\(__dirname\);/);
+    const resolver = /function isAllowedLocalFileUrl\(url: string\): boolean \{([\s\S]*?)\n\}/.exec(mainSource);
+    assert.ok(resolver, "isAllowedLocalFileUrl helper must exist");
+    assert.match(resolver[1], /parsed\.protocol !== "file:"/);
+    assert.match(resolver[1], /fileURLToPath\(parsed\)/);
+    assert.match(resolver[1], /path\.resolve\(fileURLToPath\(parsed\)\)/);
+    assert.match(resolver[1], /candidate === root \|\| candidate\.startsWith\(root \+ path\.sep\)/);
+    assert.match(resolver[1], /target === APP_ROOT_PATH \|\| target\.startsWith\(APP_ROOT_PATH \+ path\.sep\)/);
+
+    // A pending clipboard clear timer is released during shutdown.
+    assert.match(mainSource, /clipboardService\.dispose\(\)/);
 });
 
 test("every IPC handler validates the sender and the preload exposes a minimal frozen API", () => {

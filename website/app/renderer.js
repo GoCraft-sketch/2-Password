@@ -29,7 +29,11 @@
         history: false
     });
     function $(id) {
-        return document.getElementById(id);
+        const element = document.getElementById(id);
+        if (!element) {
+            throw new Error("Missing required element: #" + id);
+        }
+        return element;
     }
     const ui = {
         settingsBtn: $("settingsBtn"),
@@ -97,10 +101,23 @@
             return "ar-TN";
         return SUPPORTED_LANGUAGES.includes(lang) ? lang : DEFAULT_SETTINGS.language;
     }
+    function parseStrictInt(value) {
+        if (typeof value === "number") {
+            return Number.isFinite(value) ? Math.trunc(value) : null;
+        }
+        if (typeof value === "string") {
+            const trimmed = value.trim();
+            if (!/^[+-]?\d+$/.test(trimmed))
+                return null;
+            const parsed = Number(trimmed);
+            return Number.isSafeInteger(parsed) ? parsed : null;
+        }
+        return null;
+    }
     function clampInt(value, min, max, fallback) {
-        let parsed = parseInt(String(value), 10);
-        if (!isFinite(parsed))
-            parsed = fallback;
+        const parsed = parseStrictInt(value);
+        if (parsed === null)
+            return fallback;
         return Math.max(min, Math.min(max, parsed));
     }
     function sanitizeSettings(raw) {
@@ -108,7 +125,7 @@
         const out = Object.assign({}, DEFAULT_SETTINGS);
         const theme = src.theme;
         const separator = src.separator;
-        const batch = parseInt(String(src.batchCount), 10);
+        const batch = parseStrictInt(src.batchCount);
         out.language = normalizeLanguage(src.language);
         out.theme = THEMES.includes(theme) ? theme : "system";
         out.mode = src.mode === "passphrase" ? "passphrase" : "password";
@@ -121,7 +138,7 @@
             if (typeof value === "boolean")
                 out[key] = value;
         });
-        out.batchCount = BATCH_OPTIONS.includes(batch) ? batch : DEFAULT_SETTINGS.batchCount;
+        out.batchCount = batch !== null && BATCH_OPTIONS.includes(batch) ? batch : DEFAULT_SETTINGS.batchCount;
         return out;
     }
     function settingsPayload() {
@@ -557,6 +574,7 @@
         ui.strengthBar.setAttribute("aria-valuetext", ui.strengthLabel.textContent);
     }
     /* ---------- Copy and auto-clear ---------- */
+    let webCopySequence = 0;
     function clearButtonTimer(button) {
         if (button && button._resetTimer) {
             clearTimeout(button._resetTimer);
@@ -598,22 +616,34 @@
         }, 2200);
     }
     function fallbackCopy(text) {
+        const body = document.body;
+        if (!body || typeof document.execCommand !== "function")
+            return false;
         const textarea = document.createElement("textarea");
         textarea.value = text;
         textarea.setAttribute("readonly", "");
+        textarea.setAttribute("aria-hidden", "true");
+        textarea.tabIndex = -1;
         textarea.style.position = "fixed";
         textarea.style.left = "-9999px";
-        document.body.appendChild(textarea);
-        textarea.select();
-        var succeeded = false;
+        textarea.style.top = "0";
         try {
-            succeeded = Boolean(document.execCommand("copy"));
+            body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            if (typeof textarea.setSelectionRange === "function") {
+                textarea.setSelectionRange(0, text.length);
+            }
+            return Boolean(document.execCommand("copy"));
         }
         catch (error) {
             // execCommand can throw when the document is not focused or the browser blocks it.
+            return false;
         }
-        document.body.removeChild(textarea);
-        return succeeded;
+        finally {
+            if (textarea.parentNode === body)
+                body.removeChild(textarea);
+        }
     }
     function cancelWebClipboardClear() {
         if (state.webClearTimer) {
@@ -680,6 +710,7 @@
     async function copyValue(text, button, isItem) {
         if (!text)
             return;
+        const sequence = ++webCopySequence;
         try {
             if (bridge) {
                 const copied = await bridge.copyText(text, state.settings.autoClear ? AUTO_CLEAR_MS : 0);
@@ -688,7 +719,9 @@
             }
             else if (navigator.clipboard && window.isSecureContext) {
                 await navigator.clipboard.writeText(text);
-                scheduleWebClipboardClear(text);
+                // A newer copy owns the pending clear if this write finished late.
+                if (sequence === webCopySequence)
+                    scheduleWebClipboardClear(text);
             }
             else {
                 cancelWebClipboardClear();

@@ -19,8 +19,8 @@ const port = Number(process.env.CDP_PORT || 9420);
 const isWindows = process.platform === "win32";
 const profileDir = path.join(os.tmpdir(), `twopassword-e2e-${process.pid}`);
 
-const failures = [];
-function check(name: any, condition: any, detail: any = "") {
+const failures: string[] = [];
+function check(name: string, condition: unknown, detail: string = "") {
     if (condition) {
         console.log(`PASS  ${name}`);
     } else {
@@ -29,17 +29,23 @@ function check(name: any, condition: any, detail: any = "") {
     }
 }
 
-function sleep(ms: any) {
+function sleep(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function waitForTarget(targetPort = port, timeoutMs = 30000) {
+interface PageTarget {
+    type?: string;
+    url?: string;
+    webSocketDebuggerUrl: string;
+}
+
+async function waitForTarget(targetPort = port, timeoutMs = 30000): Promise<PageTarget> {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
         try {
             const response = await fetch(`http://127.0.0.1:${targetPort}/json/list`);
-            const targets = (await response.json()) as any[];
-            const page = targets.find((target: any) => target.type === "page" && /src\/index\.html/i.test(target.url));
+            const targets = (await response.json()) as PageTarget[];
+            const page = targets.find((target) => target.type === "page" && /src\/index\.html/i.test(target.url || ""));
             if (page) return page;
         } catch {
             // The app is still starting
@@ -49,17 +55,27 @@ async function waitForTarget(targetPort = port, timeoutMs = 30000) {
     throw new Error("Timed out waiting for the Electron page target");
 }
 
+interface PendingRequest {
+    resolve: (value: unknown) => void;
+    reject: (reason?: unknown) => void;
+}
+
+interface EvaluateResponse {
+    exceptionDetails?: { exception?: { description?: string }; text?: string };
+    result: { value: unknown };
+}
+
 class CDP {
     ws: WebSocket;
     nextId: number;
-    pending: Map<number, { resolve: (value: any) => void; reject: (reason?: any) => void }>;
+    pending: Map<number, PendingRequest>;
 
-    constructor(wsUrl: any) {
+    constructor(wsUrl: string) {
         this.ws = new WebSocket(wsUrl);
         this.nextId = 1;
         this.pending = new Map();
-        this.ws.addEventListener("message", (event: any) => {
-            const message = JSON.parse(event.data);
+        this.ws.addEventListener("message", (event) => {
+            const message = JSON.parse(event.data as string);
             if (message.id && this.pending.has(message.id)) {
                 const { resolve, reject } = this.pending.get(message.id)!;
                 this.pending.delete(message.id);
@@ -70,22 +86,22 @@ class CDP {
     }
 
     async open() {
-        await new Promise((resolve, reject) => {
-            this.ws.addEventListener("open", resolve, { once: true });
-            this.ws.addEventListener("error", reject, { once: true });
+        await new Promise<void>((resolve, reject) => {
+            this.ws.addEventListener("open", () => resolve(), { once: true });
+            this.ws.addEventListener("error", () => reject(new Error("CDP WebSocket error")), { once: true });
         });
     }
 
-    send(method: any, params: any = {}): Promise<any> {
-        return new Promise((resolve, reject) => {
+    send<T = unknown>(method: string, params: Record<string, unknown> = {}): Promise<T> {
+        return new Promise<T>((resolve, reject) => {
             const id = this.nextId++;
-            this.pending.set(id, { resolve, reject });
+            this.pending.set(id, { resolve: (value) => resolve(value as T), reject });
             this.ws.send(JSON.stringify({ id, method, params }));
         });
     }
 
-    async evaluate(expression: any): Promise<any> {
-        const result = await this.send("Runtime.evaluate", {
+    async evaluate<T = unknown>(expression: string): Promise<T> {
+        const result = await this.send<EvaluateResponse>("Runtime.evaluate", {
             expression,
             awaitPromise: true,
             returnByValue: true
@@ -94,7 +110,7 @@ class CDP {
             const detail = result.exceptionDetails.exception?.description || result.exceptionDetails.text;
             throw new Error(`Renderer exception: ${detail}`);
         }
-        return result.result.value;
+        return result.result.value as T;
     }
 
     close() {
@@ -106,7 +122,7 @@ class CDP {
     }
 }
 
-function readClipboard() {
+function readClipboard(): string | null {
     if (!isWindows) return null;
     try {
         return execFileSync(
@@ -119,11 +135,11 @@ function readClipboard() {
     }
 }
 
-async function waitForPageReady(cdp: any, attempts = 80) {
+async function waitForPageReady(cdp: CDP, attempts = 80): Promise<boolean> {
     let ready = false;
     for (let i = 0; i < attempts && !ready; i++) {
         try {
-            ready = await cdp.evaluate(`Boolean(
+            ready = await cdp.evaluate<boolean>(`Boolean(
                 document.readyState === 'complete' &&
                 document.getElementById('output') &&
                 window.passwordGenerator &&
@@ -137,7 +153,7 @@ async function waitForPageReady(cdp: any, attempts = 80) {
     return ready;
 }
 
-function writeClipboard(text: any) {
+function writeClipboard(text: string): void {
     if (!isWindows) return;
     for (let attempt = 0; attempt < 4; attempt++) {
         try {
@@ -154,7 +170,7 @@ function writeClipboard(text: any) {
     }
 }
 
-async function waitForClipboard(expected: any, timeoutMs = 5000) {
+async function waitForClipboard(expected: string, timeoutMs = 5000): Promise<string | null> {
     const deadline = Date.now() + timeoutMs;
     let current = readClipboard();
     while (current !== expected && Date.now() < deadline) {
@@ -169,7 +185,19 @@ async function waitForClipboard(expected: any, timeoutMs = 5000) {
  * clipboard from "another program", then requests a normal window close so
  * before-quit runs. Returns the clipboard contents after the process has exited.
  */
-async function runQuitClipboardScenario(label: any, portOffset: any, replace: any) {
+interface QuitScenarioResult {
+    label: string;
+    token: string;
+    replacement: string;
+    afterCopy: string | null;
+    afterReplacement: string | null;
+    finalClip: string | null;
+    exited: boolean;
+    exitCode: number | null;
+    error: string;
+}
+
+async function runQuitClipboardScenario(label: string, portOffset: number, replace: boolean): Promise<QuitScenarioResult> {
     const scenarioPort = port + 10 + portOffset;
     const scenarioProfile = path.join(os.tmpdir(), `twopassword-e2e-quit-${process.pid}-${portOffset}`);
     fs.rmSync(scenarioProfile, { recursive: true, force: true });
@@ -179,12 +207,12 @@ async function runQuitClipboardScenario(label: any, portOffset: any, replace: an
         stdio: ["ignore", "pipe", "pipe"],
         env: { ...process.env, ELECTRON_ENABLE_LOGGING: "0" }
     });
-    const exited = new Promise<any>((resolve) => {
+    const exited = new Promise<{ code: number | null; signal: string | null }>((resolve) => {
         child.once("exit", (code, signal) => resolve({ code, signal }));
     });
 
     let cdp: CDP | null = null;
-    const result: any = {
+    const result: QuitScenarioResult = {
         label,
         token: "",
         replacement: "",
@@ -225,7 +253,7 @@ async function runQuitClipboardScenario(label: any, portOffset: any, replace: an
             throw new Error(`CloseMainWindow returned ${closeOutput}`);
         }
 
-        const exit = await Promise.race([exited, new Promise((resolve) => setTimeout(() => resolve(null), 10000))]);
+        const exit = await Promise.race([exited, new Promise<null>((resolve) => setTimeout(() => resolve(null), 10000))]);
         result.exited = Boolean(exit);
         result.exitCode = exit ? exit.code : null;
         await sleep(200);
@@ -275,7 +303,7 @@ async function main() {
         if (!(await waitForPageReady(cdp))) throw new Error("Renderer page did not become ready in time");
 
         // ---------- 1) Startup and default generation ----------
-        const initial = await cdp.evaluate(`JSON.stringify({
+        const initial = await cdp.evaluate<string>(`JSON.stringify({
             title: document.title,
             lang: document.documentElement.lang,
             dir: document.documentElement.dir,
@@ -314,7 +342,7 @@ async function main() {
         );
         check(
             "browser globals publish the shared core modules",
-            s.coreGlobals.every((type: any) => type === "object") && s.browserCoreMatches === true,
+            s.coreGlobals.every((type: unknown) => type === "object") && s.browserCoreMatches === true,
             JSON.stringify({ coreGlobals: s.coreGlobals, browserCoreMatches: s.browserCoreMatches })
         );
         check("shows entropy badge", /104/.test(s.entropy), s.entropy);
@@ -333,7 +361,7 @@ async function main() {
         );
 
         // ---------- 2) Mode, language, and theme ----------
-        const interaction = await cdp.evaluate(`(async () => {
+        const interaction = await cdp.evaluate<string>(`(async () => {
             const $ = (id) => document.getElementById(id);
             const out = {};
 
@@ -435,19 +463,19 @@ async function main() {
         const passphraseParts = r.passphrase.split("-");
         check(
             "passphrase mode generates 6 EFF words",
-            passphraseParts.length === 6 && passphraseParts.every((w: any) => /^[a-z-]+$/.test(w)),
+            passphraseParts.length === 6 && passphraseParts.every((w: string) => /^[a-z-]+$/.test(w)),
             "checked generated passphrase format"
         );
         check("passphrase mode toggles option panels", r.passHidden === false && r.pwdHidden === true);
         check("passphrase entropy is 78 bits", /78/.test(r.passEntropy), r.passEntropy);
         check(
             "batch generation returns 5 results",
-            Array.isArray(r.rows) && r.rows.length === 5 && r.rows.every((p: any) => p.length === 12),
+            Array.isArray(r.rows) && r.rows.length === 5 && r.rows.every((p: string) => p.length === 12),
             `count=${Array.isArray(r.rows) ? r.rows.length : typeof r.rows}`
         );
         check(
             "exclude similar removes similar characters",
-            r.rows.every((p: any) => !/[lI1O0o5S8B2Z6G]/.test(p)),
+            r.rows.every((p: string) => !/[lI1O0o5S8B2Z6G]/.test(p)),
             "checked generated batch rows"
         );
         check("batch results match primary output", r.rows[0] === r.primary);
@@ -515,7 +543,7 @@ async function main() {
 
         // ---------- 2b) All ten languages ----------
         const languages = JSON.parse(
-            await cdp.evaluate(`(async () => {
+            await cdp.evaluate<string>(`(async () => {
             const $ = (id) => document.getElementById(id);
             const results = {};
             const codes = [...document.querySelectorAll('#langMenu .lang-option')].map((o) => o.getAttribute('data-lang'));
@@ -584,7 +612,7 @@ async function main() {
 
         // ---------- 2c) Keyboard navigation inside the language menu ----------
         const langKeyboard = JSON.parse(
-            await cdp.evaluate(`(async () => {
+            await cdp.evaluate<string>(`(async () => {
             const toggle = document.getElementById('langToggle');
             const menu = document.getElementById('langMenu');
             const key = (el, k) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
@@ -636,7 +664,7 @@ async function main() {
 
         // ---------- 2d) The window has a fixed size and cannot be resized programmatically ----------
         const fixedWindow = JSON.parse(
-            await cdp.evaluate(`(async () => {
+            await cdp.evaluate<string>(`(async () => {
             const before = { w: outerWidth, h: outerHeight, iw: innerWidth, ih: innerHeight };
             window.resizeTo(Math.min(1400, screen.availWidth), Math.min(1000, screen.availHeight));
             await new Promise((r) => setTimeout(r, 700));
@@ -715,7 +743,7 @@ async function main() {
         }
 
         // ---------- 5) Renderer keyboard shortcuts ----------
-        const shortcut = await cdp.evaluate(`(async () => {
+        const shortcut = await cdp.evaluate<string>(`(async () => {
             const btn = document.getElementById('copyBtn');
             btn.textContent = 'ready';
             btn.classList.remove('copied', 'copy-error', 'copy-cleared');

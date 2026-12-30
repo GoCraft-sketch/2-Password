@@ -8,9 +8,10 @@
  * and PWA continue using `src/i18n.js` directly.
  */
 
+import type { I18nModule } from "../types/shared/facades.js";
 import type { LanguageCode } from "../types/shared/settings.js";
 
-const defaultI18n = require("../src/i18n.js") as Translator;
+const defaultI18n = require("../src/i18n.js") as I18nModule;
 
 export interface Translator {
     normalize(lang: string): LanguageCode;
