@@ -208,7 +208,7 @@ test("sanitizeSettings drops unknown keys and resists prototype pollution", () =
     assert.equal(clean.evil, undefined);
     assert.equal(clean.length, 20);
     assert.equal(Object.getPrototypeOf(clean), Object.prototype);
-    assert.equal(({} as any).polluted, undefined);
+    assert.equal(({} as Record<string, unknown>).polluted, undefined);
     assert.deepEqual(Object.keys(clean).sort(), Object.keys(DEFAULT_SETTINGS).sort());
 
     // Arrays and non-objects are treated as invalid input.

@@ -16,7 +16,29 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"))
 const indexHtml = fs.readFileSync(path.join(root, "website", "index.html"), "utf8");
 const downloadHtml = fs.readFileSync(path.join(root, "website", "download.html"), "utf8");
 
-function pngSize(filePath: any) {
+interface ManifestShortcut {
+    name: string;
+    url: string;
+    icons?: Array<{ src: string }>;
+}
+
+interface WebManifest {
+    id: string;
+    start_url: string;
+    scope: string;
+    lang: string;
+    dir: string;
+    display_override: string[];
+    icons: Array<{ src: string; sizes: string }>;
+    screenshots: Array<{ src: string; sizes: string; form_factor: string }>;
+    shortcuts: ManifestShortcut[];
+}
+
+interface DownloadMeta {
+    files: Array<{ name: string; size: string; sha256: string }>;
+}
+
+function pngSize(filePath: string) {
     const buffer = fs.readFileSync(filePath);
     assert.equal(buffer.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", `${filePath} is not a PNG`);
     return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
@@ -96,7 +118,7 @@ test("website/app/index.html matches the generator output (PWA shell)", () => {
 });
 
 test("PWA manifest is complete and every referenced file exists", () => {
-    const manifest = JSON.parse(fs.readFileSync(path.join(appDir, "manifest.webmanifest"), "utf8"));
+    const manifest = JSON.parse(fs.readFileSync(path.join(appDir, "manifest.webmanifest"), "utf8")) as WebManifest;
     assert.equal(manifest.id, "./");
     assert.equal(manifest.start_url, "./index.html");
     assert.equal(manifest.scope, "./");
@@ -124,7 +146,7 @@ test("PWA manifest is complete and every referenced file exists", () => {
     assert.deepEqual([...formFactors].sort(), ["narrow", "wide"]);
 
     assert.ok(Array.isArray(manifest.shortcuts) && manifest.shortcuts.length >= 2);
-    const modes = manifest.shortcuts.map((shortcut: any) => {
+    const modes = manifest.shortcuts.map((shortcut) => {
         const url = new URL(shortcut.url, "https://example.invalid/app/");
         assert.equal(url.pathname.endsWith("/index.html"), true);
         assert.ok(shortcut.name && shortcut.url);
@@ -228,9 +250,9 @@ test("uninstall FAQ documents accurate removal steps for every install method", 
 });
 
 test("landing pages show the current download sizes and the installer/download icon update", () => {
-    const meta = JSON.parse(fs.readFileSync(path.join(downloadsDir, "downloads.json"), "utf8"));
-    const size = (name: any) => {
-        const entry = meta.files.find((file: any) => file.name === name);
+    const meta = JSON.parse(fs.readFileSync(path.join(downloadsDir, "downloads.json"), "utf8")) as DownloadMeta;
+    const size = (name: string) => {
+        const entry = meta.files.find((file) => file.name === name);
         assert.ok(entry, `downloads.json is missing ${name}`);
         return entry.size;
     };
@@ -320,8 +342,8 @@ test("deploy-time size labels follow the rebuilt artifacts on both landing pages
 });
 
 test("WinGet manifests match the published installer URL and SHA-256 checksum", () => {
-    const meta = JSON.parse(fs.readFileSync(path.join(downloadsDir, "downloads.json"), "utf8"));
-    const setup = meta.files.find((file: any) => file.name === "2 Password Setup.exe");
+    const meta = JSON.parse(fs.readFileSync(path.join(downloadsDir, "downloads.json"), "utf8")) as DownloadMeta;
+    const setup = meta.files.find((file) => file.name === "2 Password Setup.exe");
     assert.ok(setup, "downloads.json is missing 2 Password Setup.exe");
     const sums = fs.readFileSync(path.join(downloadsDir, "SHA256SUMS.txt"), "utf8");
     assert.ok(

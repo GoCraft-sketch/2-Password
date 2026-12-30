@@ -8,10 +8,23 @@
  * only run when the user explicitly requests them from the menu.
  */
 
+import type { TextTranslator } from "../types/shared/facades.js";
+
 export type MessageBoxType = "none" | "info" | "error" | "question" | "warning";
 
-export interface UpdateTranslator {
-    t(key: string, vars?: Record<string, string | number>): string;
+export type UpdateTranslator = TextTranslator;
+
+/** Release metadata carried by electron-updater's update events. */
+export interface UpdateInfoLike {
+    version?: string;
+}
+
+/** Event-specific listener signatures used by the updater adapter. */
+export interface AutoUpdaterEvents {
+    "update-not-available": (info?: UpdateInfoLike | null) => void;
+    "update-available": (info?: UpdateInfoLike | null) => void;
+    "update-downloaded": (info?: UpdateInfoLike | null) => void;
+    error: (error?: unknown) => void;
 }
 
 export interface AutoUpdaterLike {
@@ -19,7 +32,7 @@ export interface AutoUpdaterLike {
     autoInstallOnAppQuit: boolean;
     allowPrerelease: boolean;
     allowDowngrade: boolean;
-    on(event: string, listener: (...args: any[]) => void): unknown;
+    on<E extends keyof AutoUpdaterEvents>(event: E, listener: AutoUpdaterEvents[E]): unknown;
     downloadUpdate(): Promise<unknown>;
     quitAndInstall(): void;
     checkForUpdates(): Promise<unknown>;
@@ -88,7 +101,7 @@ export class UpdateService {
         this.#logger.error(context, error instanceof Error ? error.message : String(error));
     }
 
-    async #handleUpdateAvailable(info: { version?: string } | null | undefined): Promise<void> {
+    async #handleUpdateAvailable(info?: UpdateInfoLike | null): Promise<void> {
         try {
             const version = info && info.version ? String(info.version) : "";
             const choice = await this.#showChoiceDialog(
@@ -106,7 +119,7 @@ export class UpdateService {
         }
     }
 
-    async #handleUpdateDownloaded(info: { version?: string } | null | undefined): Promise<void> {
+    async #handleUpdateDownloaded(info?: UpdateInfoLike | null): Promise<void> {
         try {
             const version = info && info.version ? String(info.version) : "";
             const choice = await this.#showChoiceDialog(
@@ -155,12 +168,13 @@ export class UpdateService {
             this.#showInfoDialog(this.#t("updateNotAvailableTitle"), this.#t("updateNotAvailableDetail", { version: this.#appVersion }));
         });
 
-        updater.on("update-available", (info: { version?: string } | null | undefined) => this.#handleUpdateAvailable(info));
+        updater.on("update-available", (info) => this.#handleUpdateAvailable(info));
 
-        updater.on("update-downloaded", (info: { version?: string } | null | undefined) => this.#handleUpdateDownloaded(info));
+        updater.on("update-downloaded", (info) => this.#handleUpdateDownloaded(info));
 
-        updater.on("error", (error: { message?: unknown } | null | undefined) => {
-            const raw = error && error.message ? flattenControlCharacters(String(error.message)).slice(0, 240) : "";
+        updater.on("error", (error) => {
+            const message = error && typeof error === "object" && "message" in error ? (error as { message?: unknown }).message : undefined;
+            const raw = message ? flattenControlCharacters(String(message)).slice(0, 240) : "";
             const extra = raw ? `\n\n(${raw})` : "";
             this.#showInfoDialog(this.#t("updateErrorTitle"), this.#t("updateErrorDetail") + extra, "error");
         });

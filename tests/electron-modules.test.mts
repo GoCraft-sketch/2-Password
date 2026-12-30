@@ -7,16 +7,43 @@ const { WindowManager } = require("../electron/window-manager.js");
 const { MenuBuilder } = require("../electron/menu-builder.js");
 const { IpcController } = require("../electron/ipc-controller.js");
 
+type Listener = (...args: unknown[]) => void;
+
+interface FakeWindowOptions {
+    width: number;
+    height: number;
+    resizable: boolean;
+    maximizable?: boolean;
+    fullscreenable?: boolean;
+    backgroundColor?: string;
+    webPreferences: Record<string, unknown> & { preload?: string; devTools?: boolean; sandbox?: boolean };
+    [key: string]: unknown;
+}
+
+interface FakeBounds {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
+interface FakeTimer {
+    id: number;
+    callback: () => void;
+    ms: number;
+    cleared: boolean;
+}
+
 class FakeWebContents {
-    [key: string]: any;
+    listeners: Map<string, Listener>;
     constructor() {
         this.listeners = new Map();
     }
-    on(event: any, handler: any) {
+    on(event: string, handler: Listener) {
         this.listeners.set(event, handler);
         return this;
     }
-    emit(event: any, ...args: any[]) {
+    emit(event: string, ...args: unknown[]) {
         const handler = this.listeners.get(event);
         if (handler) handler(...args);
         return this;
@@ -24,9 +51,24 @@ class FakeWebContents {
 }
 
 class FakeBrowserWindow {
-    [key: string]: any;
-    static instances: any[] = [];
-    constructor(options: any) {
+    static instances: FakeBrowserWindow[] = [];
+    options: FakeWindowOptions;
+    webContents: FakeWebContents;
+    listeners: Map<string, Listener[]>;
+    destroyed: boolean;
+    resizable: boolean;
+    size: [number, number];
+    normalBounds: FakeBounds;
+    maximized: boolean;
+    minimized: boolean;
+    fullScreen: boolean;
+    shown: boolean;
+    focused: boolean;
+    loadedFile: string | null;
+    backgrounds: string[];
+    resizableCalls: boolean[];
+
+    constructor(options: FakeWindowOptions) {
         this.options = options;
         this.webContents = new FakeWebContents();
         this.listeners = new Map();
@@ -47,23 +89,24 @@ class FakeBrowserWindow {
     static reset() {
         FakeBrowserWindow.instances = [];
     }
-    on(event: any, handler: any) {
+    on(event: string, handler: Listener) {
         const handlers = this.listeners.get(event) || [];
         handlers.push(handler);
         this.listeners.set(event, handlers);
         return this;
     }
-    once(event: any, handler: any) {
+    once(event: string, handler: Listener) {
         return this.on(event, handler);
     }
-    emit(event: any, ...args: any[]) {
+    emit(event: string, ...args: unknown[]) {
         for (const handler of [...(this.listeners.get(event) || [])]) {
             handler(...args);
         }
         return this;
     }
-    loadFile(file: any) {
+    loadFile(file: string): unknown {
         this.loadedFile = file;
+        return undefined;
     }
     show() {
         this.shown = true;
@@ -80,12 +123,12 @@ class FakeBrowserWindow {
     isResizable() {
         return this.resizable;
     }
-    setResizable(value: any) {
+    setResizable(value: boolean) {
         this.resizableCalls.push(value);
         this.resizable = value;
         return this;
     }
-    setSize(width: any, height: any) {
+    setSize(width: number, height: number) {
         this.size = [width, height];
         this.normalBounds.width = width;
         this.normalBounds.height = height;
@@ -106,7 +149,7 @@ class FakeBrowserWindow {
     getNormalBounds() {
         return { ...this.normalBounds };
     }
-    setBackgroundColor(color: any) {
+    setBackgroundColor(color: string) {
         this.backgrounds.push(color);
     }
     unmaximize() {
@@ -118,11 +161,11 @@ class FakeBrowserWindow {
 }
 FakeBrowserWindow.instances = [];
 
-function createWindowManager(overrides = {}) {
+function createWindowManager(overrides: Record<string, unknown> = {}) {
     FakeBrowserWindow.reset();
-    const saved: any[] = [];
-    const timers: any[] = [];
-    const cleared: any[] = [];
+    const saved: Array<{ bounds: unknown; immediate: boolean }> = [];
+    const timers: FakeTimer[] = [];
+    const cleared: number[] = [];
     let nextId = 1;
     const manager = new WindowManager({
         BrowserWindow: FakeBrowserWindow,
@@ -133,13 +176,13 @@ function createWindowManager(overrides = {}) {
         preloadPath: "C:/app/preload.js",
         indexHtmlPath: "C:/app/index.html",
         isDev: false,
-        saveBounds: (bounds: any, immediate: any) => saved.push({ bounds, immediate }),
-        setTimeoutFn: (callback: any, ms: any) => {
+        saveBounds: (bounds: unknown, immediate: boolean) => saved.push({ bounds, immediate }),
+        setTimeoutFn: (callback: () => void, ms: number) => {
             const timer = { id: nextId++, callback, ms, cleared: false };
             timers.push(timer);
             return timer.id;
         },
-        clearTimeoutFn: (id: any) => {
+        clearTimeoutFn: (id: number) => {
             cleared.push(id);
             const timer = timers.find((item) => item.id === id);
             if (timer) timer.cleared = true;
@@ -201,7 +244,7 @@ test("WindowManager builds the fixed-size window with hardened webPreferences", 
 
 test("WindowManager enforces the fixed size on resize, maximize, and ready-to-show", () => {
     const { manager, timers } = createWindowManager();
-    const events: any[] = [];
+    const events: string[] = [];
     const window = manager.createMainWindow();
 
     window.emit("will-resize", { preventDefault: () => events.push("prevented") });
@@ -247,11 +290,11 @@ test("WindowManager persists debounced bounds and flushes on close", () => {
     window.emit("move");
     assert.equal(saved.length, 0);
     assert.equal(timers.filter((timer) => timer.ms === 350 && !timer.cleared).length, 1);
-    const first = timers.find((timer) => timer.ms === 350);
+    const first = timers.find((timer) => timer.ms === 350)!;
     window.emit("move");
     assert.equal(first.cleared, true, "a newer move must cancel the pending save");
 
-    const second = timers.filter((timer) => timer.ms === 350 && !timer.cleared).at(-1);
+    const second = timers.filter((timer) => timer.ms === 350 && !timer.cleared).at(-1)!;
     window.maximized = true;
     second.callback();
     assert.equal(saved.length, 1);
@@ -263,14 +306,14 @@ test("WindowManager persists debounced bounds and flushes on close", () => {
     assert.equal(window.backgrounds.at(-1), "#0b1220");
 
     // Close flushes immediately; closed clears the reference and notifies the callback.
-    const closed = [];
-    const { manager: manager2, saved: saved2 } = createWindowManager({ onWindowClosed: (win: any) => closed.push(win) });
+    const closed: unknown[] = [];
+    const { manager: manager2, saved: saved2 } = createWindowManager({ onWindowClosed: (win: unknown) => closed.push(win) });
     const window2 = manager2.createMainWindow();
     window2.emit("resize");
     const pending = saved2.length;
     window2.emit("close");
     assert.equal(saved2.length, pending + 1);
-    assert.equal(saved2.at(-1).immediate, true);
+    assert.equal(saved2.at(-1)!.immediate, true);
     window2.emit("closed");
     assert.equal(manager2.window, null);
     assert.equal(closed.length, 1);
@@ -297,7 +340,7 @@ test("WindowManager reuses a live main window and logs loadFile rejections", asy
     }
     const { manager: rejectingManager } = createWindowManager({
         BrowserWindow: RejectingWindow,
-        logger: { error: (...args: any[]) => errors.push(args.join(" ")) }
+        logger: { error: (...args: unknown[]) => errors.push(args.join(" ")) }
     });
     rejectingManager.createMainWindow();
     await new Promise((resolve) => setImmediate(resolve));
@@ -330,14 +373,29 @@ test("WindowManager ignores invalid bounds and exposes showMainWindow/dispose", 
     assert.equal(manager.showMainWindow(), false);
 });
 
-function createMenuBuilder(overrides: any = {}) {
-    const record: any = { templates: [], installed: [], callbacks: [] };
+interface MenuItemTemplate {
+    label?: string;
+    role?: string;
+    enabled?: boolean;
+    accelerator?: string;
+    click?: () => void;
+    submenu?: MenuItemTemplate[];
+}
+
+interface MenuRecord {
+    templates: MenuItemTemplate[][];
+    installed: unknown[];
+    callbacks: string[];
+}
+
+function createMenuBuilder(overrides: Record<string, unknown> = {}) {
+    const record: MenuRecord = { templates: [], installed: [], callbacks: [] };
     const Menu = {
-        buildFromTemplate(template: any) {
+        buildFromTemplate(template: MenuItemTemplate[]) {
             record.templates.push(template);
             return { template };
         },
-        setApplicationMenu(menu: any) {
+        setApplicationMenu(menu: unknown) {
             record.installed.push(menu);
         }
     };
@@ -351,7 +409,7 @@ function createMenuBuilder(overrides: any = {}) {
     };
     const builder = new MenuBuilder({
         Menu,
-        i18n: { t: (key: any) => `t:${key}` },
+        i18n: { t: (key: string) => `t:${key}` },
         appTitle: "2 Password",
         isMac: false,
         isDev: false,
@@ -363,10 +421,10 @@ function createMenuBuilder(overrides: any = {}) {
     return { builder, record };
 }
 
-function findItem(template: any, label: any) {
+function findItem(template: MenuItemTemplate[], label: string): MenuItemTemplate | null {
     const stack = [...template];
     while (stack.length) {
-        const item = stack.shift();
+        const item = stack.shift() as MenuItemTemplate;
         if (item.label === label) return item;
         if (Array.isArray(item.submenu)) stack.push(...item.submenu);
     }
@@ -375,38 +433,41 @@ function findItem(template: any, label: any) {
 
 test("MenuBuilder builds the localized non-macOS menu and routes commands to callbacks", () => {
     const { builder, record } = createMenuBuilder();
-    const template = builder.buildTemplate();
+    const template: MenuItemTemplate[] = builder.buildTemplate();
     assert.deepEqual(
-        template.map((menu: any) => menu.label),
+        template.map((menu) => menu.label),
         ["t:menuFile", "t:menuEdit", "t:menuView", "t:menuWindow", "t:menuHelp"]
     );
 
     const file = template[0];
-    assert.equal(findItem(file.submenu, "t:menuGenerate").accelerator, "CmdOrCtrl+G");
-    assert.equal(findItem(file.submenu, "t:menuCopyPassword").accelerator, "CmdOrCtrl+Shift+C");
-    assert.equal(findItem(file.submenu, "t:menuSettings").accelerator, "CmdOrCtrl+,");
-    assert.equal(findItem(file.submenu, "t:menuUpdatesUnavailable"), null, "updatesSupported omits the unavailable entry");
-    assert.equal(findItem(file.submenu, "t:menuQuit").role, "quit");
+    const fileSubmenu = file.submenu as MenuItemTemplate[];
+    assert.equal(findItem(fileSubmenu, "t:menuGenerate")?.accelerator, "CmdOrCtrl+G");
+    assert.equal(findItem(fileSubmenu, "t:menuCopyPassword")?.accelerator, "CmdOrCtrl+Shift+C");
+    assert.equal(findItem(fileSubmenu, "t:menuSettings")?.accelerator, "CmdOrCtrl+,");
+    assert.equal(findItem(fileSubmenu, "t:menuUpdatesUnavailable"), null, "updatesSupported omits the unavailable entry");
+    assert.equal(findItem(fileSubmenu, "t:menuQuit")?.role, "quit");
 
     // Production build: no reload or DevTools entries in the View menu.
-    const view = findItem(template, "t:menuView");
+    const view = findItem(template, "t:menuView") as MenuItemTemplate;
+    const viewSubmenu = view.submenu as MenuItemTemplate[];
     assert.equal(
-        view.submenu.some((item: any) => item.role === "reload" || item.role === "toggleDevTools"),
+        viewSubmenu.some((item) => item.role === "reload" || item.role === "toggleDevTools"),
         false
     );
 
-    const help = findItem(template, "t:menuHelp");
-    const updatesItem = findItem(help.submenu, "t:menuCheckUpdates");
+    const help = findItem(template, "t:menuHelp") as MenuItemTemplate;
+    const helpSubmenu = help.submenu as MenuItemTemplate[];
+    const updatesItem = findItem(helpSubmenu, "t:menuCheckUpdates") as MenuItemTemplate;
     assert.equal(updatesItem.enabled, true);
-    assert.equal(typeof findItem(help.submenu, "t:menuAbout").click, "function");
+    assert.equal(typeof findItem(helpSubmenu, "t:menuAbout")?.click, "function");
     assert.equal(typeof updatesItem.click, "function");
 
-    findItem(help.submenu, "t:menuAbout").click();
-    updatesItem.click();
-    findItem(file.submenu, "t:menuGenerate").click();
-    findItem(file.submenu, "t:menuCopyPassword").click();
-    findItem(file.submenu, "t:menuSettings").click();
-    findItem(template[1].submenu, "t:menuCopy").click();
+    findItem(helpSubmenu, "t:menuAbout")?.click?.();
+    updatesItem.click?.();
+    findItem(fileSubmenu, "t:menuGenerate")?.click?.();
+    findItem(fileSubmenu, "t:menuCopyPassword")?.click?.();
+    findItem(fileSubmenu, "t:menuSettings")?.click?.();
+    findItem(template[1].submenu as MenuItemTemplate[], "t:menuCopy")?.click?.();
     assert.deepEqual(record.callbacks, ["about", "checkUpdates", "generate", "copyPassword", "settings", "copySelection"]);
 
     const menu = builder.build();
@@ -416,50 +477,68 @@ test("MenuBuilder builds the localized non-macOS menu and routes commands to cal
 
 test("MenuBuilder handles macOS layout, dev entries, and unavailable updates", () => {
     const mac = createMenuBuilder({ isMac: true, isDev: true, updatesSupported: false, isPackaged: false });
-    const template = mac.builder.buildTemplate();
-    assert.equal(template[0].label, "2 Password");
-    assert.ok(template[0].submenu.some((item: any) => item.role === "hide"));
-    assert.ok(template[0].submenu.some((item: any) => item.role === "quit"));
-    const unavailable = findItem(template[0].submenu, "t:menuUpdatesUnavailable");
+    const template: MenuItemTemplate[] = mac.builder.buildTemplate();
+    const appMenu = template[0];
+    const appSubmenu = appMenu.submenu as MenuItemTemplate[];
+    assert.equal(appMenu.label, "2 Password");
+    assert.ok(appSubmenu.some((item) => item.role === "hide"));
+    assert.ok(appSubmenu.some((item) => item.role === "quit"));
+    const unavailable = findItem(appSubmenu, "t:menuUpdatesUnavailable");
     assert.ok(unavailable);
     assert.equal(unavailable.enabled, false);
 
-    const view = findItem(template, "t:menuView");
-    assert.ok(view.submenu.some((item: any) => item.role === "reload" && item.label === "t:menuReload"));
-    assert.ok(view.submenu.some((item: any) => item.role === "toggleDevTools" && item.label === "t:menuDevTools"));
+    const view = findItem(template, "t:menuView") as MenuItemTemplate;
+    const viewSubmenu = view.submenu as MenuItemTemplate[];
+    assert.ok(viewSubmenu.some((item) => item.role === "reload" && item.label === "t:menuReload"));
+    assert.ok(viewSubmenu.some((item) => item.role === "toggleDevTools" && item.label === "t:menuDevTools"));
 
     // macOS uses Cmd+Q/close from the app menu and adds zoom in the Window menu.
-    const file = findItem(template, "t:menuFile");
+    const file = findItem(template, "t:menuFile") as MenuItemTemplate;
+    const fileSubmenu = file.submenu as MenuItemTemplate[];
     assert.equal(
-        file.submenu.some((item: any) => item.label === "t:menuCloseWindow" && item.role === "close"),
+        fileSubmenu.some((item) => item.label === "t:menuCloseWindow" && item.role === "close"),
         true
     );
-    const windowMenu = findItem(template, "t:menuWindow");
-    assert.ok(windowMenu.submenu.some((item: any) => item.role === "zoom" && item.label === "t:menuZoom"));
+    const windowMenu = findItem(template, "t:menuWindow") as MenuItemTemplate;
+    const windowSubmenu = windowMenu.submenu as MenuItemTemplate[];
+    assert.ok(windowSubmenu.some((item) => item.role === "zoom" && item.label === "t:menuZoom"));
     assert.equal(findItem(template, "t:menuHelp"), null, "macOS has no Help menu");
-    assert.equal(findItem(template[0].submenu, "t:menuCheckUpdates"), null);
+    assert.equal(findItem(appSubmenu, "t:menuCheckUpdates"), null);
 
     const windows = createMenuBuilder({ updatesSupported: false, isPackaged: false });
-    const winTemplate = windows.builder.buildTemplate();
-    const winFile = findItem(winTemplate, "t:menuFile");
-    const winUnavailable = findItem(winFile.submenu, "t:menuUpdatesUnavailable");
+    const winTemplate: MenuItemTemplate[] = windows.builder.buildTemplate();
+    const winFile = findItem(winTemplate, "t:menuFile") as MenuItemTemplate;
+    const winFileSubmenu = winFile.submenu as MenuItemTemplate[];
+    const winUnavailable = findItem(winFileSubmenu, "t:menuUpdatesUnavailable");
     assert.ok(winUnavailable);
     assert.equal(winUnavailable.enabled, false);
-    const winHelp = findItem(winTemplate, "t:menuHelp");
-    const winUpdates = winHelp.submenu.find((item: any) => item.label === "t:menuUpdatesUnavailable");
+    const winHelp = findItem(winTemplate, "t:menuHelp") as MenuItemTemplate;
+    const winHelpSubmenu = winHelp.submenu as MenuItemTemplate[];
+    const winUpdates = winHelpSubmenu.find((item) => item.label === "t:menuUpdatesUnavailable") as MenuItemTemplate;
     assert.equal(winUpdates.enabled, false);
 
     // Unpackaged builds with update support available still disable the check until packaged.
     const unpackaged = createMenuBuilder({ updatesSupported: true, isPackaged: false });
-    const unpackagedHelp = findItem(unpackaged.builder.buildTemplate(), "t:menuHelp");
-    assert.equal(unpackagedHelp.submenu.find((item: any) => item.label === "t:menuCheckUpdates").enabled, false);
+    const unpackagedTemplate: MenuItemTemplate[] = unpackaged.builder.buildTemplate();
+    const unpackagedHelp = findItem(unpackagedTemplate, "t:menuHelp") as MenuItemTemplate;
+    const unpackagedHelpSubmenu = unpackagedHelp.submenu as MenuItemTemplate[];
+    const unpackagedUpdates = unpackagedHelpSubmenu.find((item) => item.label === "t:menuCheckUpdates") as MenuItemTemplate;
+    assert.equal(unpackagedUpdates.enabled, false);
 });
 
-function createIpcHarness(overrides: any = {}) {
-    const handlers = new Map();
+type IpcHandler = (...args: unknown[]) => unknown;
+
+interface IpcRecord {
+    clipboard: Array<{ text: unknown; clearAfterMs: unknown }>;
+    saved: unknown[];
+    settings: unknown[];
+}
+
+function createIpcHarness(overrides: Record<string, unknown> = {}) {
+    const handlers = new Map<string, IpcHandler>();
     let handleCount = 0;
     const ipcMain = {
-        handle(channel: any, handler: any) {
+        handle(channel: string, handler: IpcHandler) {
             if (handlers.has(channel)) {
                 throw new Error(`Attempted to register a second handler for '${channel}'`);
             }
@@ -467,9 +546,9 @@ function createIpcHarness(overrides: any = {}) {
             handlers.set(channel, handler);
         }
     };
-    const record: any = { clipboard: [], saved: [], settings: [] };
+    const record: IpcRecord = { clipboard: [], saved: [], settings: [] };
     const clipboardService = {
-        async copyText(text: any, clearAfterMs: any) {
+        async copyText(text: unknown, clearAfterMs: unknown) {
             record.clipboard.push({ text, clearAfterMs });
             return true;
         }
@@ -477,7 +556,7 @@ function createIpcHarness(overrides: any = {}) {
     const settings = { language: "en", length: 16 };
     const settingsRepository = {
         get: () => ({ ...settings }),
-        set(patch: any) {
+        set(patch: Record<string, unknown>) {
             record.settings.push(patch);
             Object.assign(settings, patch);
             return { ...settings };
@@ -486,10 +565,10 @@ function createIpcHarness(overrides: any = {}) {
     const validEvent = { sender: { id: "main-window" } };
     const controller = new IpcController({
         ipcMain,
-        isAuthorizedSender: (event: any) => event === validEvent,
+        isAuthorizedSender: (event: unknown) => event === validEvent,
         clipboardService,
         settingsRepository,
-        onSettingsSaved: (next: any) => record.saved.push(next),
+        onSettingsSaved: (next: unknown) => record.saved.push(next),
         ...overrides
     });
     return { controller, handlers, record, validEvent, handleCalls: () => handleCount };
@@ -503,22 +582,23 @@ test("IpcController registers the three channels and rejects unauthorized sender
     assert.deepEqual([...handlers.keys()].sort(), ["clipboard:write-text", "settings:load", "settings:save"]);
 
     const foreign = { sender: { id: "other" } };
-    for (const [channel, args] of [
+    const unauthorizedCalls: Array<[string, unknown[]]> = [
         ["clipboard:write-text", ["secret", 5000]],
         ["settings:load", []],
         ["settings:save", [{ language: "fr" }]]
-    ]) {
-        await assert.rejects(async () => handlers.get(channel)(foreign, ...args), /Unauthorized IPC sender/);
+    ];
+    for (const [channel, args] of unauthorizedCalls) {
+        await assert.rejects(async () => handlers.get(channel)!(foreign, ...args), /Unauthorized IPC sender/);
     }
     assert.deepEqual(record.clipboard, []);
     assert.deepEqual(record.settings, []);
     assert.deepEqual(record.saved, []);
 
-    assert.equal(await handlers.get("clipboard:write-text")(validEvent, "secret", 5000), true);
+    assert.equal(await handlers.get("clipboard:write-text")!(validEvent, "secret", 5000), true);
     assert.deepEqual(record.clipboard, [{ text: "secret", clearAfterMs: 5000 }]);
 
-    assert.deepEqual(handlers.get("settings:load")(validEvent), { language: "en", length: 16 });
-    const saved = handlers.get("settings:save")(validEvent, { language: "fr" });
+    assert.deepEqual(handlers.get("settings:load")!(validEvent), { language: "en", length: 16 });
+    const saved = handlers.get("settings:save")!(validEvent, { language: "fr" });
     assert.deepEqual(saved, { language: "fr", length: 16 });
     assert.deepEqual(record.settings, [{ language: "fr" }]);
     assert.deepEqual(record.saved, [{ language: "fr", length: 16 }]);
@@ -529,16 +609,16 @@ test("IpcController sanitizes non-object settings patches and reports missing se
     controller.register();
 
     for (const hostile of [null, undefined, "string", 42, ["array"]]) {
-        handlers.get("settings:save")(validEvent, hostile);
+        handlers.get("settings:save")!(validEvent, hostile);
     }
     assert.deepEqual(record.settings, [{}, {}, {}, {}, {}]);
 
     const missing = createIpcHarness({ clipboardService: null, settingsRepository: null });
     missing.controller.register();
     await assert.rejects(
-        async () => missing.handlers.get("clipboard:write-text")(missing.validEvent, "secret", 5000),
+        async () => missing.handlers.get("clipboard:write-text")!(missing.validEvent, "secret", 5000),
         /Clipboard service is not initialized/
     );
-    await assert.rejects(async () => missing.handlers.get("settings:load")(missing.validEvent), /Settings store is not initialized/);
-    await assert.rejects(async () => missing.handlers.get("settings:save")(missing.validEvent, {}), /Settings store is not initialized/);
+    await assert.rejects(async () => missing.handlers.get("settings:load")!(missing.validEvent), /Settings store is not initialized/);
+    await assert.rejects(async () => missing.handlers.get("settings:save")!(missing.validEvent, {}), /Settings store is not initialized/);
 });

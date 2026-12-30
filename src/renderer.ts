@@ -3,7 +3,7 @@
    Shared by the desktop app (Electron) and the web app (PWA).
    This file does not access the internet; all operations happen locally.
    ============================================================ */
-import type { ClipboardClearResult, CryptoSource, GenerateOptions, GenerationFailure, GenerationSuccess } from "../types/shared/core.js";
+import type { ClipboardClearResult, GenerateOptions, GenerationFailure, GenerationSuccess } from "../types/shared/core.js";
 import type {
     BatchCount,
     BooleanSettingKey,
@@ -414,7 +414,7 @@ interface RendererState {
 
     function applyLanguage(lang: unknown): void {
         state.lang = normalizeLanguage(lang);
-        I18N.apply(state.lang, document as unknown as Parameters<typeof I18N.apply>[1]);
+        I18N.apply(state.lang, document);
         document.title = t("pageTitle");
         renderLanguageMenu();
 
@@ -503,7 +503,7 @@ interface RendererState {
 
         try {
             for (let i = 0; i < count; i++) {
-                const result = Core.generate(options, window.crypto as unknown as CryptoSource);
+                const result = Core.generate(options, window.crypto);
                 if (result.error) {
                     showError(errorKeyFor(result));
                     return;

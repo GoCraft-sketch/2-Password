@@ -12,11 +12,11 @@ import type {
     CoreSecureRandomModule
 } from "../../types/shared/core-modules";
 
-declare var module: { exports: unknown };
+declare const module: { exports: unknown } | undefined;
 declare function require(id: string): unknown;
 
 (function (
-    root: any,
+    root: typeof globalThis,
     factory: (
         constants: CoreConstantsModule,
         secureRandom: CoreSecureRandomModule,
@@ -40,7 +40,7 @@ declare function require(id: string): unknown;
         );
     }
 })(
-    typeof globalThis !== "undefined" ? globalThis : this,
+    typeof globalThis !== "undefined" ? globalThis : (this as unknown as typeof globalThis),
     function (
         constants: CoreConstantsModule,
         secureRandom: CoreSecureRandomModule,

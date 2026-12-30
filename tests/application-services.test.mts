@@ -12,24 +12,24 @@ const { ClipboardService } = require("../application/clipboard-service.js");
 const { UpdateService } = require("../application/update-service.js");
 const { DEFAULT_SETTINGS } = require("../settings-store.js");
 
-function tempDir(prefix: any) {
+function tempDir(prefix: string) {
     return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
 function createMemoryClipboard(initial = "") {
     let value = initial;
-    const calls: any[] = [];
+    const calls: string[] = [];
     return {
         calls,
         value: () => value,
-        setValue(next: any) {
+        setValue(next: string) {
             value = next;
         },
         readText() {
             calls.push("read");
             return value;
         },
-        writeText(text: any) {
+        writeText(text: string) {
             calls.push(`write:${text}`);
             value = text;
         },
@@ -42,17 +42,17 @@ function createMemoryClipboard(initial = "") {
 
 function createManualTimers() {
     let nextId = 1;
-    const scheduled = new Map();
-    const cleared: any[] = [];
+    const scheduled = new Map<number, { callback: () => void; ms: number }>();
+    const cleared: number[] = [];
     return {
         scheduled,
         cleared,
-        setTimeoutFn(callback: any, ms: any) {
+        setTimeoutFn(callback: () => void, ms: number) {
             const id = nextId++;
             scheduled.set(id, { callback, ms });
             return id;
         },
-        clearTimeoutFn(id: any) {
+        clearTimeoutFn(id: number) {
             cleared.push(id);
             scheduled.delete(id);
         },
@@ -86,13 +86,13 @@ test("I18nService tracks the active language and normalizes aliases", () => {
 });
 
 test("I18nService delegates to an injected translator without touching global state", () => {
-    const calls: any[] = [];
+    const calls: unknown[][] = [];
     const translator = {
-        normalize(lang: any) {
+        normalize(lang: string | null | undefined) {
             calls.push(["normalize", lang]);
             return lang === "xx" ? "en" : "en";
         },
-        t(lang: any, key: any, vars: any) {
+        t(lang: string, key: string, vars?: Record<string, string | number>) {
             calls.push(["t", lang, key, vars]);
             return `${lang}:${key}:${vars && vars.version ? vars.version : ""}`;
         },
@@ -301,7 +301,7 @@ test("ClipboardService serializes concurrent writes so an older copy cannot canc
 });
 
 test("ClipboardService reports write failures without scheduling a clear", async () => {
-    const errors: any[] = [];
+    const errors: string[] = [];
     const clipboard = {
         writeText() {
             throw new Error("denied");
@@ -312,14 +312,17 @@ test("ClipboardService reports write failures without scheduling a clear", async
         clipboard,
         setTimeoutFn: timers.setTimeoutFn,
         clearTimeoutFn: timers.clearTimeoutFn,
-        logger: { error: (...args: any[]) => errors.push(args.join(" ")) }
+        logger: { error: (...args: unknown[]) => errors.push(args.join(" ")) }
     });
     assert.equal(await service.copyText("secret", 5000), false);
     assert.equal(timers.scheduled.size, 0);
     assert.equal(service.hasPendingText(), false);
     assert.match(errors[0], /Clipboard write failed: denied/);
 
-    const missingClipboard = new ClipboardService({ clipboard: null, logger: { error: (...args: any[]) => errors.push(args.join(" ")) } });
+    const missingClipboard = new ClipboardService({
+        clipboard: null,
+        logger: { error: (...args: unknown[]) => errors.push(args.join(" ")) }
+    });
     assert.equal(await missingClipboard.copyText("secret", 5000), false);
     assert.equal(errors.length, 2);
 });
@@ -360,10 +363,35 @@ test("ClipboardService coordinates graceful quit with verified clearing", async 
     service2.dispose();
 });
 
-function createFakeUpdater() {
-    const handlers = new Map();
-    const calls: any[] = [];
-    const onCalls: any[] = [];
+type UpdateEventListener = (payload?: unknown) => unknown;
+
+interface FakeUpdater {
+    handlers: Map<string, UpdateEventListener>;
+    calls: string[];
+    onCalls: string[];
+    autoDownload: boolean;
+    autoInstallOnAppQuit: boolean;
+    allowPrerelease: boolean;
+    allowDowngrade: boolean;
+    on(event: string, handler: UpdateEventListener): void;
+    emit(event: string, payload?: unknown): unknown;
+    downloadUpdate(): Promise<void>;
+    quitAndInstall(): void;
+    checkForUpdates(): Promise<void>;
+}
+
+interface UpdateRecord {
+    info: Array<{ message: string; detail: string; type: string | undefined }>;
+    choices: Array<{ message: string; detail: string; buttons: string[]; cancelId: number }>;
+    errors: string[];
+    nextChoice?: number;
+    immediates?: Array<() => void>;
+}
+
+function createFakeUpdater(): FakeUpdater {
+    const handlers = new Map<string, UpdateEventListener>();
+    const calls: string[] = [];
+    const onCalls: string[] = [];
     return {
         handlers,
         calls,
@@ -372,12 +400,12 @@ function createFakeUpdater() {
         autoInstallOnAppQuit: false,
         allowPrerelease: true,
         allowDowngrade: true,
-        on(event: any, handler: any) {
+        on(event: string, handler: UpdateEventListener) {
             onCalls.push(event);
             handlers.set(event, handler);
         },
-        emit(event: any, payload?: any) {
-            return handlers.get(event)(payload);
+        emit(event: string, payload?: unknown) {
+            return handlers.get(event)!(payload);
         },
         downloadUpdate() {
             calls.push("downloadUpdate");
@@ -393,21 +421,21 @@ function createFakeUpdater() {
     };
 }
 
-function createUpdateService(updater: any, overrides: any = {}) {
-    const record: any = { info: [], choices: [], errors: [] };
+function createUpdateService(updater: FakeUpdater | null, overrides: Record<string, unknown> = {}) {
+    const record: UpdateRecord = { info: [], choices: [], errors: [] };
     const service = new UpdateService({
         supported: true,
         isPackaged: true,
-        i18n: { t: (key: any, vars: any) => (vars && vars.version ? `${key}:${vars.version}` : key) },
+        i18n: { t: (key: string, vars?: Record<string, string | number>) => (vars && vars.version ? `${key}:${vars.version}` : key) },
         appVersion: "1.2.0",
-        showInfoDialog: (message: any, detail: any, type: any) => record.info.push({ message, detail, type }),
-        showChoiceDialog: (message: any, detail: any, buttons: any, cancelId: any) => {
+        showInfoDialog: (message: string, detail: string, type: string | undefined) => record.info.push({ message, detail, type }),
+        showChoiceDialog: (message: string, detail: string, buttons: string[], cancelId: number) => {
             record.choices.push({ message, detail, buttons, cancelId });
             return Promise.resolve(record.nextChoice === undefined ? 1 : record.nextChoice);
         },
         loadUpdater: () => updater,
-        setImmediateFn: (callback: any) => (record.immediates ? record.immediates.push(callback) : callback()),
-        logger: { error: (...args: any[]) => record.errors.push(args.join(" ")) },
+        setImmediateFn: (callback: () => void) => (record.immediates ? record.immediates.push(callback) : callback()),
+        logger: { error: (...args: unknown[]) => record.errors.push(args.join(" ")) },
         ...overrides
     });
     return { service, record };
@@ -463,7 +491,7 @@ test("UpdateService.setup is idempotent and contains async dialog failures", asy
 
     // Error details are clipped and control characters are flattened before display.
     failingUpdater.emit("error", { message: "line1\nline2\u0000" + "x".repeat(400) });
-    const detail: string = failing.record.info.at(-1).detail;
+    const detail: string = failing.record.info.at(-1)!.detail;
     assert.equal(detail.includes("\nline2"), false);
     const rawDetail = detail.slice(detail.indexOf("(") + 1, -1);
     assert.equal(
@@ -508,10 +536,10 @@ test("UpdateService handlers show localized dialogs and only act on explicit cho
     assert.deepEqual(updater.calls, ["downloadUpdate", "quitAndInstall"]);
 
     updater.emit("error", new Error("network down ".repeat(60)));
-    assert.equal(record.info.at(-1).message, "updateErrorTitle");
-    assert.equal(record.info.at(-1).type, "error");
-    assert.match(record.info.at(-1).detail, /network down/);
-    assert.ok(record.info.at(-1).detail.length < 300);
+    assert.equal(record.info.at(-1)!.message, "updateErrorTitle");
+    assert.equal(record.info.at(-1)!.type, "error");
+    assert.match(record.info.at(-1)!.detail, /network down/);
+    assert.ok(record.info.at(-1)!.detail.length < 300);
 });
 
 test("UpdateService.checkForUpdates only queries the updater for packaged supported builds", () => {

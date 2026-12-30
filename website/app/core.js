@@ -23,14 +23,13 @@
     }
 })(typeof globalThis !== "undefined" ? globalThis : this, function (parts) {
     "use strict";
-    const coreParts = parts;
-    const constants = coreParts.constants;
-    const secureRandom = coreParts.secureRandom;
-    const charsetPolicy = coreParts.charsetPolicy;
-    const entropyCalculator = coreParts.entropyCalculator;
-    const passwordGenerator = coreParts.passwordGenerator;
-    const passphraseGenerator = coreParts.passphraseGenerator;
-    const strengthEstimator = coreParts.strengthEstimator;
+    const constants = parts.constants;
+    const secureRandom = parts.secureRandom;
+    const charsetPolicy = parts.charsetPolicy;
+    const entropyCalculator = parts.entropyCalculator;
+    const passwordGenerator = parts.passwordGenerator;
+    const passphraseGenerator = parts.passphraseGenerator;
+    const strengthEstimator = parts.strengthEstimator;
     const SecureRandom = secureRandom.SecureRandom;
     const CharsetPolicy = charsetPolicy.CharsetPolicy;
     const EntropyCalculator = entropyCalculator.EntropyCalculator;

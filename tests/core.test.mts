@@ -18,9 +18,9 @@ test("wordlist contains the full EFF 7776-word list without duplicates", () => {
 });
 
 test("secureRandomIndex rejects out-of-range values (unbiased)", () => {
-    const calls: any[] = [];
+    const calls: number[] = [];
     const fakeCrypto = {
-        getRandomValues(buffer: any) {
+        getRandomValues(buffer: Uint32Array) {
             // max = 3 → limit = floor(2^32 / 3) * 3 = 4294967295
             // The first value 4294967295 is rejected (>= limit), and the second value 5 is accepted -> 5 % 3 = 2
             buffer[0] = calls.length === 0 ? 4294967295 : 5;
@@ -37,7 +37,7 @@ test("shuffle returns a Fisher–Yates permutation of the input", () => {
     const list = [1, 2, 3, 4, 5, 6, 7, 8];
     const result = Core.shuffle(list.slice());
     assert.deepEqual(
-        result.slice().sort((a: any, b: any) => a - b),
+        result.slice().sort((a: number, b: number) => a - b),
         [1, 2, 3, 4, 5, 6, 7, 8]
     );
     assert.equal(new Set(result).size, 8);
@@ -122,12 +122,13 @@ test("generatePassphrase uses the EFF wordlist, separator, and 12.9 bits per wor
 });
 
 test("generatePassphrase reports NO_WORDLIST when the wordlist is unavailable", () => {
-    const saved = (globalThis as any).TWO_PASSWORD_WORDS;
+    const globals = globalThis as typeof globalThis & { TWO_PASSWORD_WORDS?: string[] };
+    const saved = globals.TWO_PASSWORD_WORDS;
     try {
-        delete (globalThis as any).TWO_PASSWORD_WORDS;
+        delete globals.TWO_PASSWORD_WORDS;
         assert.deepEqual(Core.generatePassphrase({ wordCount: 5 }), { error: "NO_WORDLIST" });
     } finally {
-        (globalThis as any).TWO_PASSWORD_WORDS = saved;
+        globals.TWO_PASSWORD_WORDS = saved;
     }
 });
 

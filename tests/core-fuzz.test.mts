@@ -7,7 +7,7 @@ const Core = require("../src/core.js");
 const words = require("../src/wordlist.js");
 
 /** Small deterministic PRNG used only to generate diverse test inputs. */
-function mulberry32(seed: any) {
+function mulberry32(seed: number): () => number {
     let state = seed >>> 0;
     return () => {
         state = (state + 0x6d2b79f5) >>> 0;
@@ -18,11 +18,11 @@ function mulberry32(seed: any) {
     };
 }
 
-function randomInt(rand: any, min: any, max: any) {
+function randomInt(rand: () => number, min: number, max: number): number {
     return min + Math.floor(rand() * (max - min + 1));
 }
 
-function pick(rand: any, list: any) {
+function pick<T>(rand: () => number, list: readonly T[]): T {
     return list[randomInt(rand, 0, list.length - 1)];
 }
 
@@ -77,7 +77,7 @@ test("shuffle handles empty and single-element lists and always returns a permut
         const input = Array.from({ length: randomInt(rand, 2, 40) }, (_, index) => index);
         const result = Core.shuffle(input.slice());
         assert.deepEqual(
-            result.slice().sort((a: any, b: any) => a - b),
+            result.slice().sort((a: number, b: number) => a - b),
             input
         );
     }
@@ -88,13 +88,13 @@ test("property: generated passwords satisfy length, pool, class-coverage and ent
     const groups = ["upper", "lower", "numbers", "symbols"];
 
     for (let round = 0; round < 400; round++) {
-        const options: Record<string, any> = {
+        const options: { length: number; excludeSimilar: boolean; [group: string]: number | boolean } = {
             length: randomInt(rand, -5, 80),
             excludeSimilar: rand() < 0.5
         };
         for (const group of groups) options[group] = rand() < 0.55;
 
-        const expectedGroups = Core.getEnabledGroups(options);
+        const expectedGroups: Array<{ name: string; chars: string }> = Core.getEnabledGroups(options);
         const result = Core.generatePassword(options);
 
         if (expectedGroups.length === 0) {
@@ -102,8 +102,8 @@ test("property: generated passwords satisfy length, pool, class-coverage and ent
             continue;
         }
 
-        const expectedLength = Math.max(Core.LIMITS.minLength, Math.min(Core.LIMITS.maxLength, options.length));
-        const expectedPool = expectedGroups.map((group: any) => group.chars).join("");
+        const expectedLength = Math.max(Core.LIMITS.minLength, Math.min(Core.LIMITS.maxLength, options.length as number));
+        const expectedPool = expectedGroups.map((group) => group.chars).join("");
         assert.equal(result.error, undefined);
         assert.equal(result.length, expectedLength);
         assert.equal(result.password.length, expectedLength);
@@ -137,7 +137,7 @@ test("property: generated passphrases use only dictionary words and clamp word c
         const wordCount = randomInt(rand, -2, 14);
         const separator = pick(rand, separators);
         // Keep separators unambiguous: the full EFF list contains a few hyphenated words.
-        const list = (rand() < 0.5 ? words : words.slice(0, 200)).filter((word: any) => !word.includes(separator));
+        const list = (rand() < 0.5 ? (words as string[]) : (words as string[]).slice(0, 200)).filter((word) => !word.includes(separator));
         const result = Core.generatePassphrase({ wordCount, separator, wordlist: list });
 
         const expectedWords = Math.max(Core.LIMITS.minWords, Math.min(Core.LIMITS.maxWords, wordCount));

@@ -14,13 +14,51 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"))
 
 const EXTERNAL_ACTION = /^\s*(?:-\s+)?uses:\s+([A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+)@([^\s#]+)(?:\s+#\s*(\S+))?/;
 
+interface WorkflowJob {
+    uses?: unknown;
+    steps?: unknown;
+}
+
+interface WorkflowDocument {
+    jobs?: Record<string, WorkflowJob>;
+}
+
+interface DependabotDocument {
+    version?: unknown;
+    updates?: unknown;
+}
+
+interface BuilderDocument {
+    electronFuses?: unknown;
+    asar?: unknown;
+    files: string[];
+}
+
+interface PrettierConfig {
+    endOfLine?: unknown;
+    trailingComma?: unknown;
+    printWidth?: unknown;
+    overrides: Array<{ files: string | string[]; options: { printWidth?: number } }>;
+}
+
+interface TsConfigDocument {
+    extends?: string;
+    include: string[];
+    references: Array<{ path: string }>;
+    compilerOptions: Record<string, unknown> & { lib?: string[]; types?: string[] };
+}
+
+function readJson<T>(name: string): T {
+    return JSON.parse(fs.readFileSync(path.join(root, name), "utf8")) as T;
+}
+
 test("all workflow, Dependabot, and builder YAML files parse with the expected structure", () => {
     for (const [name, text] of Object.entries(workflows)) {
-        const doc = yaml.load(text) as any;
+        const doc = yaml.load(text) as WorkflowDocument | null | undefined;
         assert.ok(doc && typeof doc === "object" && !Array.isArray(doc), `${name}: must be a YAML mapping`);
         assert.ok(doc.jobs && typeof doc.jobs === "object", `${name}: must declare jobs`);
         for (const [jobId, jobEntry] of Object.entries(doc.jobs)) {
-            const job = jobEntry as any;
+            const job = jobEntry;
             if (typeof job.uses === "string") {
                 // Reusable-workflow caller job: it delegates its steps to the called workflow.
                 assert.match(
@@ -37,11 +75,11 @@ test("all workflow, Dependabot, and builder YAML files parse with the expected s
         }
     }
 
-    const dependabotDoc = yaml.load(dependabot) as any;
+    const dependabotDoc = yaml.load(dependabot) as DependabotDocument;
     assert.equal(dependabotDoc.version, 2);
     assert.ok(Array.isArray(dependabotDoc.updates) && dependabotDoc.updates.length === 2);
 
-    const builderDoc = yaml.load(fs.readFileSync(path.join(root, "electron-builder.yml"), "utf8")) as any;
+    const builderDoc = yaml.load(fs.readFileSync(path.join(root, "electron-builder.yml"), "utf8")) as BuilderDocument;
     assert.ok(builderDoc.electronFuses && typeof builderDoc.electronFuses === "object");
     assert.equal(builderDoc.asar, true);
     for (const required of [
@@ -176,12 +214,12 @@ test("formatting and workflow-lint tooling are pinned and enforced in CI", () =>
     assert.match(pkg.scripts["format:check"], /^prettier --check\b/);
     assert.match(pkg.devDependencies.prettier, /^\d+\.\d+\.\d+$/);
 
-    const prettierConfig = JSON.parse(fs.readFileSync(path.join(root, ".prettierrc.json"), "utf8"));
+    const prettierConfig = readJson<PrettierConfig>(".prettierrc.json");
     assert.equal(prettierConfig.endOfLine, "lf");
     assert.equal(prettierConfig.trailingComma, "none");
     assert.equal(prettierConfig.printWidth, 140);
     assert.ok(
-        prettierConfig.overrides.some((entry: any) => entry.files.includes("src/i18n.ts") && entry.options.printWidth === 200),
+        prettierConfig.overrides.some((entry) => entry.files.includes("src/i18n.ts") && entry.options.printWidth === 200),
         "src/i18n.ts must keep a wider print width so translations are not reflowed"
     );
 
@@ -240,8 +278,7 @@ test("TypeScript migration is strict, boundary-scoped, builds every source tree,
         "js-yaml 5 ships its own types; an ambient declaration must not shadow them"
     );
 
-    const readJson = (name: any) => JSON.parse(fs.readFileSync(path.join(root, name), "utf8"));
-    const base = readJson("tsconfig.base.json");
+    const base = readJson<TsConfigDocument>("tsconfig.base.json");
     const baseOptions = base.compilerOptions;
     for (const option of ["strict", "noImplicitAny", "strictNullChecks", "noUnusedLocals", "noEmitOnError"]) {
         assert.equal(baseOptions[option], true, `tsconfig.base.json: compilerOptions.${option} must be true`);
@@ -250,13 +287,13 @@ test("TypeScript migration is strict, boundary-scoped, builds every source tree,
     assert.notEqual(baseOptions.checkJs, true, "the migrated project must not depend on checkJs");
     assert.notEqual(baseOptions.noEmit, true, "tsconfig.base.json must allow tsc to emit compiled JavaScript");
 
-    const main = readJson("tsconfig.main.json");
+    const main = readJson<TsConfigDocument>("tsconfig.main.json");
     const mainOptions = main.compilerOptions;
     assert.equal(main.extends, "./tsconfig.base.json");
     assert.equal(mainOptions.module, "NodeNext");
     assert.equal(mainOptions.moduleResolution, "NodeNext");
     assert.deepEqual(mainOptions.lib, ["ES2024"]);
-    assert.ok(mainOptions.types.includes("node"), "Electron main scope must include Node.js types");
+    assert.ok(mainOptions.types?.includes("node"), "Electron main scope must include Node.js types");
     for (const entry of [
         "main.ts",
         "preload.ts",
@@ -271,13 +308,13 @@ test("TypeScript migration is strict, boundary-scoped, builds every source tree,
     for (const entry of main.include) {
         assert.doesNotMatch(entry, /\.(?:js|mjs|cjs)$/, `tsconfig.main.json must compile TypeScript, not ${entry}`);
     }
-    assert.ok(!main.include.some((entry: any) => entry.includes("renderer")), "Electron main config must not include renderer files");
+    assert.ok(!main.include.some((entry) => entry.includes("renderer")), "Electron main config must not include renderer files");
 
-    const renderer = readJson("tsconfig.renderer.json");
+    const renderer = readJson<TsConfigDocument>("tsconfig.renderer.json");
     const rendererOptions = renderer.compilerOptions;
     assert.equal(renderer.extends, "./tsconfig.base.json");
     assert.equal(rendererOptions.module, "preserve");
-    assert.ok(rendererOptions.lib.includes("DOM"), "renderer scope must include DOM types");
+    assert.ok(rendererOptions.lib?.includes("DOM"), "renderer scope must include DOM types");
     assert.deepEqual(rendererOptions.types, [], "renderer scope must not include Node.js types");
     for (const entry of [
         "src/core.ts",
@@ -300,13 +337,13 @@ test("TypeScript migration is strict, boundary-scoped, builds every source tree,
         assert.ok(!renderer.include.includes(forbidden), `renderer config must not include ${forbidden}`);
     }
 
-    const build = readJson("tsconfig.build.json");
+    const build = readJson<TsConfigDocument>("tsconfig.build.json");
     const buildOptions = build.compilerOptions;
     assert.equal(build.extends, "./tsconfig.base.json");
     assert.equal(buildOptions.module, "NodeNext");
     assert.equal(buildOptions.moduleResolution, "NodeNext");
     assert.deepEqual(buildOptions.lib, ["ES2024"]);
-    assert.ok(buildOptions.types.includes("node"), "build scope must include Node.js types");
+    assert.ok(buildOptions.types?.includes("node"), "build scope must include Node.js types");
     for (const entry of ["build/**/*.mts", "scripts/**/*.mts", "types/shared/**/*.d.ts"]) {
         assert.ok(build.include.includes(entry), `tsconfig.build.json must include ${entry}`);
     }
@@ -317,16 +354,16 @@ test("TypeScript migration is strict, boundary-scoped, builds every source tree,
         assert.ok(!build.include.includes(forbidden), `build config must not include ${forbidden}`);
     }
 
-    const testConfig = readJson("tsconfig.test.json");
+    const testConfig = readJson<TsConfigDocument>("tsconfig.test.json");
     const testOptions = testConfig.compilerOptions;
     assert.equal(testConfig.extends, "./tsconfig.base.json");
     assert.equal(testOptions.module, "NodeNext");
     assert.equal(testOptions.moduleResolution, "NodeNext");
     assert.ok(testConfig.include.includes("tests/**/*.mts"), "tsconfig.test.json must compile tests/**/*.mts");
-    assert.ok(testOptions.types.includes("node"), "test scope must include Node.js types");
+    assert.ok(testOptions.types?.includes("node"), "test scope must include Node.js types");
 
-    const rootConfig = readJson("tsconfig.json");
-    assert.deepEqual(rootConfig.references.map((reference: any) => reference.path).sort(), [
+    const rootConfig = readJson<TsConfigDocument>("tsconfig.json");
+    assert.deepEqual(rootConfig.references.map((reference) => reference.path).sort(), [
         "./tsconfig.build.json",
         "./tsconfig.main.json",
         "./tsconfig.renderer.json",
@@ -393,4 +430,35 @@ test("TypeScript migration is strict, boundary-scoped, builds every source tree,
         assert.match(doc, /npm run typecheck/);
         assert.match(doc, /npm run build/);
     }
+});
+
+test("TypeScript sources avoid explicit any and share the clipboard adapter contract", () => {
+    const files: string[] = ["main.ts", "preload.ts", "settings-store.ts"];
+    for (const dir of ["src", "src/core", "application", "electron", "build", "scripts", "tests"]) {
+        for (const name of fs.readdirSync(path.join(root, dir))) {
+            if (/\.(?:ts|mts)$/.test(name)) files.push(path.join(dir, name).replace(/\\/g, "/"));
+        }
+    }
+    // Built from parts so this guard file does not trip its own pattern.
+    const EXPLICIT_ANY = new RegExp(
+        [":\\s*any\\b", "<" + "any>", "\\bas\\s+any\\b", "\\bany\\s*\\[\\]", ",\\s*any\\s*>", "\\bany\\s*\\|"].join("|")
+    );
+    for (const file of files) {
+        const lines = fs.readFileSync(path.join(root, file), "utf8").split(/\r?\n/);
+        lines.forEach((line, index) => {
+            const trimmed = line.trim();
+            if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) return;
+            assert.doesNotMatch(line, EXPLICIT_ANY, `${file}:${index + 1}: explicit any is forbidden`);
+        });
+    }
+
+    const coreTypes = fs.readFileSync(path.join(root, "types", "shared", "core.d.ts"), "utf8");
+    const facades = fs.readFileSync(path.join(root, "types", "shared", "facades.d.ts"), "utf8");
+    const policy = fs.readFileSync(path.join(root, "src", "clipboard-policy.ts"), "utf8");
+    const service = fs.readFileSync(path.join(root, "application", "clipboard-service.ts"), "utf8");
+    assert.match(coreTypes, /export interface ClipboardAdapter\b/, "ClipboardAdapter must have one shared declaration");
+    assert.ok(!/interface ClipboardAdapter\b/.test(policy), "clipboard-policy must reuse the shared ClipboardAdapter");
+    assert.ok(!/interface ClipboardAdapter\b/.test(service), "clipboard-service must reuse the shared ClipboardAdapter");
+    assert.match(facades, /ClipboardAdapter/);
+    assert.match(facades, /export interface TextTranslator\b/);
 });

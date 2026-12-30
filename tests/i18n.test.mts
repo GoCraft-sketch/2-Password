@@ -4,12 +4,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import type { I18nModule, LanguageEntry } from "../types/shared/facades.js";
 
 const require = createRequire(import.meta.url);
-const I18N = require("../src/i18n.js");
+const I18N = require("../src/i18n.js") as I18nModule;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-const EXPECTED = [
+const EXPECTED: LanguageEntry[] = [
     { code: "ar", label: "عربي", flag: "flags/eg.svg", rtl: true },
     { code: "en", label: "English", flag: "flags/us.svg", rtl: false },
     { code: "zh", label: "中文", flag: "flags/cn.svg", rtl: false },
@@ -22,13 +23,13 @@ const EXPECTED = [
     { code: "eo", label: "Esperanto", flag: "flags/eo.svg", rtl: false }
 ];
 
-function placeholders(text: any) {
+function placeholders(text: unknown): string[] {
     return [...String(text).matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((m) => m[1]).sort();
 }
 
 test("exposes exactly the 10 supported languages in display order", () => {
     assert.deepEqual(
-        I18N.LANGUAGES.map((entry: any) => ({ ...entry })),
+        I18N.LANGUAGES.map((entry) => ({ ...entry })),
         EXPECTED
     );
 });
@@ -92,7 +93,7 @@ test("every language dictionary is complete and non-empty", () => {
         const translated = baseKeys.filter((key) => dict[key] !== arabic[key]).length;
         assert.ok(translated > baseKeys.length * 0.7, `${code} looks mostly untranslated (${translated}/${baseKeys.length})`);
     }
-    for (const code of ["zh", "de", "tr", "fr", "ar-TN", "es", "hi", "eo"]) {
+    for (const code of ["zh", "de", "tr", "fr", "ar-TN", "es", "hi", "eo"] as const) {
         const dict = I18N.STRINGS[code];
         const translated = baseKeys.filter((key) => dict[key] !== I18N.STRINGS.en[key]).length;
         assert.ok(translated > baseKeys.length * 0.5, `${code} looks copied from English (${translated}/${baseKeys.length})`);
@@ -164,13 +165,13 @@ test("all language flags exist as valid SVG files", () => {
 });
 
 test("apply() sets lang/dir and translates DOM attributes", () => {
-    const makeNode = (attrs: any) => ({
+    const makeNode = (attrs: Record<string, string>) => ({
         attrs: { ...attrs },
         textContent: "",
-        getAttribute(name: any) {
+        getAttribute(name: string): string | null {
             return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null;
         },
-        setAttribute(name: any, value: any) {
+        setAttribute(name: string, value: string): void {
             this.attrs[name] = String(value);
         }
     });
@@ -180,7 +181,7 @@ test("apply() sets lang/dir and translates DOM attributes", () => {
     const titleNode = makeNode({ "data-i18n-title": "langToggleAria" });
     const doc = {
         documentElement: { lang: "", dir: "" },
-        querySelectorAll(selector: any) {
+        querySelectorAll(selector: string) {
             if (selector === "[data-i18n]") return [textNode];
             if (selector === "[data-i18n-placeholder]") return [placeholderNode];
             if (selector === "[data-i18n-aria-label]") return [ariaNode];

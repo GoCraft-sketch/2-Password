@@ -32,7 +32,7 @@ const CORE_MODULES = [
 function createCountingCrypto() {
     let counter = 0;
     return {
-        getRandomValues(buffer: any) {
+        getRandomValues(buffer: Uint32Array) {
             for (let i = 0; i < buffer.length; i++) {
                 counter = (counter * 1103515245 + 12345) & 0x7fffffff;
                 buffer[i] = counter % 256;
@@ -187,7 +187,7 @@ test("PassphraseGenerator rejects wordlists with empty or non-string entries", (
     withEmpty[5] = "";
     assert.deepEqual(Core.generatePassphrase({ wordCount: 4, wordlist: withEmpty }), { error: "NO_WORDLIST" });
 
-    const withNonString: any[] = valid.slice();
+    const withNonString: unknown[] = valid.slice();
     withNonString[3] = 42;
     assert.deepEqual(Core.generatePassphrase({ wordCount: 4, wordlist: withNonString }), { error: "NO_WORDLIST" });
 

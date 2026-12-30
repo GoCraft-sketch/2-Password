@@ -4,26 +4,21 @@
    (PWA), and automated tests (Node.js). It does not depend on
    the DOM or the network.
    ============================================================ */
-import type { ClipboardClearResult, ClipboardClearStatus } from "../types/shared/core.js";
+import type { ClipboardAdapter, ClipboardClearResult } from "../types/shared/core.js";
+import type { ClipboardPolicyModule, ClipboardPolicyStatus } from "../types/shared/facades.js";
 
 declare const module: { exports: unknown } | undefined;
 
-(function (root: any, factory: () => unknown) {
+(function (root: typeof globalThis, factory: () => ClipboardPolicyModule) {
     if (typeof module === "object" && module && module.exports) {
         module.exports = factory();
     } else {
         root.ClipboardPolicy = factory();
     }
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : (this as unknown as typeof globalThis), function () {
     "use strict";
 
-    interface ClipboardAdapter {
-        readText?: () => unknown;
-        clear?: () => unknown;
-        writeText?: (text: string) => unknown;
-    }
-
-    const STATUS = Object.freeze({
+    const STATUS: ClipboardPolicyStatus = Object.freeze({
         CLEARED: "cleared",
         CHANGED: "changed",
         UNVERIFIED: "unverified",
@@ -54,20 +49,20 @@ declare const module: { exports: unknown } | undefined;
      */
     async function clearIfUnchanged(clipboard: ClipboardAdapter | null | undefined, expectedText: string): Promise<ClipboardClearResult> {
         if (!isNonEmptyString(expectedText)) {
-            return { status: STATUS.INVALID as ClipboardClearStatus };
+            return { status: STATUS.INVALID };
         }
         if (!clipboard || typeof clipboard.readText !== "function") {
-            return { status: STATUS.UNSUPPORTED as ClipboardClearStatus };
+            return { status: STATUS.UNSUPPORTED };
         }
 
         let current: unknown;
         try {
             current = await settle(clipboard.readText());
         } catch (error) {
-            return { status: STATUS.UNVERIFIED as ClipboardClearStatus };
+            return { status: STATUS.UNVERIFIED };
         }
         if (!shouldClearClipboard(expectedText, current)) {
-            return { status: STATUS.CHANGED as ClipboardClearStatus };
+            return { status: STATUS.CHANGED };
         }
 
         try {
@@ -76,13 +71,13 @@ declare const module: { exports: unknown } | undefined;
             } else if (typeof clipboard.writeText === "function") {
                 await settle(clipboard.writeText(""));
             } else {
-                return { status: STATUS.UNSUPPORTED as ClipboardClearStatus };
+                return { status: STATUS.UNSUPPORTED };
             }
         } catch (error) {
-            return { status: STATUS.CLEAR_FAILED as ClipboardClearStatus };
+            return { status: STATUS.CLEAR_FAILED };
         }
 
-        return { status: STATUS.CLEARED as ClipboardClearStatus };
+        return { status: STATUS.CLEARED };
     }
 
     return Object.freeze({

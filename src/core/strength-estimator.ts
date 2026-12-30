@@ -6,11 +6,11 @@
 import type { StrengthLevelKey, StrengthOptions, StrengthResult } from "../../types/shared/core";
 import type { CoreConstantsModule, CoreEntropyCalculatorModule, CoreStrengthEstimatorModule } from "../../types/shared/core-modules";
 
-declare var module: { exports: unknown };
+declare const module: { exports: unknown } | undefined;
 declare function require(id: string): unknown;
 
 (function (
-    root: any,
+    root: typeof globalThis,
     factory: (constants: CoreConstantsModule, entropyCalculator: CoreEntropyCalculatorModule) => CoreStrengthEstimatorModule
 ) {
     if (typeof module === "object" && module.exports) {
@@ -22,7 +22,7 @@ declare function require(id: string): unknown;
         root.PasswordCoreStrengthEstimator = factory(root.PasswordCoreConstants, root.PasswordCoreEntropyCalculator);
     }
 })(
-    typeof globalThis !== "undefined" ? globalThis : this,
+    typeof globalThis !== "undefined" ? globalThis : (this as unknown as typeof globalThis),
     function (constants: CoreConstantsModule, entropyCalculator: CoreEntropyCalculatorModule): CoreStrengthEstimatorModule {
         "use strict";
 

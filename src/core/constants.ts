@@ -5,15 +5,15 @@
    ============================================================ */
 import type { CoreConstantsModule } from "../../types/shared/core-modules";
 
-declare var module: { exports: unknown };
+declare const module: { exports: unknown } | undefined;
 
-(function (root: any, factory: () => CoreConstantsModule) {
+(function (root: typeof globalThis, factory: () => CoreConstantsModule) {
     if (typeof module === "object" && module.exports) {
         module.exports = factory();
     } else {
         root.PasswordCoreConstants = factory();
     }
-})(typeof globalThis !== "undefined" ? globalThis : this, function (): CoreConstantsModule {
+})(typeof globalThis !== "undefined" ? globalThis : (this as unknown as typeof globalThis), function (): CoreConstantsModule {
     "use strict";
 
     const CHARS = Object.freeze({

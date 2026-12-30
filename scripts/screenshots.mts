@@ -102,11 +102,11 @@ function startServer(): Promise<http.Server> {
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 interface PendingRequest {
-    resolve: (value: any) => void;
+    resolve: (value: unknown) => void;
     reject: (reason?: unknown) => void;
 }
 
-type Listener = (params: any) => void;
+type Listener = (params: unknown) => void;
 
 class CDP {
     ws: WebSocket;
@@ -139,15 +139,15 @@ class CDP {
         });
     }
 
-    send(method: string, params: Record<string, unknown> = {}): Promise<any> {
-        return new Promise((resolve, reject) => {
+    send<T = unknown>(method: string, params: Record<string, unknown> = {}): Promise<T> {
+        return new Promise<T>((resolve, reject) => {
             const id = this.nextId++;
-            this.pending.set(id, { resolve, reject });
+            this.pending.set(id, { resolve: (value) => resolve(value as T), reject });
             this.ws.send(JSON.stringify({ id, method, params }));
         });
     }
 
-    once(method: string, timeoutMs = 15000): Promise<any> {
+    once(method: string, timeoutMs = 15000): Promise<unknown> {
         return new Promise((resolve, reject) => {
             const timer = setTimeout(() => reject(new Error(`Timed out waiting for ${method}`)), timeoutMs);
             const listener: Listener = (params) => {
@@ -240,7 +240,7 @@ async function capture(cdp: CDP, baseUrl: string, options: CaptureOptions): Prom
         });
     }
     await sleep(waitMs);
-    const shot = await cdp.send("Page.captureScreenshot", {
+    const shot = await cdp.send<{ data: string }>("Page.captureScreenshot", {
         format: "png",
         fromSurface: true,
         captureBeyondViewport: false

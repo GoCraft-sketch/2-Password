@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const workflowDir = path.join(root, ".github", "workflows");
-const read = (name: any) => fs.readFileSync(path.join(workflowDir, name), "utf8");
+const read = (name: string) => fs.readFileSync(path.join(workflowDir, name), "utf8");
 
 const core = read("core.yml");
 const ci = read("ci.yml");
@@ -21,7 +21,7 @@ const macos = read("macos.yml");
 // intentionally still allowed (8 spaces of indentation).
 const JOB_LEVEL_IF = /^    if:/m;
 const JOB_IDS = /^  ([a-z0-9-]+):$/gm;
-const jobIds = (text: any) => {
+const jobIds = (text: string) => {
     const jobsMarker = "\njobs:\n";
     const index = text.indexOf(jobsMarker);
     assert.notEqual(index, -1, "workflow must have a jobs section");

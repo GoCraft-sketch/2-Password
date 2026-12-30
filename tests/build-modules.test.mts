@@ -26,11 +26,11 @@ import * as wingetWrapper from "../scripts/winget-manifests.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-function tempDir(prefix: any) {
+function tempDir(prefix: string) {
     return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
-function sha256Upper(content: any) {
+function sha256Upper(content: crypto.BinaryLike) {
     return crypto.createHash("sha256").update(content).digest("hex").toUpperCase();
 }
 
@@ -124,7 +124,7 @@ test("ChecksumService formats sizes, hashes files, and writes deterministic chec
 });
 
 /** Minimal non-ZIP64 reader used to verify the archives produced by PortableZipBuilder. */
-function readZipEntries(buffer: any) {
+function readZipEntries(buffer: Buffer) {
     let eocd = -1;
     for (let i = buffer.length - 22; i >= 0; i--) {
         if (buffer.readUInt32LE(i) === 0x06054b50) {
@@ -139,7 +139,7 @@ function readZipEntries(buffer: any) {
     const cdOffset = buffer.readUInt32LE(eocd + 16);
     assert.equal(cdOffset + cdSize, eocd);
 
-    const result = [];
+    const result: Array<{ name: string; method: number; content: Buffer }> = [];
     let p = cdOffset;
     for (let i = 0; i < entries; i++) {
         assert.equal(buffer.readUInt32LE(p), 0x02014b50, "central directory signature");
@@ -173,7 +173,7 @@ test("PortableZipBuilder writes a directly runnable modern Windows ZIP", async (
     const root = tempDir("twopassword-zip-");
     try {
         fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ version: "9.9.9" }));
-        const logs: any[] = [];
+        const logs: string[] = [];
         const builder = new PortableZipBuilder({ root, logger: { log: (...args) => logs.push(args.join(" ")) } });
         assert.equal(builder.root, root);
         assert.equal(builder.version, "9.9.9");
@@ -185,7 +185,7 @@ test("PortableZipBuilder writes a directly runnable modern Windows ZIP", async (
 
         // Missing win-unpacked yields no output rather than throwing.
         assert.deepEqual(await builder.buildAll(), { built: 0, outputs: [] });
-        assert.match(logs.at(-1), /skip modern: not found/);
+        assert.match(logs.at(-1)!, /skip modern: not found/);
 
         // Missing executable is an error.
         const src = targets[0].src;
@@ -208,7 +208,7 @@ test("PortableZipBuilder writes a directly runnable modern Windows ZIP", async (
         const { built, outputs } = await builder.buildAll("modern");
         assert.equal(built, 1);
         assert.deepEqual(outputs, [targets[0].out]);
-        assert.match(logs.at(-1), /2-Password-9\.9\.9-win-x64\.zip\s+\(3 files,/);
+        assert.match(logs.at(-1)!, /2-Password-9\.9\.9-win-x64\.zip\s+\(3 files,/);
 
         const archive = fs.readFileSync(targets[0].out);
         const entries = readZipEntries(archive);
@@ -251,7 +251,7 @@ test("WinGetManifestBuilder parses CLI arguments and generates the three manifes
         const installerBytes = Buffer.from("installer-payload");
         fs.writeFileSync(installer, installerBytes);
         const out = path.join(root, "out");
-        const logs: any[] = [];
+        const logs: string[] = [];
         const builder = new WinGetManifestBuilder({ root, logger: { log: (...args) => logs.push(args.join(" ")) } });
         assert.equal(builder.root, root);
         assert.equal(builder.defaultInstallerPath(), path.join(root, "website", "downloads", "2 Password Setup.exe"));
@@ -298,7 +298,7 @@ test("WinGetManifestBuilder parses CLI arguments and generates the three manifes
         assert.equal(urlOnly.repo, "2-Password");
 
         assert.equal(builder.parseArgs(["node", "s", "--help"]), null);
-        assert.match(logs.at(-1), /^Usage: node scripts\/winget-manifests\.mjs/);
+        assert.match(logs.at(-1)!, /^Usage: node scripts\/winget-manifests\.mjs/);
         assert.throws(() => builder.parseArgs(["node", "s", "--bogus"]), /Unknown argument: --bogus/);
         assert.throws(() => builder.parseArgs(["node", "s", "--owner", "a b", "--repo", "demo"]), /valid GitHub owner and repo/);
         assert.throws(() => builder.parseArgs(["node", "s", "--owner", "a/b", "--repo", "demo"]), /valid GitHub owner and repo/);
@@ -455,19 +455,28 @@ test("SiteAssembler copies artifacts, writes checksums, and refreshes both landi
         fs.writeFileSync(path.join(artifacts, "2-Password-9.9.9-linux-x86_64.flatpak"), "flatpak");
         fs.writeFileSync(path.join(artifacts, "random.log"), "ignored");
 
-        const logs: any[] = [];
+        const logs: string[] = [];
         const assembler = new SiteAssembler({ root, logger: { log: (...args) => logs.push(args.join(" ")) } });
         assert.equal(assembler.root, root);
 
         const parsed = parseSiteArgs(["node", "scripts/assemble-site.mjs", "--artifacts", artifacts, "--site", site], root, {
-            log: (line) => logs.push(line)
+            log: (line: unknown) => {
+                logs.push(String(line));
+            }
         });
         assert.ok(parsed);
         assert.equal(parsed.strict, false);
         assert.equal(parsed.out, null);
         assert.deepEqual(parsed.artifacts, [artifacts]);
-        assert.equal(parseSiteArgs(["node", "s", "--help"], root, { log: (line) => logs.push(line) }), null);
-        assert.equal((logs.at(-1) as string).startsWith("Usage: node scripts/assemble-site.mjs"), true);
+        assert.equal(
+            parseSiteArgs(["node", "s", "--help"], root, {
+                log: (line: unknown) => {
+                    logs.push(String(line));
+                }
+            }),
+            null
+        );
+        assert.equal(logs.at(-1)?.startsWith("Usage: node scripts/assemble-site.mjs"), true);
         assert.throws(() => parseSiteArgs(["node", "s", "--nope"], root, { log: () => {} }), /Unknown argument: --nope/);
         const strictArgs = assembler.parseArgs(["node", "s", "--strict"]);
         assert.ok(strictArgs);

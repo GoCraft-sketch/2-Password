@@ -9,10 +9,9 @@
  */
 
 import type { Menu, MenuItemConstructorOptions } from "electron";
+import type { TextTranslator } from "../types/shared/facades.js";
 
-export interface MenuTranslator {
-    t(key: string, vars?: Record<string, string | number>): string;
-}
+export type MenuTranslator = TextTranslator;
 
 export interface MenuLike {
     buildFromTemplate(template: MenuItemConstructorOptions[]): Menu;

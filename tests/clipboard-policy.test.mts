@@ -9,11 +9,28 @@ const require = createRequire(import.meta.url);
 const Policy = require("../src/clipboard-policy.js");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-function asyncClipboard(initialText: any, options: any = {}) {
+interface AsyncClipboardOptions {
+    readError?: Error;
+    clearError?: Error;
+    writeError?: Error;
+    clear?: boolean;
+    writeText?: boolean;
+}
+
+interface TestClipboard {
+    calls: string[];
+    value: () => string;
+    readText: () => Promise<string>;
+    clear?: () => void;
+    writeText?: (text: string) => Promise<void>;
+}
+
+function asyncClipboard(initialText: string, options: AsyncClipboardOptions = {}): TestClipboard {
     let current = initialText;
-    const calls: any[] = [];
-    const clipboard: any = {
+    const calls: string[] = [];
+    const clipboard: TestClipboard = {
         calls,
+        value: () => current,
         async readText() {
             calls.push("read");
             if (options.readError) throw options.readError;
@@ -28,19 +45,18 @@ function asyncClipboard(initialText: any, options: any = {}) {
         };
     }
     if (options.writeText !== false) {
-        clipboard.writeText = async (text: any) => {
+        clipboard.writeText = async (text: string) => {
             calls.push(`write:${text}`);
             if (options.writeError) throw options.writeError;
             current = text;
         };
     }
-    clipboard.value = () => current;
     return clipboard;
 }
 
-function syncClipboard(initialText: any) {
+function syncClipboard(initialText: string) {
     let current = initialText;
-    const calls: any[] = [];
+    const calls: string[] = [];
     return {
         calls,
         readText() {
@@ -141,7 +157,7 @@ test("invalid expected text never reads, clears, or writes", async () => {
 test("non-string clipboard values are treated as a mismatch", async () => {
     for (const value of [null, undefined, 12, false, {}, ["secret"]]) {
         const clipboard = {
-            calls: [] as any[],
+            calls: [] as string[],
             readText() {
                 this.calls.push("read");
                 return value;
